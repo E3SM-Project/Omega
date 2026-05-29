@@ -602,10 +602,10 @@ void testConvVertMix() {
    /// Compute only convective vertical viscosity and diffusivity
    OMEGA_SCOPE(ComputeVertMixConv, TestVertMix->ComputeVertMixConv);
    Array1DI4 KPPBoundaryLayerIndex; // Empty, so KPP is disabled for this test
-   parallelFor(
-       "ApplyVertMixConv", {Mesh->NCellsAll, NChunks},
-       KOKKOS_LAMBDA(I4 ICell, I4 KChunk) {
-          ComputeVertMixConv(VertDiffOut, VertViscOut, ICell, KChunk,
+   parallelForOuter(
+       "ApplyVertMixConv", {Mesh->NCellsAll},
+       KOKKOS_LAMBDA(I4 ICell, const TeamMember &Team) {
+          ComputeVertMixConv(Team, VertDiffOut, VertViscOut, ICell,
                              BruntVaisalaFreqSqIn, KPPBoundaryLayerIndex);
        });
 
@@ -736,10 +736,10 @@ void testShearVertMix() {
    /// Compute only shear vertical viscosity and diffusivity
    OMEGA_SCOPE(ComputeVertMixShear, TestVertMix->ComputeVertMixShear);
    ComputeVertMixShear.ShearExponent = 3.0;
-   parallelFor(
-       "ApplyVertMixShear", {Mesh->NCellsAll, NChunks},
-       KOKKOS_LAMBDA(I4 ICell, I4 KChunk) {
-          ComputeVertMixShear(VertDiffOut, VertViscOut, ICell, KChunk,
+   parallelForOuter(
+       "ApplyVertMixShear", {Mesh->NCellsAll},
+       KOKKOS_LAMBDA(I4 ICell, const TeamMember &Team) {
+          ComputeVertMixShear(Team, VertDiffOut, VertViscOut, ICell,
                               GradRichNumSmoothedIn);
        });
 
