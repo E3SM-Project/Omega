@@ -549,10 +549,8 @@ void OcnToCplFields::updateFields(const OceanState *State,
                 const Real MeltEnergy = RhoSw * Cp0Sw *
                                         PseudoThick(ICell, KSfc) *
                                         (CtFreezing - NewAvgSfcTemp);
-                // TODO: Switch to Math::min() after #598 is merged
                 LocMeltPotentialFlux(ICell) =
-                    Kokkos::min(Real(0.0), MeltEnergy) /
-                    CouplingTimeStepSeconds;
+                    Math::min(Real(0.0), MeltEnergy) / CouplingTimeStepSeconds;
              }
           }
        });
