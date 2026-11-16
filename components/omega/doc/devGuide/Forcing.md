@@ -75,8 +75,10 @@ the surface layer pseudo-thickness.
     debug tracers without an explicit surface flux receive zero non-local
     tendency by default. `SfcTracerForcingOnCell` and
     `PenetratingShortwaveOnCell` populate the temperature and salinity entries
-    with the concentration fluxes (excluding CT-neutral mass-flux enthalpy for
-    temperature, including OSBL-absorbed penetrating shortwave, and including
+    with the concentration fluxes (excluding CT-neutral mass-flux enthalpy and
+    the sea-ice meltwater enthalpy at its freezing CT for temperature, as in
+    the KPP surface buoyancy flux, including OSBL-absorbed penetrating
+    shortwave, and including
     the freshwater dilution term for salinity).
 - `SfcThicknessForcingOnCell` tendency term
   - Computes the layer mass contribution (converted to pseudo-thickness): $\sum (\text{SnowFlux} + \text{RainFlux} + \text{EvaporationFlux} + \text{SeaIceFreshWaterFlux} + \text{IceRunoffFlux} + \text{RiverRunoffFlux} + \text{SeaIceSaltFlux}) / \rho_{sw}$
