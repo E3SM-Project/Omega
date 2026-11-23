@@ -92,6 +92,12 @@ class Field {
    /// Empty for the default mass weighting of a layered field.
    std::string TimeMeanWeight;
 
+   /// Flag for whether this field is only written, never read. A read stream
+   /// whose contents include this field skips it, so a field group can serve
+   /// as the contents of both an input and an output stream even if some of
+   /// its fields are computed rather than read (eg the mesh connectivity).
+   bool WriteOnly;
+
    /// Name of a metadata-only field whose metadata are written as global
    /// attributes to any file that contains this field (empty if none)
    std::string GlobalMetaField;
@@ -284,6 +290,15 @@ class Field {
    /// Sets how a mass-weighted time mean weights this field (see
    /// getTimeMeanWeight)
    void setTimeMeanWeight(const std::string &Weight ///< [in] weight to use
+   );
+
+   /// Determine whether this field is only written, never read (see
+   /// setWriteOnly)
+   bool isWriteOnly() const;
+
+   /// Set whether this field is only written: a read stream whose contents
+   /// include it skips it. Fields are read and written by default.
+   void setWriteOnly(bool WriteOnlyFlag ///< [in] write-only flag value
    );
 
    /// Associates a metadata-only field (see create(FieldName)) whose metadata
