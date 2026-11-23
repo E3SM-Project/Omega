@@ -206,6 +206,15 @@ Field::create(const std::string &FieldName // [in] Name of field
    // Number of dimensions is 0 for this field
    ThisField->NDims = 0;
 
+   // There is no data, so these flags only matter for the metadata. Metadata
+   // are kept at full precision even in a reduced-precision stream, since a
+   // global attribute such as a sphere radius must not lose precision when
+   // a file is read back in.
+   ThisField->TimeDependent   = false;
+   ThisField->Distributed     = false;
+   ThisField->RetainPrecision = true;
+   ThisField->OptionalRead    = false;
+
    // Initialize to Unknown or null - no data is attached
    ThisField->DataType  = ArrayDataType::Unknown;
    ThisField->MemLoc    = ArrayMemLoc::Unknown;
@@ -373,6 +382,23 @@ const std::string &Field::getTimeMeanWeight() const { return TimeMeanWeight; }
 void Field::setTimeMeanWeight(const std::string &Weight) {
    TimeMeanWeight = Weight;
 }
+
+//------------------------------------------------------------------------------
+// Associates a metadata-only field whose metadata are written as global
+// attributes to any file that contains this field
+void Field::setGlobalMetaField(
+    const std::string &MetaFieldName // [in] name of metadata-only field
+) {
+   if (!exists(MetaFieldName))
+      ABORT_ERROR("Unable to associate global metadata field {} with field "
+                  "{}: field {} has not been created",
+                  MetaFieldName, FldName, MetaFieldName);
+   GlobalMetaField = MetaFieldName;
+}
+
+//------------------------------------------------------------------------------
+// Returns the name of the associated global metadata field (empty if none)
+std::string Field::getGlobalMetaField() const { return GlobalMetaField; }
 
 //------------------------------------------------------------------------------
 // Returns a vector of dimension names associated with each dimension
