@@ -838,12 +838,12 @@ void TimeStepper::prescribeVelocity(OceanState *State1, int TimeLevel1,
              parallelForInner(
                  Team, KRange, INNER_LAMBDA(int KChunk) {
                     const int K          = KMin + KChunk;
-                    NormalVel2(IEdge, K) = NormalVel1(IEdge, K);
+                    NormalVel1(IEdge, K) = NormalVel2(IEdge, K);
                  });
           });
       return;
    } else if (PrescribeVelocityMode == PrescribeStateType::NonDivergent) {
-      Array2DReal NormalVel2 = State2->getNormalVelocity(TimeLevel2);
+      Array2DReal NormalVel1 = State1->getNormalVelocity(TimeLevel1);
 
       OMEGA_SCOPE(LatEdge, Mesh->LatEdge);
       OMEGA_SCOPE(LonEdge, Mesh->LonEdge);
@@ -879,12 +879,12 @@ void TimeStepper::prescribeVelocity(OceanState *State1, int TimeLevel1,
              parallelForInner(
                  Team, KRange, INNER_LAMBDA(int KChunk) {
                     const int K          = KMin + KChunk;
-                    NormalVel2(IEdge, K) = normalVel;
+                    NormalVel1(IEdge, K) = normalVel;
                  });
           });
       return;
    } else if (PrescribeVelocityMode == PrescribeStateType::Divergent) {
-      Array2DReal NormalVel2 = State2->getNormalVelocity(TimeLevel2);
+      Array2DReal NormalVel1 = State1->getNormalVelocity(TimeLevel1);
 
       OMEGA_SCOPE(LatEdge, Mesh->LatEdge);
       OMEGA_SCOPE(LonEdge, Mesh->LonEdge);
@@ -923,7 +923,7 @@ void TimeStepper::prescribeVelocity(OceanState *State1, int TimeLevel1,
              parallelForInner(
                  Team, KRange, INNER_LAMBDA(int KChunk) {
                     const int K          = KMin + KChunk;
-                    NormalVel2(IEdge, K) = normalVel;
+                    NormalVel1(IEdge, K) = normalVel;
                  });
           });
       return;
