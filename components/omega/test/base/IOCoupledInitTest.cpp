@@ -64,7 +64,7 @@ static void testWriteRead(int DriverSysID,     // driver iosystem id
 
    // One element per task so every task owns a distinct global index
    std::vector<int> DimLengths = {NumTasks};
-   std::vector<int> GlobalIndx = {MyTask};
+   std::vector<I8> GlobalIndx  = {MyTask};
    int DecompID = IO::createDecomp(IO::IOTypeI4, 1, DimLengths, 1, GlobalIndx,
                                    IO::DefaultRearr);
 
@@ -203,7 +203,7 @@ int main(int argc, char *argv[]) {
 
       // Decompositions created with the default rearranger must work
       std::vector<int> DimLengths = {NumTasks};
-      std::vector<int> GlobalIndx = {MyTask};
+      std::vector<I8> GlobalIndx  = {MyTask};
       int DecompID = IO::createDecomp(IO::IOTypeI4, 1, DimLengths, 1,
                                       GlobalIndx, IO::DefaultRearr);
       IO::destroyDecomp(DecompID);

@@ -263,14 +263,15 @@ void readMesh(
 
    // Define offset index for each array (essentially the global index)
    // for the parallel IO decomposition. The XxOnCell arrays are all the
-   // same size and decomposition
+   // same size and decomposition. Offsets are 64-bit, since the global
+   // size of an array can exceed the range of a 32-bit integer.
 
    I4 OnCellSize = NCellsChunk * MaxEdges;
    I4 NDims      = 2;
    std::vector<I4> OnCellDims{NCellsGlobal, MaxEdges};
-   std::vector<I4> OnCellOffset(OnCellSize, -1);
+   std::vector<I8> OnCellOffset(OnCellSize, -1);
    for (int Cell = 0; Cell < NCellsLocal; ++Cell) {
-      I4 CellGlob = MyTask * NCellsChunk + Cell;
+      I8 CellGlob = MyTask * NCellsChunk + Cell;
       for (int Edge = 0; Edge < MaxEdges; ++Edge) {
          OnCellOffset[Cell * MaxEdges + Edge] = CellGlob * MaxEdges + Edge;
       }
@@ -284,11 +285,11 @@ void readMesh(
    std::vector<I4> OnEdgeDims{NEdgesGlobal, MaxCellsOnEdge};
    std::vector<I4> OnEdgeDims2{NEdgesGlobal, MaxEdgesOnEdge};
    std::vector<I4> OnVertexDims{NVerticesGlobal, VertexDegree};
-   std::vector<I4> OnEdgeOffset(OnEdgeSize, -1);
-   std::vector<I4> OnEdgeOffset2(OnEdgeSize2, -1);
-   std::vector<I4> OnVertexOffset(OnVertexSize, -1);
+   std::vector<I8> OnEdgeOffset(OnEdgeSize, -1);
+   std::vector<I8> OnEdgeOffset2(OnEdgeSize2, -1);
+   std::vector<I8> OnVertexOffset(OnVertexSize, -1);
    for (int Edge = 0; Edge < NEdgesLocal; ++Edge) {
-      I4 EdgeGlob = MyTask * NEdgesChunk + Edge;
+      I8 EdgeGlob = MyTask * NEdgesChunk + Edge;
       for (int Cell = 0; Cell < MaxCellsOnEdge; ++Cell) {
          OnEdgeOffset[Edge * MaxCellsOnEdge + Cell] =
              EdgeGlob * MaxCellsOnEdge + Cell;
@@ -299,7 +300,7 @@ void readMesh(
       }
    }
    for (int Vrtx = 0; Vrtx < NVerticesLocal; ++Vrtx) {
-      I4 VertexGlob = MyTask * NVerticesChunk + Vrtx;
+      I8 VertexGlob = MyTask * NVerticesChunk + Vrtx;
       for (int Cell = 0; Cell < VertexDegree; ++Cell) {
          OnVertexOffset[Vrtx * VertexDegree + Cell] =
              VertexGlob * VertexDegree + Cell;
@@ -313,10 +314,10 @@ void readMesh(
    I4 OnCellSize2      = NCellsChunk * MaxEdges2;
    std::vector<I4> OnCellDimsScalar{NCellsGlobal};
    std::vector<I4> OnCellDims2{NCellsGlobal, MaxEdges2};
-   std::vector<I4> OnCellOffsetScalar(OnCellSizeScalar, -1);
-   std::vector<I4> OnCellOffset2(OnCellSize2, -1);
+   std::vector<I8> OnCellOffsetScalar(OnCellSizeScalar, -1);
+   std::vector<I8> OnCellOffset2(OnCellSize2, -1);
    for (int Cell = 0; Cell < NCellsLocal; ++Cell) {
-      I4 CellGlob              = MyTask * NCellsChunk + Cell;
+      I8 CellGlob              = MyTask * NCellsChunk + Cell;
       OnCellOffsetScalar[Cell] = CellGlob;
       for (int Edge = 0; Edge < MaxEdges2; ++Edge) {
          OnCellOffset2[Cell * MaxEdges2 + Edge] = CellGlob * MaxEdges2 + Edge;

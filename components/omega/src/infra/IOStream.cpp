@@ -827,7 +827,6 @@ void IOStream::computeDecomp(
    // For the offset calculation, we also create dimension and dimension offsets
    // in index order up to the max of 5 dimensions. The active indices are
    // at the end in array index order.
-   I4 GlobalSize        = 1;
    LocalSize            = 1;
    constexpr I4 MaxDims = 5;
    std::vector<I4> DimLengthsGlob(NDims, 1);
@@ -845,7 +844,6 @@ void IOStream::computeDecomp(
       DimLengthLoc[StartDim + IDim]      = DimLengths[IDim];
       DimLengthGlob[StartDim + IDim]     = DimLengthsGlob[IDim];
       LocalSize *= DimLengths[IDim];
-      GlobalSize *= DimLengthsGlob[IDim];
    }
 
    // Create the data decomposition based on dimension information
@@ -853,14 +851,15 @@ void IOStream::computeDecomp(
    // linear address space. Needed for the decomposition definition.
    // -1 is used to denote indices that are not written
    // The linear offset along each dimension has already been computed
-   // by the dimension class.
+   // by the dimension class. Offsets and global strides are 64-bit, since
+   // the global size of a field can exceed the range of a 32-bit integer.
 
-   std::vector<I4> Offset(LocalSize, -1);
+   std::vector<I8> Offset(LocalSize, -1);
 
    // Compute strides in linear space for each dimension
    // For the proper stride in storage order, we start from the rightmost
    // index in index order.
-   std::vector<I4> StrideGlob(MaxDims, 1);
+   std::vector<I8> StrideGlob(MaxDims, 1);
    std::vector<I4> StrideLoc(MaxDims, 1);
    for (int IDim = MaxDims - 2; IDim >= 0; --IDim) {
       StrideGlob[IDim] = StrideGlob[IDim + 1] * DimLengthGlob[IDim + 1];
