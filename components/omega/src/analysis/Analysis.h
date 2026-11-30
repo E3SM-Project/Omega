@@ -115,10 +115,16 @@ class Analysis {
 
    /// Parses an underscore-delimited operator chain string and instantiates
    /// all operators in the chain that do not yet exist as Fields. For
-   /// example, "Temperature_SpatialMean_TimeMean1day" parses into three
+   /// example, "Temperature_SpatialMean_TimeMean1day" parses into two
    /// operators. If intermediate operators already exist (shared by other
    /// chains), they are reused rather than duplicated. Optionally accepts
    /// a Config object containing parameters for operators in the chain.
+   /// Parenthesized field operands may themselves contain parentheses and
+   /// underscores. Multiple operands are separated by top-level commas, e.g.
+   /// "Transport_LineTransport(Crossings,GeomZInterface_CellToEdge)". Operands
+   /// must name existing Fields; they are not built recursively. Field names
+   /// are taken literally, including whitespace. Empty components, unbalanced
+   /// parentheses, and trailing text after an argument list are rejected.
    void parseChainAndBuildOps(
        const std::string
            &OpChainStr, ///< [in] underscore-delimited chain string

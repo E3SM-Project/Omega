@@ -257,7 +257,8 @@ void testAlarmPropagation() {
 //------------------------------------------------------------------------------
 // Helper: Create a test field for factory testing
 void createFactoryTestField(const std::string &FieldName, const HorzMesh *Mesh,
-                            const VertCoord *VCoord) {
+                            const VertCoord *VCoord,
+                            const std::string &Units = "units") {
 
    I4 NCells      = Mesh->NCellsSize;
    I4 NVertLayers = VCoord->NVertLayers;
@@ -265,8 +266,8 @@ void createFactoryTestField(const std::string &FieldName, const HorzMesh *Mesh,
    // Create a 2D test field
    std::vector<std::string> DimNames = {"NCells", "NVertLayers"};
    auto TestField =
-       Field::create(FieldName, "Test field for factory validation", "units",
-                     "", -1.0e30, 1.0e30, 2, DimNames);
+       Field::create(FieldName, "Test field for factory validation", Units, "",
+                     -1.0e30, 1.0e30, 2, DimNames);
 
    // Allocate and attach data with known values
    Array2DReal TestData(FieldName + "_data", NCells, NVertLayers);
@@ -481,6 +482,99 @@ void testFactoryInstantiateAll(const HorzMesh *Mesh, const VertCoord *VCoord) {
 //===----------------------------------------------------------------------===//
 // Test 5.5: Configuration Parsing and Validation
 //===----------------------------------------------------------------------===//
+
+// Test-only operator exposing every operand passed through the factory. Alias
+// the primary input: this tests parsing and dependencies, not numerical work.
+template <typename ArrayT> class ParserOperandsOp : public AnalysisOperator {
+ public:
+   ParserOperandsOp(const std::vector<std::string> &UpstreamNames, Config)
+       : AnalysisOperator("ParserOperands") {
+      InputNames   = UpstreamNames;
+      InstanceName = InputNames[0] + "_ParserOperands(";
+      for (std::size_t I = 1; I < InputNames.size(); ++I) {
+         if (I > 1)
+            InstanceName += ",";
+         InstanceName += InputNames[I];
+      }
+      InstanceName += ")";
+      OutputNames = {InstanceName};
+      auto Input  = Field::get(InputNames[0]);
+      std::vector<std::string> DimNames;
+      Input->getDimNames(DimNames);
+      auto Output =
+          Field::create(InstanceName, "Parser test output", "", "", -1.0e30,
+                        1.0e30, Input->getNumDims(), DimNames);
+      Output->attachData<ArrayT>(Input->getDataArray<ArrayT>());
+   }
+
+   void compute(const TimeInstant &TimeStamp) override {
+      LastComputed  = TimeStamp;
+      FieldComputed = true;
+   }
+};
+
+// Verify nested field names, commas inside nested operands, multiple operands,
+// scalar arguments, dependency resolution, and reuse of the complete chain.
+void testParserOperands(const HorzMesh *Mesh, const VertCoord *VCoord) {
+   AnalysisOpFactory::register2DRealVariants<ParserOperandsOp>(
+       "ParserOperands");
+   auto Manager             = Analysis::getDefault();
+   const std::string Source = "ParserInput";
+   const std::string Other  = "ParserOther";
+   const std::string Pair   = "ParserPair(A,B)";
+   createFactoryTestField(Source, Mesh, VCoord, "1");
+   createFactoryTestField(Other, Mesh, VCoord, "1");
+   createFactoryTestField(Pair, Mesh, VCoord, "1");
+
+   const auto First  = Source + "_ScalarMultiply(2)";
+   const auto Nested = Other + "_BinaryMultiply(" + First + ")";
+   Manager->parseChainAndBuildOps(First);
+   Manager->parseChainAndBuildOps(Nested);
+   const auto Chain = Source + "_ParserOperands(" + Nested + "," + Pair + ")";
+   Manager->parseChainAndBuildOps(Chain);
+   Manager->buildOperatorDependencies();
+
+   bool NestedPassed = false;
+   bool MultiPassed  = false;
+   for (auto *Node : Manager->getOpNodes()) {
+      if (Node->Op->getName() == Nested) {
+         NestedPassed = Node->Op->getInputFieldNames() ==
+                        std::vector<std::string>{Other, First};
+      }
+      if (Node->Op->getName() == Chain) {
+         MultiPassed = Node->Op->getInputFieldNames() ==
+                       std::vector<std::string>{Source, Nested, Pair};
+         MultiPassed = MultiPassed && Node->Upstreams.size() == 1 &&
+                       Node->Upstreams[0]->Op->getName() == Nested;
+      }
+   }
+   reportTest("Parser: preserves nested field operands", NestedPassed);
+   reportTest("Parser: splits only top-level operand commas", MultiPassed);
+
+   auto NumNodes = Manager->getOpNodes().size();
+   Manager->parseChainAndBuildOps(Chain);
+   reportTest("Parser: reuses multi-operand chain",
+              Manager->getOpNodes().size() == NumNodes);
+
+   // PrefixSum's named argument also needs matching-parenthesis extraction.
+   const std::string BC = "ParserBC_ScalarMultiply(2)";
+   auto BCField         = Field::create(BC, "Parser boundary condition", "", "",
+                                        -1.0e30, 1.0e30, 1, {"NVertLayers"});
+   Array1DReal BCData(BC, VCoord->NVertLayers);
+   Kokkos::deep_copy(BCData, 0.0_Real);
+   BCField->attachData<Array1DReal>(BCData);
+   const auto Prefix = Source + "_PrefixSum(BC=" + BC + ")";
+   Manager->parseChainAndBuildOps(Prefix,
+                                  makeOpConfig(opParam("Dimension", 0)));
+   bool NamedPassed = false;
+   for (auto *Node : Manager->getOpNodes()) {
+      if (Node->Op->getName() == Prefix) {
+         NamedPassed = Node->Op->getInputFieldNames() ==
+                       std::vector<std::string>{Source, BC};
+      }
+   }
+   reportTest("Parser: preserves nested named argument", NamedPassed);
+}
 
 //------------------------------------------------------------------------------
 // Test 5.5.1: Verify operator chain parsing
@@ -1274,6 +1368,18 @@ int main(int argc, char *argv[]) {
       testTimeMeanRestart(DefEnv, Mesh, VCoord, ModelClock);
       testMaskedMOCChainConstruction(Mesh, VCoord);
       testSampledReductionUpstreamCompute(Mesh, VCoord, ModelClock);
+
+      // These add unscheduled nodes; run after tests of the configured graph.
+      testParserOperands(Mesh, VCoord);
+
+      // Fatal parser checks run separately because ABORT_ERROR terminates MPI.
+      // Pass a malformed expression after --parser-invalid and check the
+      // diagnostic, not just the nonzero exit status.
+      if (argc == 3 && std::string(argv[1]) == "--parser-invalid") {
+         Analysis::getDefault()->parseChainAndBuildOps(argv[2]);
+         reportTest("Parser: malformed expression unexpectedly accepted",
+                    false);
+      }
 
       if (NumFailed > 0) {
          ErrCode = 1;
