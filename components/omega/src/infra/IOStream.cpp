@@ -9,6 +9,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "IOStream.h"
+#include "Broadcast.h"
 #include "DataTypes.h"
 #include "Dimension.h"
 #include "Error.h"
@@ -2390,11 +2391,22 @@ Error IOStream::readStream(
 
    // Create filename
    std::string InFileName;
-   // If using pointer files for this stream, read the filename from the pointer
+   // If using pointer files for this stream, read the filename from the
+   // pointer. The master task reads it and broadcasts the name, so every task
+   // opens the same file.
    if (UsePointer) {
-      std::ifstream PtrFile(PtrFilename);
-      PtrFile >> InFileName;
-      PtrFile.close();
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::ifstream PtrFile(PtrFilename);
+         if (PtrFile)
+            PtrFile >> InFileName;
+         PtrFile.close();
+      }
+      Broadcast(InFileName);
+      if (InFileName.empty())
+         ABORT_ERROR("IOStream read: unable to read a file name for stream {} "
+                     "from pointer file {}",
+                     Name, PtrFilename);
    } else if (FilenameIsTemplate) {
       // create file name from template
       InFileName = buildFilename(Filename, SimTime);
@@ -2803,11 +2815,19 @@ void IOStream::writeStream(
    IO::closeFile(OutFileID);
 
    // If using pointer files for this stream, write the filename to the pointer
-   // after the file is successfully written
+   // after the file is successfully written. Only the master task writes it,
+   // so tasks do not truncate and rewrite the same file at once.
    if (UsePointer) {
-      std::ofstream PtrFile(PtrFilename, std::ios::trunc);
-      PtrFile << OutFileName << std::endl;
-      PtrFile.close();
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::ofstream PtrFile(PtrFilename, std::ios::trunc);
+         PtrFile << OutFileName << std::endl;
+         PtrFile.close();
+         if (!PtrFile)
+            ABORT_ERROR("IOStream write: unable to write pointer file {} "
+                        "for stream {}",
+                        PtrFilename, Name);
+      }
    }
 
    LOG_INFO("Successfully wrote stream {} to file {}", Name, OutFileName);
