@@ -806,15 +806,15 @@ void IOStream::getFieldSize(
 // I/O. Return Decomp ID and array size for field.
 void IOStream::computeDecomp(
     std::shared_ptr<Field> FieldPtr, // [in] pointer to Field
+    IO::IODataType MyIOType,         // [in] I/O type of the data buffer
     int &DecompID,                   // [out] ID assigned to the decomposition
     int &LocalSize,                  // [out] size of local array
     std::vector<int> &DimLengths     // [out] vector of local dim lengths
 ) {
 
    // Retrieve some basic field information
-   std::string FieldName   = FieldPtr->getName();
-   IO::IODataType MyIOType = getFieldIOType(FieldPtr);
-   int NDims               = FieldPtr->getNumDims();
+   std::string FieldName = FieldPtr->getName();
+   int NDims             = FieldPtr->getNumDims();
    if (NDims < 0)
       ABORT_ERROR("IOStream computeDecomp: "
                   "Invalid number of dimensions for Field {}",
@@ -1018,7 +1018,9 @@ void IOStream::writeFieldData(
    int NDimsTmp = std::max(NDims, 1);
    std::vector<int> DimLengths(NDimsTmp);
    if (IsDistributed) {
-      computeDecomp(FieldPtr, MyDecompID, LocSize, DimLengths);
+      // Data are written from a buffer in the stream's precision
+      computeDecomp(FieldPtr, getFieldIOType(FieldPtr), MyDecompID, LocSize,
+                    DimLengths);
    } else { // Get dimension lengths
       IOStream::getFieldSize(FieldPtr, LocSize, DimLengths);
       // Scalar data stored as an array with size 1 so reset the local NDims
@@ -1688,6 +1690,34 @@ Error IOStream::readFieldData(
                   "Invalid number of dimensions for Field {}",
                   FieldName);
 
+   // The IO routines require a pointer to a contiguous memory on the host
+   // so we first read into a vector of the field's own type. The IO data
+   // type describes this buffer, which need not be the type the variable
+   // has in the file (or the stream's precision); PIO converts from the
+   // file's type. Distributed reads take this type from the decomposition
+   // and non-distributed reads are told directly. Otherwise PIO fills the
+   // buffer using the wrong type, garbling it or overrunning it whenever
+   // that type is the wider of the two.
+   IO::IODataType MyIOType;
+   switch (MyType) {
+   case ArrayDataType::I4:
+      MyIOType = IO::IOTypeI4;
+      break;
+   case ArrayDataType::I8:
+      MyIOType = IO::IOTypeI8;
+      break;
+   case ArrayDataType::R4:
+      MyIOType = IO::IOTypeR4;
+      break;
+   case ArrayDataType::R8:
+      MyIOType = IO::IOTypeR8;
+      break;
+   case ArrayDataType::Unknown:
+      ABORT_ERROR("IOStream readFieldData: Unknown data array type");
+   default:
+      ABORT_ERROR("IOStream readFieldData: Invalid data array type");
+   }
+
    // Create the decomposition needed for parallel I/O or if not decomposed
    // get the relevant size information
    int DecompID;
@@ -1695,7 +1725,7 @@ Error IOStream::readFieldData(
    int NDimsTmp = std::max(NDims, 1);
    std::vector<int> DimLengths(NDimsTmp);
    if (IsDistributed) {
-      computeDecomp(FieldPtr, DecompID, LocSize, DimLengths);
+      computeDecomp(FieldPtr, MyIOType, DecompID, LocSize, DimLengths);
    } else { // Get dimension lengths
       IOStream::getFieldSize(FieldPtr, LocSize, DimLengths);
       // Scalar data stored as an array with size 1 so reset the local NDims
@@ -1704,17 +1734,8 @@ Error IOStream::readFieldData(
          ++NDims;
    }
 
-   // The IO routines require a pointer to a contiguous memory on the host
-   // so we first read into a vector. Only one of the vectors below will
-   // be used and resized appropriately.
-   // The IO data type is set alongside the buffer so that it always describes
-   // the buffer actually allocated, which need not be the type the variable
-   // has in the file. Distributed reads take this from the decomposition,
-   // but non-distributed reads must be told directly or PIO fills the buffer
-   // using the file's type, overrunning it whenever that type is the wider
-   // of the two.
+   // Only one of the vectors below will be used and resized appropriately.
    void *DataPtr;
-   IO::IODataType MyIOType;
    std::vector<I4> DataI4(1);
    std::vector<I8> DataI8(1);
    std::vector<R4> DataR4(1);
@@ -1723,26 +1744,20 @@ Error IOStream::readFieldData(
    switch (MyType) {
    case ArrayDataType::I4:
       DataI4.resize(LocSize);
-      DataPtr  = DataI4.data();
-      MyIOType = IO::IOTypeI4;
+      DataPtr = DataI4.data();
       break;
    case ArrayDataType::I8:
       DataI8.resize(LocSize);
-      DataPtr  = DataI8.data();
-      MyIOType = IO::IOTypeI8;
+      DataPtr = DataI8.data();
       break;
    case ArrayDataType::R4:
       DataR4.resize(LocSize);
-      DataPtr  = DataR4.data();
-      MyIOType = IO::IOTypeR4;
+      DataPtr = DataR4.data();
       break;
    case ArrayDataType::R8:
       DataR8.resize(LocSize);
-      DataPtr  = DataR8.data();
-      MyIOType = IO::IOTypeR8;
+      DataPtr = DataR8.data();
       break;
-   case ArrayDataType::Unknown:
-      ABORT_ERROR("IOStream readFieldData: Unknown data array type");
    default:
       ABORT_ERROR("IOStream readFieldData: Invalid data array type");
    }
