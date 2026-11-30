@@ -1368,7 +1368,6 @@ localMaxVal(const Kokkos::View<T, ML, MS> Array, ///< [in] array to find max
    } // end if onHost
 
    LocalMaxVal = LocalMax;
-   MPI_Barrier(MPI_COMM_WORLD);
    return;
 }
 
@@ -1440,7 +1439,6 @@ localMaxVal(const Kokkos::View<T, ML, MS> Arr1, ///< [in] 1st array in product
    } // end if onHost
 
    LocalMaxVal = LocalMax;
-   MPI_Barrier(MPI_COMM_WORLD);
    return;
 }
 
