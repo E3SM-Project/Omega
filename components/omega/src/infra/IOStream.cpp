@@ -2927,13 +2927,19 @@ std::string IOStream::buildFilename(
    // If wallclock time is requested, replace with wallclock string
    // in format YYYY-MM-DD_HH.MM.SS
    if (Pos != std::string::npos) { // wallclock string was found
-      // Get wallclock time and convert to string
-      std::time_t Walltime  = std::time(nullptr);
-      std::tm *WalltimeInfo = std::localtime(&Walltime);
-      char Walltimestamp[20];
-      std::strftime(Walltimestamp, sizeof(Walltimestamp), "%Y-%m-%d_%H.%M.%S",
-                    WalltimeInfo);
-      std::string WalltimeStr = Walltimestamp; // convert to std::string
+      // Get wallclock time on the master task, convert to string and
+      // broadcast it, so that all tasks build the same filename
+      std::string WalltimeStr;
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::time_t Walltime  = std::time(nullptr);
+         std::tm *WalltimeInfo = std::localtime(&Walltime);
+         char Walltimestamp[20];
+         std::strftime(Walltimestamp, sizeof(Walltimestamp),
+                       "%Y-%m-%d_%H.%M.%S", WalltimeInfo);
+         WalltimeStr = Walltimestamp; // convert to std::string
+      }
+      Broadcast(WalltimeStr);
       // Replace template string with wallclock string
       Outfile.replace(Pos, 9, WalltimeStr);
    }
