@@ -29,14 +29,10 @@
 #include <algorithm>
 #include <iostream>
 #include <numeric>
+#include <queue>
 #include <set>
 #include <string>
 #include <vector>
-
-#include <boost/graph/adjacency_list.hpp>
-#include <boost/graph/bandwidth.hpp>
-#include <boost/graph/cuthill_mckee_ordering.hpp>
-#include <boost/graph/properties.hpp>
 
 namespace OMEGA {
 
@@ -858,9 +854,9 @@ Decomp::Decomp(
    }
    TimerFlag = Pacer::stop("Decomp construct global to local", 2) && TimerFlag;
 
-   LOG_INFO("Bandwidth before: {}", computeBandwidth());
+   LOG_INFO("Decomp bandwidth before reorder: {}", computeBandwidth());
    reorderElements(ReorderMethod, InEnv);
-   LOG_INFO("Bandwidth after: {}", computeBandwidth());
+   LOG_INFO("Decomp bandwidth after reorder: {}", computeBandwidth());
 
    // Create device copies of all arrays
 
@@ -2625,20 +2621,49 @@ ReorderingMethod getReorderingMethodFromStr(const std::string &InMethod) {
                   [](unsigned char c) { return std::tolower(c); });
 
    // Check supported methods and return appropriate enum
-   if (MethodComp == "metisrcm") {
-      return ReorderingMethod::MetisRCM;
-   } else if (MethodComp == "boostrcm") {
-      return ReorderingMethod::BoostRCM;
-   } else if (MethodComp == "myrcm") {
-      return ReorderingMethod::MyRCM;
-   } else if (MethodComp == "none") {
+   if (MethodComp == "none") {
       return ReorderingMethod::None;
+   } else if (MethodComp == "rcm") {
+      return ReorderingMethod::RCM;
    } else {
       return ReorderingMethod::Unknown;
    }
 
 } // End getReorderingMethodFromStr
 
+// Move 1D array entries using an old-to-new permutation: entry I is copied
+// to Perm[I].
+static void permuteFrom(const HostArray1DI4 &Array,
+                        const std::vector<int> &Perm) {
+   HostArray1DI4 PermArray("PermArray", Array.layout());
+
+   deepCopy(PermArray, Array);
+
+   for (int I = 0; I < Perm.size(); ++I) {
+      PermArray(Perm[I]) = Array(I);
+   }
+
+   deepCopy(Array, PermArray);
+}
+
+// Move 2D array rows using an old-to-new permutation: row I is copied to
+// Perm[I].
+static void permuteFrom(const HostArray2DI4 &Array,
+                        const std::vector<int> &Perm) {
+   HostArray2DI4 PermArray("PermArray", Array.layout());
+
+   deepCopy(PermArray, Array);
+
+   for (int I = 0; I < Perm.size(); ++I) {
+      for (int J = 0; J < Array.extent_int(1); ++J) {
+         PermArray(Perm[I], J) = Array(I, J);
+      }
+   }
+
+   deepCopy(Array, PermArray);
+}
+
+// Remap stored indices in a 2D array using the same old-to-new permutation.
 static void permuteTo(const HostArray2DI4 &Array,
                       const std::vector<int> &Perm) {
    HostArray2DI4 PermArray("PermArray", Array.layout());
@@ -2656,34 +2681,10 @@ static void permuteTo(const HostArray2DI4 &Array,
    deepCopy(Array, PermArray);
 }
 
-static void permuteFrom(const HostArray1DI4 &Array,
-                        const std::vector<int> &Perm) {
-   HostArray1DI4 PermArray("PermArray", Array.layout());
-
-   deepCopy(PermArray, Array);
-
-   for (int I = 0; I < Perm.size(); ++I) {
-      PermArray(Perm[I]) = Array(I);
-   }
-
-   deepCopy(Array, PermArray);
-}
-
-static void permuteFrom(const HostArray2DI4 &Array,
-                        const std::vector<int> &Perm) {
-   HostArray2DI4 PermArray("PermArray", Array.layout());
-
-   deepCopy(PermArray, Array);
-
-   for (int I = 0; I < Perm.size(); ++I) {
-      for (int J = 0; J < Array.extent_int(1); ++J) {
-         PermArray(Perm[I], J) = Array(I, J);
-      }
-   }
-
-   deepCopy(Array, PermArray);
-}
-
+/// Reorder owned cell, edge, and vertex indices using ReorderMethod.
+/// Each permutation maps an old local index to its new local index. Apply
+/// the cell permutation first so edge and vertex ordering can use the updated
+/// cell connectivity.
 void Decomp::reorderElements(ReorderingMethod ReorderMethod,
                              const MachEnv *Env) {
 
@@ -2691,124 +2692,43 @@ void Decomp::reorderElements(ReorderingMethod ReorderMethod,
    std::vector<I4> EdgePerm;
    std::vector<I4> VertexPerm;
 
-   Pacer::start("Decomp:createCellPerm", 2);
-
    switch (ReorderMethod) {
    case ReorderingMethod::None:
       return;
-   case ReorderingMethod::BoostRCM:
-      CellPerm = createCellPermBoost();
-      break;
-   case ReorderingMethod::MetisRCM:
-      CellPerm = createCellPermMetis();
-      break;
-   case ReorderingMethod::MyRCM:
-      CellPerm = createCellPermMine();
+   case ReorderingMethod::RCM:
+      Pacer::start("Decomp:createCellPerm", 2);
+      CellPerm = createCellPermRCM();
+      Pacer::stop("Decomp:createCellPerm", 2);
       break;
    default:
       ABORT_ERROR("Decomp: Unknown or unsupported reordering method");
    }
-   Pacer::stop("Decomp:createCellPerm", 2);
 
    Pacer::start("Decomp:reorderCells", 2);
-   reorderOwnedCells(CellPerm, Env);
+   reorderCellArrays(CellPerm, Env);
    Pacer::stop("Decomp:reorderCells", 2);
 
-   // Note: it is very important to create edge and vertex permutations
+   // Note: to make cache-reordering be beneficial, it is
+   // important to create edge and vertex permutations
    // after the cell arrays have been reordered
    Pacer::start("Decomp:createEdgeVertexPerm", 2);
    createEdgeVertexPermutations(EdgePerm, VertexPerm);
    Pacer::stop("Decomp:createEdgeVertexPerm", 2);
 
    Pacer::start("Decomp:reorderEdgesVertices", 2);
-   reorderOwnedEdges(EdgePerm, Env);
-   reorderOwnedVertices(VertexPerm, Env);
+   reorderEdgeArrays(EdgePerm, Env);
+   reorderVertexArrays(VertexPerm, Env);
    Pacer::stop("Decomp:reorderEdgesVertices", 2);
 }
 
-int Decomp::computeBandwidth() {
-   int Bandwidth = 0;
-   for (int IEdge = 0; IEdge < NEdgesAll; ++IEdge) {
-      const int JCell0 = CellsOnEdgeH(IEdge, 0);
-      const int JCell1 = CellsOnEdgeH(IEdge, 1);
-      if (JCell0 < NCellsOwned && JCell1 < NCellsOwned) {
-         Bandwidth = Kokkos::max(Bandwidth, Kokkos::abs(JCell1 - JCell0));
-      }
-   }
-
-   return Bandwidth;
-}
-
-std::vector<I4> Decomp::createCellPermBoost() {
-   std::vector<I4> CellPerm(NCellsOwned);
-
-   using namespace boost;
-   using Graph = adjacency_list<vecS, vecS, undirectedS,
-                                property<vertex_color_t, default_color_type,
-                                         property<vertex_degree_t, int>>>;
-
-   using Vertex   = graph_traits<Graph>::vertex_descriptor;
-   using SizeType = graph_traits<Graph>::vertices_size_type;
-
-   Graph graph(NCellsOwned);
-   for (int Edge = 0; Edge < NEdgesAll; ++Edge) {
-      int Cell0 = CellsOnEdgeH(Edge, 0);
-      int Cell1 = CellsOnEdgeH(Edge, 1);
-
-      if (Cell0 < NCellsOwned && Cell1 < NCellsOwned) {
-         add_edge(Cell0, Cell1, graph);
-      }
-   }
-
-   // LOG_INFO("Boost original bandwidth: {}", bandwidth(graph));
-
-   std::vector<Vertex> InvCellPerm(num_vertices(graph));
-
-   using IndexMap     = property_map<Graph, vertex_index_t>::type;
-   IndexMap index_map = boost::get(vertex_index, graph);
-
-   cuthill_mckee_ordering(graph, InvCellPerm.rbegin(),
-                          boost::get(vertex_color, graph),
-                          make_degree_map(graph));
-
-   for (int Cell = 0; Cell != InvCellPerm.size(); ++Cell) {
-      CellPerm[index_map[InvCellPerm[Cell]]] = Cell;
-   }
-
-   // LOG_INFO("Boost final bandwidth: {}",
-   //          bandwidth(graph, make_iterator_property_map(&CellPerm[0],
-   //          index_map,
-   //                                                    CellPerm[0])));
-
-   return CellPerm;
-}
-
-std::vector<I4> Decomp::createCellPermMetis() {
-   // Metis
-   std::vector<idx_t> AdjAdd = {0};
-   std::vector<idx_t> Adjacency;
-
-   int AdjCount = 0;
-   for (int ICell = 0; ICell < NCellsOwned; ++ICell) {
-      for (int J = 0; J < NEdgesOnCellH(ICell); ++J) {
-         const int JCell = CellsOnCellH(ICell, J);
-         if (JCell < NCellsOwned) {
-            Adjacency.push_back(JCell);
-            AdjCount++;
-         }
-      }
-      AdjAdd.push_back(AdjCount);
-   }
-
-   std::vector<idx_t> Part(NCellsOwned, 0);
-   std::vector<idx_t> CellPerm(NCellsOwned);
-   METIS_CacheFriendlyReordering(NCellsOwned, AdjAdd.data(), Adjacency.data(),
-                                 Part.data(), CellPerm.data());
-
-   return CellPerm;
-}
-
-std::vector<I4> Decomp::createCellPermMine() {
+/// Build an old-to-new permutation of owned cell indices using Reverse
+/// Cuthill-McKee ordering. For each disconnected component, start at an
+/// unvisited cell with the fewest neighbors, then visit cells breadth-first,
+/// enqueueing each cell's unvisited neighbors in order of increasing degree.
+/// Reverse the traversal before constructing the returned old-to-new map.
+std::vector<I4> Decomp::createCellPermRCM() {
+   // Construct the graph on owned cells only; halo cells are not part of
+   // this task's permutation.
    HostArray1DI4 GraphDegree("GraphDegree", NCellsOwned);
    HostArray2DI4 GraphAdj("GraphAdj", NCellsOwned, MaxEdges);
 
@@ -2827,11 +2747,12 @@ std::vector<I4> Decomp::createCellPermMine() {
    std::vector<I4> CellPerm;
    std::vector<bool> CellAdded(NCellsOwned, false);
 
+   // Process each connected component until all owned cells are ordered.
    while (CellPerm.size() != NCellsOwned) {
 
+      // Begin at the lowest-degree unvisited cell in this component.
       int MinDeg    = MaxEdges + 1;
       int MinDegIdx = -1;
-
       for (int ICell = 0; ICell < NCellsOwned; ++ICell) {
          if (!CellAdded[ICell] && GraphDegree(ICell) < MinDeg) {
             MinDeg    = GraphDegree(ICell);
@@ -2842,6 +2763,10 @@ std::vector<I4> Decomp::createCellPermMine() {
       CellPerm.push_back(MinDegIdx);
       CellAdded[MinDegIdx] = true;
 
+      // The queue drives the breadth-first traversal.
+      std::queue<I4> Q;
+
+      // Visit lower-degree neighbors first to reduce the resulting bandwidth.
       std::vector<I4> GraphNb;
       for (int J = 0; J < GraphDegree(MinDegIdx); ++J) {
          GraphNb.push_back(GraphAdj(MinDegIdx, J));
@@ -2849,20 +2774,23 @@ std::vector<I4> Decomp::createCellPermMine() {
       std::sort(GraphNb.begin(), GraphNb.end(),
                 [=](I4 A, I4 B) { return GraphDegree(A) < GraphDegree(B); });
 
-      std::queue<I4> Q;
       for (auto Nb : GraphNb) {
          Q.push(Nb);
       }
 
+      // Continue until this component has no more queued neighbors.
       while (!Q.empty()) {
 
+         // Get the next cell
          I4 Next = Q.front();
          Q.pop();
 
+         // A cell can be queued by multiple neighbors, so skip duplicates.
          if (CellAdded[Next]) {
             continue;
          }
 
+         // Record this cell, then enqueue its not-yet-visited neighbors.
          CellPerm.push_back(Next);
          CellAdded[Next] = true;
 
@@ -2883,16 +2811,22 @@ std::vector<I4> Decomp::createCellPermMine() {
       }
    }
 
+   // Reverse the Cuthill-McKee traversal to obtain RCM ordering.
    std::reverse(CellPerm.begin(), CellPerm.end());
 
-   std::vector<I4> InvCellPerm = CellPerm;
-   for (int Cell = 0; Cell != InvCellPerm.size(); ++Cell) {
-      CellPerm[InvCellPerm[Cell]] = Cell;
+   // The traversal lists old indices in new order; invert it to return the
+   // old-to-new map expected by the array-reordering routines.
+   std::vector<I4> InvCellPerm(NCellsOwned);
+   for (int Cell = 0; Cell != CellPerm.size(); ++Cell) {
+      InvCellPerm[CellPerm[Cell]] = Cell;
    }
 
-   return CellPerm;
+   return InvCellPerm;
 }
 
+/// Build old-to-new edge and vertex permutations using the reordered cell
+/// connectivity. Sorting by the first two adjacent cell indices groups mesh
+/// elements near the cells they connect or bound.
 void Decomp::createEdgeVertexPermutations(std::vector<I4> &EdgePerm,
                                           std::vector<I4> &VertexPerm) {
 
@@ -2926,17 +2860,22 @@ void Decomp::createEdgeVertexPermutations(std::vector<I4> &EdgePerm,
    }
 }
 
-void Decomp::reorderOwnedCells(const std::vector<I4> &CellPerm,
+/// Reorder owned cell-array entries using an old-to-new CellPerm. Broadcast
+/// each task's map to update this task's halo indices, then reorder owned
+/// entries and remap cell references in connectivity arrays.
+void Decomp::reorderCellArrays(const std::vector<I4> &CellPerm,
                                const MachEnv *InEnv) {
    MPI_Comm MyComm = InEnv->getComm();
    I4 MyTask       = InEnv->getMyTask();
    I4 NumTasks     = InEnv->getNumTasks();
 
+   // Find the owner tasks represented in this task's local cell array.
    std::set<int> HaloTasks;
    for (int Cell = 0; Cell < NCellsAll; ++Cell) {
       HaloTasks.insert(CellLocH(Cell, 0));
    }
 
+   // Apply each remote owner's permutation to the local indices of its halos.
    for (int Task = 0; Task < NumTasks; ++Task) {
       int NCellsOwnedTask;
 
@@ -2964,6 +2903,7 @@ void Decomp::reorderOwnedCells(const std::vector<I4> &CellPerm,
       }
    }
 
+   // Move owned cell entries to their new positions.
    permuteFrom(CellIDH, CellPerm);
    permuteFrom(CellsOnCellH, CellPerm);
    permuteFrom(NEdgesOnCellH, CellPerm);
@@ -2980,18 +2920,22 @@ void Decomp::reorderOwnedCells(const std::vector<I4> &CellPerm,
    permuteTo(CellsOnVertexH, CellPerm);
 }
 
-void Decomp::reorderOwnedEdges(const std::vector<I4> &EdgePerm,
+/// Reorder owned edge-array entries using an old-to-new EdgePerm. Broadcast
+/// each task's map to update this task's halo indices, then reorder owned
+/// entries and remap edge references in connectivity and reconstruction arrays.
+void Decomp::reorderEdgeArrays(const std::vector<I4> &EdgePerm,
                                const MachEnv *InEnv) {
    MPI_Comm MyComm = InEnv->getComm();
    I4 MyTask       = InEnv->getMyTask();
    I4 NumTasks     = InEnv->getNumTasks();
 
+   // Find the owner tasks represented in this task's local edge array.
    std::set<int> HaloTasks;
-
    for (int Edge = 0; Edge < NEdgesAll; ++Edge) {
       HaloTasks.insert(EdgeLocH(Edge, 0));
    }
 
+   // Apply each remote owner's permutation to the local indices of its halos.
    for (int Task = 0; Task < NumTasks; ++Task) {
       int NEdgesOwnedTask;
 
@@ -3019,6 +2963,7 @@ void Decomp::reorderOwnedEdges(const std::vector<I4> &EdgePerm,
       }
    }
 
+   // Move owned edge entries to their new positions.
    permuteFrom(EdgeIDH, EdgePerm);
 
    permuteFrom(EdgesOnEdgeH, EdgePerm);
@@ -3035,18 +2980,22 @@ void Decomp::reorderOwnedEdges(const std::vector<I4> &EdgePerm,
    }
 }
 
-void Decomp::reorderOwnedVertices(const std::vector<I4> &VertexPerm,
-                                  const MachEnv *InEnv) {
+/// Reorder owned vertex-array entries using an old-to-new VertexPerm. Broadcast
+/// each task's map to update this task's halo indices, then reorder owned
+/// entries and remap vertex references in connectivity arrays.
+void Decomp::reorderVertexArrays(const std::vector<I4> &VertexPerm,
+                                 const MachEnv *InEnv) {
    MPI_Comm MyComm = InEnv->getComm();
    I4 MyTask       = InEnv->getMyTask();
    I4 NumTasks     = InEnv->getNumTasks();
 
+   // Find the owner tasks represented in this task's local vertex array.
    std::set<int> HaloTasks;
-
    for (int Vertex = 0; Vertex < NVerticesAll; ++Vertex) {
       HaloTasks.insert(VertexLocH(Vertex, 0));
    }
 
+   // Apply each remote owner's permutation to the local indices of its halos.
    for (int Task = 0; Task < NumTasks; ++Task) {
       int NVerticesOwnedTask;
 
@@ -3074,6 +3023,7 @@ void Decomp::reorderOwnedVertices(const std::vector<I4> &VertexPerm,
       }
    }
 
+   // Move owned vertex entries to their new positions.
    permuteFrom(VertexIDH, VertexPerm);
 
    permuteFrom(CellsOnVertexH, VertexPerm);
@@ -3081,6 +3031,21 @@ void Decomp::reorderOwnedVertices(const std::vector<I4> &VertexPerm,
 
    permuteTo(VerticesOnCellH, VertexPerm);
    permuteTo(VerticesOnEdgeH, VertexPerm);
+}
+
+/// Return this task's cell-graph bandwidth: the largest local-index distance
+/// across an edge whose two cells are both owned by this task.
+int Decomp::computeBandwidth() {
+   int Bandwidth = 0;
+   for (int IEdge = 0; IEdge < NEdgesAll; ++IEdge) {
+      const int JCell0 = CellsOnEdgeH(IEdge, 0);
+      const int JCell1 = CellsOnEdgeH(IEdge, 1);
+      if (JCell0 < NCellsOwned && JCell1 < NCellsOwned) {
+         Bandwidth = Kokkos::max(Bandwidth, Kokkos::abs(JCell1 - JCell0));
+      }
+   }
+
+   return Bandwidth;
 }
 
 //------------------------------------------------------------------------------

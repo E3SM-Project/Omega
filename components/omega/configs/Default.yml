@@ -21,7 +21,7 @@ Omega:
   Decomp:
     HaloWidth: 3
     DecompMethod: MetisKWay
-    ReorderMethod: BoostRCM
+    ReorderMethod: RCM
   IO:
     IOTasks:  1
     IOStride: 1

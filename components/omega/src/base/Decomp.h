@@ -61,11 +61,9 @@ enum class PartitioningMethod {
 
 /// Supported reordering methods for cache locality
 enum class ReorderingMethod {
-   Unknown,  ///< Unknown or undefined method
-   None,     ///< No reordering
-   MyRCM,    ///< Reverse Cuthill–McKee algorithm
-   MetisRCM, ///< Reverse Cuthill–McKee algorithm
-   BoostRCM  ///< Reverse Cuthill–McKee algorithm
+   Unknown, ///< Unknown or undefined method
+   None,    ///< No reordering
+   RCM      ///< Reverse Cuthill–McKee algorithm
 };
 
 /// Translates an input string for partition method option to the
@@ -235,29 +233,33 @@ class Decomp {
        const std::vector<I4> &EdgesOnVertexInit  ///< [in] edges at each vertex
    );
 
-   int computeBandwidth();
-
+   /// Reorder owned elements and update halo indices and connectivity.
    void reorderElements(ReorderingMethod ReorderMethod, const MachEnv *Env);
 
-   std::vector<I4> createCellPermBoost();
-   std::vector<I4> createCellPermMetis();
-   std::vector<I4> createCellPermMine();
+   /// Return an old-to-new owned-cell permutation using Reverse Cuthill-McKee.
+   std::vector<I4> createCellPermRCM();
 
+   /// Build edge and vertex permutations from reordered cell connectivity.
    void createEdgeVertexPermutations(std::vector<I4> &EdgePerm,
                                      std::vector<I4> &VertexPerm);
 
-   void reorderOwnedCells(const std::vector<I4> &CellPerm,
+   /// Reorder owned cell entries and update cell references and halo indices.
+   void reorderCellArrays(const std::vector<I4> &CellPerm,
                           const MachEnv *InEnv ///< [in] MachEnv with MPI info
    );
 
-   void reorderOwnedEdges(const std::vector<I4> &EdgePerm,
+   /// Reorder owned edge entries and update edge references and halo indices.
+   void reorderEdgeArrays(const std::vector<I4> &EdgePerm,
                           const MachEnv *InEnv ///< [in] MachEnv with MPI info
    );
 
-   void
-   reorderOwnedVertices(const std::vector<I4> &VertexPerm,
-                        const MachEnv *InEnv ///< [in] MachEnv with MPI info
+   /// Reorder owned vertex entries and update vertex references and halo indices.
+   void reorderVertexArrays(const std::vector<I4> &VertexPerm,
+                            const MachEnv *InEnv ///< [in] MachEnv with MPI info
    );
+
+   /// Return the maximum local-index distance across owned cell neighbors.
+   int computeBandwidth();
 
    /// Construct a new decomposition across an input MachEnv with
    /// NPart partitions of a mesh that is read from a mesh file.
