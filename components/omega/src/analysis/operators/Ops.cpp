@@ -31,6 +31,10 @@ namespace OMEGA {
 // Analysis.cpp.
 void Analysis::registerAllBaseAnalysisOperators() {
 
+   AnalysisOpFactory::registerAllArrayVariants<CellToEdgeOp>("CellToEdge");
+   AnalysisOpFactory::register1DVariants<LineCrossingsOp>("LineCrossings");
+   AnalysisOpFactory::register2DVariants<LineTransportOp>("LineTransport");
+
    AnalysisOpFactory::registerAllArrayVariants<BinnedAccumulatorOp>(
        "BinnedAccumulator");
    AnalysisOpFactory::registerAllArrayVariants<BinaryMultiplyOp>(

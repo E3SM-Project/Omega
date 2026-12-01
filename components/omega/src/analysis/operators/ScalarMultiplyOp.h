@@ -97,6 +97,11 @@ template <typename ArrayT> class ScalarMultiplyOp : public AnalysisOperator {
       auto InputField = Field::get(InputNames[0]);
       auto InputData  = InputField->template getDataArray<ArrayT>();
 
+      InputFill = FillValue<ScalarT>;
+      if (InputField->hasMetadata("_FillValue")) {
+         InputField->getMetadata("_FillValue", InputFill);
+      }
+
       // Get dimension info
       auto NDims = InputField->getNumDims();
       std::vector<std::string> DimNames;
@@ -179,11 +184,15 @@ template <typename ArrayT> class ScalarMultiplyOp : public AnalysisOperator {
 
       // Perform element-wise multiplication using flat indexing
       // This works for arrays of any rank
-      auto LocalScalar = Scalar;
+      auto LocalScalar        = Scalar;
+      const ScalarT LocalFill = InputFill;
       parallelFor(
           {ArraySize}, KOKKOS_LAMBDA(const int FlatIdx) {
-             LocOutputData.data()[FlatIdx] =
-                 InputData.data()[FlatIdx] * LocalScalar;
+             const ScalarT Value = InputData.data()[FlatIdx];
+             if (Value == LocalFill)
+                LocOutputData.data()[FlatIdx] = FillValue<ScalarT>;
+             else
+                LocOutputData.data()[FlatIdx] = Value * LocalScalar;
           });
 
       // Update cache validity markers
@@ -198,6 +207,9 @@ template <typename ArrayT> class ScalarMultiplyOp : public AnalysisOperator {
 
    /// The scalar multiplier read from configuration
    Real Scalar;
+
+   /// Input missing-value marker; missing outputs use the standard fill value.
+   ScalarT InputFill;
 
    /// Whether to modify input array in-place (true) or allocate new array
    /// (false)

@@ -203,6 +203,9 @@ field(s).
 | `SpatialStdDev` | 2 (the field and its `_SpatialMean`) | 1 | scalar (`Array1DReal`, dimension `Scalar`) | `_SpatialStdDev` | — | Global weighted standard deviation of the input field, with the same weights as `SpatialMean`. Requires the field's `SpatialMean` as an upstream input, which is added to its input list automatically. |
 | `TimeMean` | 1 | 1 | same rank and dimensions as the input (`Real`) | `_TimeMean<period>` | `Period` (string, e.g. `"1Day"`); `SamplingInterval` (string, optional) | Time average of the input field over a configurable period (e.g. `1Day`). By default accumulates every time step; the optional `SamplingInterval` instead gates accumulation to a coarser cadence (see below). Finalizes the mean when the period alarm rings. Output name embeds the period, e.g. `_TimeMean1Day`. |
 | `BinaryMultiply` | 2 | 1 | same as first input | `_BinaryMultiply(<field2>)` | — | Element-wise multiplication of two fields. Supports vertical expansion (1D field replicated across vertical layers when multiplied with 2D/3D field). |
+| `CellToEdge` | 1 | 1 | replaces `NCells` with `NEdges` | `_CellToEdge` | — | Arithmetic mean of the two neighboring cells on each owned edge. Supports rank 1–3 floating-point fields and preserves other dimensions and metadata. |
+| `LineCrossings` | 2 (cell latitude, longitude) | 1 | local CSR offsets (`I4`) | `_LineCrossings(<longitude>)_<FamilyName>` | `FamilyName`, `MinLat`, `MaxLat`; `LatSpacing` for multiple lines; optional paired `MinLon`, `MaxLon` | Static owned-edge crossings, ordered by local edge index per line. |
+| `LineTransport` | 3 (edge transport, `LineCrossings` field, edge interfaces), plus the `ElevationField` if given | 1 | 2D R8 (lines × elevations), dimensions named from the output | `_LineTransport(<crossings>,<interfaces>)` | `Elevations` (R8 vector, strictly descending, m) or `ElevationField` (name of a 1D R8 Field) | Minus the northward transport below each elevation across each line, summed reproducibly over the line's edges. Elevations outside the water on every crossing edge are fill values. |
 | `HorzMean` | 1 | 1 | 1D Real (`Array1DReal`) over the input's vertical dimension | `_HorzMean` | `WeightField` (string, optional, default `AreaCell`) | Area-weighted horizontal mean per vertical layer/interface. |
 | `BinnedAccumulator` | 2 (data field, bin index field) | 1 | replaces horizontal dimension with `NumBins` | `_BinnedAccumulator(<binfield>)` | `NumBins` (I4) | Accumulates field values into spatial bins, reproducibly (see {ref}`omega-dev-analysis-binned-sums`). Automatically applies regional mask if attached to input Field. |
 | `CoordinateBinning` | 1 | 1 | 1D integer (`Array1DI4`) | `_BinIndex` | `NumBins` (I4), `MinBin` (Real, optional), `MaxBin` (Real, optional) | Assigns mesh entities to bins based on coordinate values (e.g., latitude). Computed once during initialization and cached. |
@@ -452,6 +455,61 @@ operator kind is identified from the token (a `Spatial` prefix denotes a
 spatial reduction; a `Time` prefix denotes a temporal reduction, with the
 period parsed from the first digit in the token) and the operator is created
 via the factory and wrapped in an `OperatorNode`.
+
+**Line transport:** `Transport_LineTransport(Crossings,ZInterfaceEdge)` takes
+rank-2 floating-point edge transport, a `LineCrossings` CSR Field, and rank-2
+edge interfaces in the same scalar type as transport. The required `Elevations`
+config is a finite, strictly descending vector in metres. The MOC group will
+generate that vector from its elevation options; no explicit list is needed in
+the user's MOC configuration. Output is R8 with line and elevation dimensions
+derived from the output name and retains the input transport units.
+
+The operator computes running transport from the bottom of each edge's active
+layer range (`MinLayerEdgeBot` through `MaxLayerEdgeTop`). Invalid or missing
+values within that range exclude the edge. Zero-height layers with zero
+transport are allowed; nonzero transport at zero height excludes the edge.
+Each line/elevation thread traverses its crossings in fixed order and sums
+interpolated transport with `sumDDLocal`; `globalSumDD` reduces high/low
+partials before negation. There are no device atomics or edge-by-elevation
+arrays. Elevations outside every valid crossing edge's water column, including
+empty lines, produce fill values. Interfaces at the wet endpoints are included.
+
+**Line crossings:** `LatCell_LineCrossings(LonCell)` is created with a
+family-specific config. Both inputs are rank-1 floating-point cell fields
+in radians, with matching scalar types and current halos. Configured latitude
+and longitude bounds are in degrees. `FamilyName` is a nonempty alphanumeric
+identifier; each family's default output identity includes its name. Use a
+unique family name for each configuration. `LatSpacing` is positive and required
+only when `MinLat < MaxLat`. Lines start at `MinLat`, advance by `LatSpacing`,
+and stop at or before `MaxLat`; bounds must lie within [-90, 90].
+
+Both neighboring cells must be valid and lie within the inclusive longitude
+window. Omitting both longitude bounds selects all longitudes; explicit spans
+of at least 360 degrees also select all longitudes. Otherwise the window runs
+eastward modulo 360, including windows across 180 degrees. Equal longitude
+bounds select that meridian. Latitude crossing uses `<` on the south side and
+`>=` on the north side, with a sign of +1 from south to north and -1 otherwise.
+Missing neighbors, fill coordinates, and nonfinite coordinates are excluded.
+
+The output Field's `Array1DI4` contains `NumLines + 1` local CSR offsets.
+Its runtime metadata `CrossingEdges` and `CrossingSigns` contain device
+`Array1DI4` arrays; `LineLatitudes` is a `std::vector<R8>` in degrees.
+These arrays become available during `initialize()`, before downstream
+computation. They are local implementation data, not output-stream variables
+or serializable IO metadata. Empty lines have equal adjacent offsets. An edge
+crossing multiple lines appears in each list. `compute()` updates cache markers
+without rebuilding the static lists.
+
+**Cell-to-edge interpolation:**
+`CellToEdge` accepts `(NCells)`, `(NCells, ...)`, or
+`(..., NCells, ...)` for ranks 1, 2, and 3, respectively. Callers must
+provide current cell halos. It computes only owned edges; edge halos and
+padding retain the standard fill value. Missing neighbors, input fill values,
+and NaNs produce fill values, not one-sided extrapolation. All other indices
+are averaged without active-layer masking, including bottom interfaces.
+It preserves units, standard name, and existing cell methods; it does not
+transfer a cell-indexed regional mask to the edge output. Integer fields are
+not supported because fractional means would be truncated.
 
 **Parenthesized arguments:** The parser supports operators with parenthesized
 arguments for passing field names, scalar values, or other parameters. The

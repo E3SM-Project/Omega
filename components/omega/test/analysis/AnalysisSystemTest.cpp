@@ -504,7 +504,8 @@ template <typename ArrayT> class ParserOperandsOp : public AnalysisOperator {
       auto Output =
           Field::create(InstanceName, "Parser test output", "", "", -1.0e30,
                         1.0e30, Input->getNumDims(), DimNames);
-      Output->attachData<ArrayT>(Input->getDataArray<ArrayT>());
+      Output->template attachData<ArrayT>(
+          Input->template getDataArray<ArrayT>());
    }
 
    void compute(const TimeInstant &TimeStamp) override {

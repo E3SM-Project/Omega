@@ -314,6 +314,12 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
             continue;
          }
 
+         // CellToEdge operator: mean of each edge's two cells
+         if (ChainNode == "CellToEdge") {
+            registerAnalysisOp(ChainNode, {Upstream}, OpConfig);
+            continue;
+         }
+
          // PrefixSum operator - plain or with optional BC argument
          // Syntax: "PrefixSum" or "PrefixSum(BC=SomeFieldName)"
          if (ChainNode == "PrefixSum") {
