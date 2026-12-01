@@ -459,7 +459,12 @@ via the factory and wrapped in an `OperatorNode`.
 **Line transport:** `Transport_LineTransport(Crossings,ZInterfaceEdge)` takes
 rank-2 floating-point edge transport, a `LineCrossings` CSR Field, and rank-2
 edge interfaces in the same scalar type as transport. The required `Elevations`
-config is a finite, strictly descending vector in metres. The MOC group will
+config is a finite, strictly descending vector in metres. Alternatively,
+`ElevationField` names a one-dimensional R8 Field whose data can be populated
+after operator construction (for initial-state or restart initialization).
+The field is an additional dependency, and its values are validated when
+the operator computes. If both options are present, `ElevationField` is used.
+The MOC group will
 generate that vector from its elevation options; no explicit list is needed in
 the user's MOC configuration. Output is R8 with line and elevation dimensions
 derived from the output name and retains the input transport units.
@@ -667,58 +672,47 @@ least one of `ReductionPeriod` or `SnapshotPeriod` must be present.
 
 ### MOC
 
-`MOC` computes the Meridional Overturning Circulation (MOC) streamfunction
-using two methods: latitude-binned regional MOC and transect-based MOC.
-Configuration specifies binning parameters, region/transect names, and output
-frequencies:
+`MOC` computes the overturning streamfunction across named families of
+latitude lines, at a shared set of fixed elevations. The User's Guide
+describes the configuration. The constructor builds:
 
-```yaml
-MOC:
-  Enable: true
-  NumBins: 180                  # Number of latitude bins
-  MinLat: -90.0                 # Minimum latitude in degrees
-  MaxLat: 90.0                  # Maximum latitude in degrees
-  Regions: [Global, Atlantic]   # Regional MOC (latitude × depth)
-  Transects: [Drake, Atlantic26N]  # Transect MOC (depth only)
-  ReductionPeriod: [1Month]
-  SnapshotPeriod: [1Day]
-```
+1. A shared edge transport,
+   `FluxPseudoThickEdge_BinaryMultiply(NormalTransportVelocity)_BinaryMultiply(DvEdge)`.
+2. Shared edge interfaces, `GeomZInterface_CellToEdge`.
+3. For each family, a `LineCrossings` operator on `LatCell` and `LonCell`
+   (output `<Group>Crossings<Family>`) and a `LineTransport` operator on the
+   transport, crossings and edge interfaces (output
+   `<Group>Transport<Family>`).
+4. For each family, the stem `<Group>Transport<Family>_ScalarMultiply(1.0e-6)`,
+   passed to `buildTemporalChains()` with `IOName`
+   `MOC_streamfunction_<Family>`.
 
-**Latitude-binned MOC** computes the streamfunction as a function of latitude
-and depth for each specified region. The constructor builds a complex operator
-chain for each region:
-1. `LatCell_CoordinateBinning` — assigns cells to latitude bins (initialization only, shared across regions)
-2. `VerticalPseudoVelocity_PseudoToGeometric` — converts to geometric coordinates
-3. `VerticalVelocity_BinaryMultiply(AreaCell)` — computes vertical flux
-4. `[Optional] VerticalFlux_ExtractRegion(RegionMask)` — applies regional mask (for non-global regions)
-5. `VerticalFlux_BinnedAccumulator(LatCell_BinIndex)` — accumulates flux into latitude bins
-6. `BinnedFlux_PrefixSum` — horizontal integration (south to north)
-7. `MOC_ScalarMultiply(1.0e-6)` — converts to Sverdrups (Sv)
+The elevations are a 1D R8 Field, `<Group>Elevation`, which each
+`LineTransport` reads through its `ElevationField` option. With piecewise
+spacing, the constructor fills it from `ElevationSpacing`,
+`SpacingBreakDepths` and the global maximum of `BottomGeomDepth`.
 
-**Transect-based MOC** computes the streamfunction across specific transects
-as a function of depth only. The constructor builds a chain for each transect:
-1. `PseudoThickness_PseudoToGeometric` — converts to geometric layer thickness
-2. `LayerThickness_BinaryMultiply(NormalVelocity)` — thickness × velocity
-3. `EdgeTransport_BinaryMultiply(DvEdge)` — transport × edge width
-4. `TransportField_TransectAccumulator(TransectName)` — accumulates across transect edges
-5. `TransectTransport_PrefixSum` — vertical integration (bottom to top, reverse)
-6. `TransectMOC_ScalarMultiply(1.0e-6)` — converts to Sverdrups
+With `UseReferenceInterfaces`, the Field starts at fill values and is added
+to the `Restart` FieldGroup as an optional read. The constructor registers a
+task with `Analysis::addStateInitTask()`, which runs from
+`Analysis::finalizeInit()` once the initial state or restart has been read.
+On a new run the task stores the area-weighted mean of the initial
+`GeomZInterface`, summed with `globalSumDD`. On a restart it only checks the
+restored grid.
 
-For each chain, the constructor stores an operator configuration (`Config`)
-containing parameters like `NumBins`, `Dimension`, `Reverse`, and `TransectName`
-in a `ChainConfigs` vector. These configs are passed to `buildTemporalChains()`,
-which appends temporal operators and applies custom `IOName` metadata to
-produce user-friendly output variable names (e.g., `MOC_streamfunction_Global`
-instead of the full operator chain string). At least one of `Regions` or
-`Transects` must be specified.
+Each family's line latitudes (`<Group>Latitude<Family>`) and an alias of the
+elevations on the family's elevation dimension (`<Group>Elevation<Family>`)
+are added to every MOC output stream as coordinates.
 
-```{note}
-Regional and transect masks are not yet implemented in the Omega infrastructure.
-The `Regions` configuration currently only supports `[Global]`, and `Transects`
-is a placeholder. The operator infrastructure (ExtractRegionOp,
-TransectAccumulatorOp) is fully implemented and ready for use once mask fields
-become available.
-```
+### State initialization
+
+Analysis is constructed before the initial state or restart is read. A group
+that needs the model state, such as initial geometry, registers a task with
+`Analysis::addStateInitTask()`. The driver calls
+`Analysis::finalizeInit(ReadRestart)` after the state is read and halos are
+updated, and before the first `computeAll()`. Tasks run in registration
+order. `ReadRestart` tells a task whether its Fields were restored from a
+restart file.
 
 ## Extensibility
 

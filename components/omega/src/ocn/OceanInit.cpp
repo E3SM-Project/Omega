@@ -224,6 +224,9 @@ int ocnInit(MPI_Comm Comm ///< [in] ocean MPI communicator
    // Update Halo/Host arrays with new state, auxiliary state, and tracer fields
    Err = initUpdateHaloAndHostArrays();
 
+   // Complete analysis setup that needs the initialized model state
+   Analysis::getDefault()->finalizeInit(ReadRestart);
+
    // Restore the sample count and period flag for each restart-persisting
    // analysis operator from the checkpoint Fields just read. (The partial sum
    // is restored directly by the restart read.) Only done for true temporal
@@ -352,6 +355,9 @@ int ocnInit1(MPI_Comm Comm,                 ///< [in] ocean MPI communicator
    }
 
    Err = initUpdateHaloAndHostArrays();
+
+   // Complete analysis setup that needs the initialized model state
+   Analysis::getDefault()->finalizeInit(CoupledReadRestart);
 
    // Restore the sample count and period flag for each restart-persisting
    // analysis operator from the checkpoint Fields just read. (The partial sum

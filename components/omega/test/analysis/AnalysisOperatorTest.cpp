@@ -3842,6 +3842,37 @@ void testLineTransportVariant(const MachEnv *Env, const HorzMesh *Mesh,
    for (std::size_t I = 0; I < Elevations.size(); ++I)
       Repeat = Repeat && Again(0, I) == Result(0, I);
    reportTest("LineTransport: repeated computation " + Type, Repeat);
+
+   // Construct before the shared elevation field is populated, as happens
+   // before InitialState/RestartRead. Fill the same array later and verify
+   // that the operator uses it instead of a constructor-time copy.
+   const std::string TargetName = Name + "FixedElevations";
+   const std::string TargetDim  = TargetName + "Dim";
+   Dimension::create(TargetDim, static_cast<I4>(Elevations.size()));
+   auto TargetField = Field::create(TargetName, "Fixed test elevations", "m",
+                                    "", R8(-100), R8(100), 1, {TargetDim});
+   Array1DR8 TargetData(TargetName, Elevations.size());
+   TargetField->attachData<Array1DR8>(TargetData);
+   auto LateOptions = makeOpConfig(opParam("ElevationField", TargetName),
+                                   opParam("OutputName", Name + "LateBound"));
+   auto LateOp = AnalysisOpFactory::createOp("LineTransport", {Name, CN, ZN},
+                                             LateOptions);
+   LateOp->initialize(Env, Mesh, VCoord, LateOptions);
+   auto TargetHost = createHostMirrorCopy(TargetData);
+   for (std::size_t I = 0; I < Elevations.size(); ++I)
+      TargetHost(I) = Elevations[I];
+   deepCopy(TargetData, TargetHost);
+   LateOp->compute(Now);
+   auto LateResult = createHostMirrorCopy(
+       Field::get(LateOp->getOutputFieldNames()[0])->getDataArray<Array2DR8>());
+   bool LatePassed = true;
+   for (I4 L = 0; L < 2; ++L)
+      for (std::size_t I = 0; I < Elevations.size(); ++I)
+         LatePassed = LatePassed && LateResult(L, I) == Result(L, I);
+   reportTest("LineTransport: late-bound elevation field " + Type, LatePassed);
+   LateOp.reset();
+   Field::destroy(TargetName);
+   Dimension::destroy(TargetDim);
    deepCopy(VCoord->MinLayerEdgeBot, SavedMin);
    deepCopy(VCoord->MaxLayerEdgeTop, SavedMax);
    Op.reset();

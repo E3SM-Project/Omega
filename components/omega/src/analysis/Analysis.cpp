@@ -660,6 +660,20 @@ void Analysis::applyRestartState() {
 } // end applyRestartState
 
 //------------------------------------------------------------------------------
+// Stores a task that requires the initialized model state.
+void Analysis::addStateInitTask(std::function<void(bool)> Task) {
+   StateInitTasks.push_back(std::move(Task));
+} // end addStateInitTask
+
+//------------------------------------------------------------------------------
+// Runs the registered state-initialization tasks in registration order.
+void Analysis::finalizeInit(bool ReadRestart) {
+   for (auto &Task : StateInitTasks) {
+      Task(ReadRestart);
+   }
+} // end finalizeInit
+
+//------------------------------------------------------------------------------
 // Returns a reference to the ModelClock pointer. This is used by
 // AnalysisGroup instances during stream creation to access the clock
 // for alarm initialization.

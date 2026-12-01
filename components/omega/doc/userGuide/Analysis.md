@@ -206,10 +206,10 @@ Automatically created and named:
 
 ### MOC
 
-Computes the Meridional Overturning Circulation (MOC) streamfunction using two
-methods: latitude-binned regional MOC and transect-based MOC. The MOC
-represents zonally integrated meridional mass transport as a function of
-latitude and depth (regional MOC) or depth alone (transect MOC). Output is in
+Computes the overturning streamfunction across configured latitude lines, as
+a function of latitude and elevation. At elevation $z$, it is minus the
+northward transport across the line below $z$, summed over the mesh edges
+that cross the line, using each edge's own layer interfaces. Output is in
 Sverdrups (Sv), where 1 Sv = 10⁶ m³/s, so its `units` attribute is
 `1e+06 m3 s-1`, the udunits spelling of a Sverdrup (udunits reads `Sv` as the
 sievert).
@@ -221,14 +221,22 @@ Omega:
   Analysis:
     MOC:
       Enable: true
-      NumBins: 180
-      MinLat: -90.0
-      MaxLat: 90.0
-      Regions: [Global]
-      Transects: []
+      ElevationSpacing: [10.0, 50.0]
+      SpacingBreakDepths: [200.0]
+      UseReferenceInterfaces: false
+      Lines:
+        Global:
+          MinLat: -90.0
+          MaxLat: 90.0
+          LatSpacing: 0.5
+        Atlantic26N:
+          MinLat: 26.5
+          MaxLat: 26.5
+          MinLon: -100.0
+          MaxLon: 0.0
       ReductionPeriod: [1Month]
       SamplingInterval: "dt"
-      SnapshotPeriod: [1Day]
+      SnapshotPeriod: []
       Filename: moc.$Y-$M.nc
       Stream:
         FileFreq: 1
@@ -237,22 +245,34 @@ Omega:
 
 **Group-Specific Parameters:**
 
-- **NumBins:** Optional integer specifying the number of latitude bins for
-  regional MOC (default: 180, approximately 1-degree resolution).
+- **Lines:** Named families of latitude lines. A name may contain only
+  letters and digits, and it appears in the output names. For each family,
+  in degrees:
+  - `MinLat`, `MaxLat`: latitude range, within [-90, 90]. Equal values give a
+    single line.
+  - `LatSpacing`: spacing between lines, required when `MinLat < MaxLat`.
+    Lines start at `MinLat` and stop at or below `MaxLat`.
+  - `MinLon`, `MaxLon`: optional longitude window, given together. It runs
+    east from `MinLon` to `MaxLon` and may cross 0° or 180°. Omit both for
+    all longitudes.
 
-- **MinLat:** Optional minimum latitude in degrees for binning (default: -90.0).
+  An edge belongs to a line if both of its cells are in the longitude window
+  and the line's latitude lies between them.
 
-- **MaxLat:** Optional maximum latitude in degrees for binning (default: 90.0).
+- **ElevationSpacing:** Positive spacings in metres, one per depth interval.
+  Elevations run from 0 down to the deepest sea floor. Required unless
+  `UseReferenceInterfaces` is true.
 
-- **Regions:** Optional list of region names for regional MOC computation
-  (default: `[Global]`). Regional MOC computes the streamfunction as a function
-  of latitude and depth. Currently only `Global` is supported; region masks are
-  not yet implemented.
+- **SpacingBreakDepths:** Increasing positive depths in metres where the
+  spacing changes, one fewer than `ElevationSpacing`. Each break depth is one
+  of the elevations.
 
-- **Transects:** Optional list of transect names for transect-based MOC
-  computation (default: `[]`). Transect MOC computes the streamfunction as a
-  function of depth only by accumulating transport across specified transect
-  edges. Transect masks are not yet implemented.
+- **UseReferenceInterfaces:** If true, the elevations are instead the
+  area-weighted mean of the initial geometric layer interfaces, computed once
+  at the start of the run and kept across restarts (default: false).
+
+The default elevation spacing is provisional until a spacing study in
+Polaris sets it.
 
 - **ReductionPeriod:** Optional list of time periods for temporal reduction.
   At least one of `ReductionPeriod` or `SnapshotPeriod` must be specified.
@@ -267,11 +287,14 @@ Omega:
 
 **Output fields:**
 
-- Regional MOC: `MOC_streamfunction_RegionName` (2D: latitude bins × depth)
-- Transect MOC: `MOC_streamfunction_transect_TransectName` (1D: depth only)
+- `MOC_streamfunction_<Name>` for each family (2D: lines × elevations).
+- Coordinates `MOCLatitude<Name>` (degrees north) and `MOCElevation<Name>`
+  (m, positive up).
 
 For temporal reduction, `_TimeMeanPeriod` is appended (e.g.,
 `MOC_streamfunction_Global_TimeMean1Month`).
+
+Elevations above or below all the water on a line are written as fill values.
 
 **Output streams:**
 Automatically created and named:
@@ -279,10 +302,9 @@ Automatically created and named:
  - Instantaneous output: `MOC_FreqInstants` (e.g., `MOC_1DayInstants`)
 
 ```{note}
-Regional and transect masks are not yet implemented. The `Regions` parameter
-currently only supports `[Global]`, and `Transects` is a placeholder for future
-functionality. The underlying operator infrastructure is complete and ready for
-use once the mask fields are implemented in Omega.
+A temporal reduction stops with an error if an elevation is wet in some
+samples and dry in others. How such elevations should be averaged has not
+yet been decided.
 ```
 
 ### MonthlyAverages

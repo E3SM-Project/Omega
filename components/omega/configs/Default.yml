@@ -297,16 +297,29 @@ Omega:
         FileFreqUnits: years
     MOC:
       Enable: false
-      # Meridional Overturning Circulation (MOC) streamfunction analysis group
-      # Computes MOC as a function of latitude and depth for regions,
-      # and as a function of depth for transects
-      NumBins: 180              # Number of latitude bins (default: 180, ~1 degree)
-      MinLat: -90.0             # Minimum latitude in degrees (default: -90.0)
-      MaxLat: 90.0              # Maximum latitude in degrees (default: 90.0)
-      Regions: [Global]         # List of region names for regional MOC
-                                # NOTE: Region masks not yet implemented
-      Transects: []             # List of transect names for transect-based MOC
-                                # NOTE: Transect masks not yet implemented
+      # Overturning streamfunction across configured latitude lines, at fixed
+      # elevations. Elevations run from 0 to the deepest sea floor: every
+      # ElevationSpacing[0] m down to SpacingBreakDepths[0] m, then every
+      # ElevationSpacing[1] m, and so on. Provisional until the Polaris
+      # spacing study sets the defaults.
+      ElevationSpacing: [10.0, 50.0]
+      SpacingBreakDepths: [200.0]
+      # true to sample instead at the area-weighted mean of the initial
+      # geometric layer interfaces, frozen and kept across restarts
+      UseReferenceInterfaces: false
+      Lines:
+        # every 0.5 degrees of latitude, across all longitudes
+        Global:
+          MinLat: -90.0
+          MaxLat: 90.0
+          LatSpacing: 0.5
+        # the line of the RAPID array: at 26.5N, 100W to 0E holds only the
+        # Gulf of Mexico, the Florida Straits and the Atlantic
+        Atlantic26N:
+          MinLat: 26.5
+          MaxLat: 26.5
+          MinLon: -100.0
+          MaxLon: 0.0
       ReductionPeriod: [1Month] # Temporal reduction periods
       SamplingInterval: dt      # Accumulation cadence of the reductions
       SnapshotPeriod: []        # Instantaneous output periods

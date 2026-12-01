@@ -90,10 +90,6 @@ meshes:
     HorzMesh:
       MeshScalingEnable: false
 
-    Analysis:
-      MOC:
-        NumBins: 60
-
   EC30to60E2r2:
     TimeIntegration:
       TimeStep: "0000_00:30:00"
