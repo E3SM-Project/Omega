@@ -1064,7 +1064,8 @@ void TimeStepper::updateKPPFields(OceanState *State, int TracerTimeLevel,
    const bool UseTracerForcing =
        Tend->SfcTracerForcing.Enabled || Tend->KPPNonLocalTracerFlux.Enabled;
    KPPInstance->computeKPPFields(State, CurTracerArray, ThickTimeLevel,
-                                 VelTimeLevel, UseTracerForcing);
+                                 VelTimeLevel, UseTracerForcing,
+                                 Tend->SfcTracerForcing.RiverRunoff);
 }
 
 //------------------------------------------------------------------------------

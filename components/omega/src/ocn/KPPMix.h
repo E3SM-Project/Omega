@@ -87,6 +87,9 @@ class PotentialDensityOnCell {
 class KPPSurfaceForcingOnCell {
  public:
    bool UseTracerForcing = false;
+   /// Vertical profile of river runoff; only the top layer's share of river
+   /// runoff counts toward the surface buoyancy flux
+   RiverRunoffProfile RiverRunoff;
 
    KPPSurfaceForcingOnCell(const HorzMesh *Mesh, const VertCoord *VCoord,
                            const Eos *EosInst);
@@ -95,8 +98,8 @@ class KPPSurfaceForcingOnCell {
        const Array1DReal &FrictionVelocity, const Array1DReal &BuoyancyFlux,
        I4 ICell, const Array2DReal &ConservTemp, const Array2DReal &AbsSalinity,
        const Array2DReal &PressureMid, const Array2DReal &SpecVol,
-       const Array1DReal &ZonalStress, const Array1DReal &MeridStress,
-       const Array1DReal &LatentHeatFluxEvap,
+       const Array2DReal &GeomZInterface, const Array1DReal &ZonalStress,
+       const Array1DReal &MeridStress, const Array1DReal &LatentHeatFluxEvap,
        const Array1DReal &SensibleHeatFlux,
        const Array1DReal &LongWaveHeatFluxUp,
        const Array1DReal &LongWaveHeatFluxDown,
@@ -126,9 +129,11 @@ class KPPSurfaceForcingOnCell {
           LongWaveHeatFluxDown, ShortWaveHeatFlux, SensibleHeatFlux,
           SeaIceHeatFlux, SeaIceFreshWaterFlux, SeaIceSaltFlux,
           LatentHeatFluxEvap, SnowFlux, IceRunoffFlux);
+      const Real RiverFracTop = RiverRunoff.fraction(
+          ICell, KTop, KTop, MaxLayerCell(ICell), GeomZInterface);
       const Real FreshWaterFlux = sfcFreshWaterFlux(
           ICell, SnowFlux, RainFlux, EvaporationFlux, SeaIceFreshWaterFlux,
-          IceRunoffFlux, RiverRunoffFlux);
+          IceRunoffFlux, RiverRunoffFlux, RiverFracTop);
       const Real TempFlux = HeatFlux * HFluxFac;
       const Real SaltFlux =
           SeaIceSaltFlux(ICell) * SFluxFac - FreshWaterFlux * SaTop / RhoSw;
@@ -146,6 +151,7 @@ class KPPSurfaceForcingOnCell {
    Real LinearDRhodS;
    I4 NVertLayers;
    Array1DI4 MinLayerCell;
+   Array1DI4 MaxLayerCell;
    EosType EosChoice;
 };
 
@@ -914,16 +920,18 @@ class KPPMix {
    void update(const Array3DReal &TracerArray, I4 TempTracerIndex,
                I4 SaltTracerIndex, const Array2DReal &NormalVelocity,
                Eos *EqState, const Forcing *ForcingState, bool UseTracerForcing,
-               const Array2DReal &InteriorVertDiff = Array2DReal(),
-               const Array2DReal &InteriorVertVisc = Array2DReal());
+               const RiverRunoffProfile &RiverRunoff = RiverRunoffProfile(),
+               const Array2DReal &InteriorVertDiff   = Array2DReal(),
+               const Array2DReal &InteriorVertVisc   = Array2DReal());
 
    /// @brief Prepare KPP fields for the current time step from canonical
    /// ocean state. Looks up Temperature/Salinity tracer indices, gathers the
    /// MatchBoth interior-mixing snapshot from VertMix, and calls update().
    /// Must be called once per step before the first tendency evaluation.
-   void computeKPPFields(const OceanState *State,
-                         const Array3DReal &TracerArray, int ThickTimeLevel,
-                         int VelTimeLevel, bool UseTracerForcing);
+   void computeKPPFields(
+       const OceanState *State, const Array3DReal &TracerArray,
+       int ThickTimeLevel, int VelTimeLevel, bool UseTracerForcing,
+       const RiverRunoffProfile &RiverRunoff = RiverRunoffProfile());
 
    /// @brief Main computation routine
    /// Calls Stage 1 and Stage 2 computation in sequence
