@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   publish-docs:
-    if: github.repository == 'E3SM-Project/E3SM' || github.repository == 'E3SM-Project/Omega'
+    if: github.repository == 'E3SM-Project/Omega'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
