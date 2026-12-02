@@ -145,13 +145,15 @@ it into `SfcThicknessForcingOnCell` and `SfcTracerForcingOnCell`.
 - `sfcFreshWaterFlux` gains a `RiverRunoffFrac` argument that multiplies
   `RiverRunoffFlux`. Callers pass $f_{k_{top}}$; when spreading is disabled
   this is exactly 1, so the sum is unchanged bit for bit.
-- `SfcThicknessForcingOnCell` and `SfcTracerForcingOnCell` take
-  `GeomZInterface` and become team kernels, like
-  `PenetratingShortwaveOnCell`. The top layer keeps its existing fluxes with
-  river runoff scaled by $f_{k_{top}}$. When spreading is enabled, the
-  layers below it receive their share of the runoff's pseudo-thickness and
-  enthalpy. `ExtraEnergyCell` still uses the full river runoff, and
+- The per-cell operators of `SfcThicknessForcingOnCell` and
+  `SfcTracerForcingOnCell` take `GeomZInterface` and keep their existing
+  fluxes in the top layer, with river runoff scaled by $f_{k_{top}}$.
+  `ExtraEnergyCell` still uses the full river runoff, and
   `SurfaceTracerFluxCell` gets only the top-layer part.
+- A new `spreadRiverRunoff()` method on each functor is a team kernel, like
+  `PenetratingShortwaveOnCell`, that adds the share of the runoff's
+  pseudo-thickness or enthalpy to each layer below the top.
+  `Tendencies` launches it only when spreading is enabled.
 - `KPPSurfaceForcingOnCell` holds a `RiverRunoffProfile` and uses
   $f_{k_{top}}$ in its freshwater flux. `KPPMix::computeKPPFields` takes the
   profile from the time stepper, which already passes it `UseTracerForcing`
