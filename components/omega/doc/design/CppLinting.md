@@ -35,7 +35,9 @@ This design:
   without CIME, without building anything and without a Fortran compiler;
 - does not adopt `include-what-you-use`, and uses a `clang-tidy` check for
   unused includes instead;
-- pins all C++ linting tools to consistent, deliberately updated versions.
+- pins all C++ linting tools to consistent, deliberately updated versions;
+- makes pixi the only supported development environment, dropping the conda
+  fallback.
 
 A prototype of this design, run on the `develop` branch in September 2026,
 found real defects that formatting alone could not. Among them were a test
@@ -55,7 +57,7 @@ must come from the same LLVM release.
 ### 2.2 Requirement: No dependence on CIME or a supported machine
 
 Every check must run on GitHub-hosted runners and on developers' own machines,
-using only Omega's pixi or conda environments. Nothing in the linting workflow may
+using only Omega's pixi environments. Nothing in the linting workflow may
 create a CIME case, require a machine configuration from `cime_config` or
 require a container image.
 
@@ -150,7 +152,7 @@ are removed from the development environment. So is `include-what-you-use`.
 `clang-format`, `clang-tidy` and the clang builtin headers that `clang-tidy`
 needs all come from a single LLVM release, initially LLVM 23. They are the
 `clang-format`, `clang-tools` and `clang` packages, pinned to the same minor
-release in `pixi.toml` and mirrored in the conda environment files.
+release in `pixi.toml`.
 `clang-format` is in the default development environment. Once `clang-tidy` is
 adopted, `clang-tools` and `clang` live only in a separate `tidy` environment
 (Section 4.4). The `clang` package matters because `clang-tidy` cannot parse
@@ -264,11 +266,6 @@ installing the environment the first time, without the developer activating
 it. Nobody needs to enter the `tidy` environment otherwise, and the developer's
 guide says not to build Omega from it.
 
-Developers who use conda instead of pixi create a second environment from a
-`tidy-conda.txt` file next to `dev-conda.txt` and run the same commands from
-it. `ci/check_dev_envs.py` checks that file against the `tidy` feature, as it
-already checks `dev-conda.txt` against the default dependencies.
-
 Omega's CI already has three workflows on GitHub-hosted runners: `omega-pr`
 runs `pre-commit` on the changed files and builds the docs in the pixi
 environment, while `omega-ctest` and `omega-cime-test` build and test Omega in
@@ -287,7 +284,28 @@ Header files are analyzed through the source files that include them, with
 directories. Headers are not analyzed on their own because not all of them are
 self-contained. Kokkos and other third-party headers are never reported.
 
-### 4.5 Configuration and suppressions
+### 4.5 Pixi as the only development environment
+
+Omega's development environment is currently defined twice: in `pixi.toml`,
+which CI uses, and in `dev-conda.txt`, a fallback for developers who use conda.
+`ci/check_dev_envs.py` checks in CI that the two list the same packages. While
+there was a single environment, the two were roughly interchangeable.
+
+With the `tidy` environment they no longer are. A conda mirror would need a
+second file and a second check, and conda users would have to create, update
+and activate a second environment by hand and remember not to build Omega
+from it. Pixi does all of that through `pixi run tidy`. The conda environments
+are also never built in CI, so a broken one goes unnoticed.
+
+This design therefore drops the conda fallback. `dev-conda.txt`,
+`ci/check_dev_envs.py` and the CI step that runs it are removed, along with
+the conda sections of the developer's guide and the references to them in the
+quick start and the `omega_buildnml` README. Pixi installs as a single
+executable in the user's home directory, without root access, and uses the same
+conda-forge packages, so it works wherever the conda fallback did. Developers
+who have an `omega_dev` conda environment can delete it.
+
+### 4.6 Configuration and suppressions
 
 - `components/omega/.clang-tidy` lists the enabled checks and their options,
   such as treating Kokkos Views as cheap to pass by value. It sets the header
@@ -306,7 +324,7 @@ The configuration files are the authoritative list of enabled checks. The
 developer's guide ({ref}`omega-dev-linting`) explains how to run the tools and
 how to handle findings.
 
-### 4.6 Adoption in stages
+### 4.7 Adoption in stages
 
 Each stage leaves `develop` clean for every check that is enabled (Requirement
 2.5):
@@ -320,11 +338,11 @@ Each stage leaves `develop` clean for every check that is enabled (Requirement
    after logging an error.
 3. **`cppcheck`.** Enable the warning-level checks with their fixes, followed
    closely by the performance checks with theirs.
-4. **`clang-tidy`.** Add the lint project, the `tidy` pixi environment and
-   its conda equivalent (moving `clang-tools` and `clang` there from the
-   default environment), `.clang-tidy`, the CI workflow, the optional hook and
-   the pixi tasks, starting from a set of checks that is already clean.
-   Further checks are enabled as their findings are fixed.
+4. **`clang-tidy`.** Drop the conda fallback (Section 4.5). Add the lint
+   project, the `tidy` pixi environment (moving `clang-tools` and `clang`
+   there from the default environment), `.clang-tidy`, the CI workflow, the
+   optional hook and the pixi tasks, starting from a set of checks that is
+   already clean. Further checks are enabled as their findings are fixed.
 
 ## 5 Verification and Testing
 
