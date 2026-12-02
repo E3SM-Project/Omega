@@ -975,6 +975,12 @@ Decomp *Decomp::get(const std::string Name ///< [in] Name of environment
 
 } // end get Decomposition
 
+/// Get mesh file name
+std::string Decomp::getMeshFileName() const { return MeshFileName; }
+
+/// Get partitioning method
+PartMethod Decomp::getPartMethod() const { return Method; }
+
 //------------------------------------------------------------------------------
 // Trivially partition cells in the case of single task
 // It sets the NCells sizes (NCellsOwned,
