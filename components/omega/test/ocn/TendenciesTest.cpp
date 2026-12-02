@@ -29,6 +29,7 @@
 
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <vector>
 
 using namespace OMEGA;
@@ -1195,8 +1196,11 @@ int testRiverRunoffSpreading() {
        createHostMirrorCopy(TF.SurfaceTracerFluxCell);
    HostArray1DReal ExtraEnergyH = createHostMirrorCopy(TF.ExtraEnergyCell);
 
+   // Subtracting the baseline, which includes vertical advection, leaves
+   // round-off in proportion to the baseline, on top of these tolerances
    constexpr Real RelTol = 1.0e-10_Real;
    constexpr Real AbsTol = 1.0e-15_Real;
+   const Real RoundOff   = 16.0_Real * std::numeric_limits<Real>::epsilon();
 
    // Enthalpy of runoff at the top-layer temperature (well above the
    // freshwater freezing limit)
@@ -1205,6 +1209,8 @@ int testRiverRunoffSpreading() {
    const Real TotalTempTend  = TestRiverRunoff * RunoffEnthalpy * HFluxFac;
    Real ThickTendSum         = 0.0_Real;
    Real TempTendSum          = 0.0_Real;
+   Real ThickSumTol          = 0.0_Real;
+   Real TempSumTol           = 0.0_Real;
    Real TopFrac              = 0.0_Real;
    bool LayersPass           = true;
    for (I4 K = KTop; K <= KBot; ++K) {
@@ -1223,17 +1229,22 @@ int testRiverRunoffSpreading() {
       const Real ThickTend = ThickTendH(ICellTest, K) - ThickTendBase[K];
       const Real TempTend =
           TracerTendH(TempIndex, ICellTest, K) - TempTendBase[K];
+      const Real ThickTol = AbsTol + RoundOff * std::abs(ThickTendBase[K]);
+      const Real TempTol  = AbsTol + RoundOff * std::abs(TempTendBase[K]);
       ThickTendSum += ThickTend;
       TempTendSum += TempTend;
+      ThickSumTol += ThickTol;
+      TempSumTol += TempTol;
 
-      if (!Math::isApprox(ThickTend, Frac * TotalThickTend, RelTol, AbsTol) ||
-          !Math::isApprox(TempTend, Frac * TotalTempTend, RelTol, AbsTol)) {
+      if (!Math::isApprox(ThickTend, Frac * TotalThickTend, RelTol, ThickTol) ||
+          !Math::isApprox(TempTend, Frac * TotalTempTend, RelTol, TempTol)) {
          LayersPass = false;
          LOG_ERROR("TendenciesTest: river runoff spreading layer {}: "
                    "expected fraction {}, thickness tendency {} (expected "
-                   "{}), temperature tendency {} (expected {})",
-                   K, Frac, ThickTend, Frac * TotalThickTend, TempTend,
-                   Frac * TotalTempTend);
+                   "{}, baseline {}), temperature tendency {} (expected {}, "
+                   "baseline {})",
+                   K, Frac, ThickTend, Frac * TotalThickTend, ThickTendBase[K],
+                   TempTend, Frac * TotalTempTend, TempTendBase[K]);
       }
    }
    if (!(TopFrac > 0.1_Real && TopFrac < 0.9_Real)) {
@@ -1249,8 +1260,8 @@ int testRiverRunoffSpreading() {
       LOG_ERROR("TendenciesTest: river runoff spreading layers FAIL");
    }
 
-   if (!Math::isApprox(ThickTendSum, TotalThickTend, RelTol, AbsTol) ||
-       !Math::isApprox(TempTendSum, TotalTempTend, RelTol, AbsTol)) {
+   if (!Math::isApprox(ThickTendSum, TotalThickTend, RelTol, ThickSumTol) ||
+       !Math::isApprox(TempTendSum, TotalTempTend, RelTol, TempSumTol)) {
       Err++;
       LOG_ERROR("TendenciesTest: river runoff spreading column sums FAIL: "
                 "thickness {} (expected {}), temperature {} (expected {})",
