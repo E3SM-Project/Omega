@@ -58,6 +58,7 @@ constexpr int NVertLayers = 60;
 
 int testSfcTracerForcing();
 int testSfcThicknessForcing();
+int testRiverRunoffSpreading();
 int testKPPNonLocalVerticalMixGate();
 
 int initState() {
@@ -340,6 +341,10 @@ int testTendencies() {
    // Test surface thickness forcing with freshwater terms
    const int ThicknessForcingErr = testSfcThicknessForcing();
    Err += ThicknessForcingErr;
+
+   // Test river runoff spread over depth in thickness and tracer forcing
+   const int RunoffSpreadingErr = testRiverRunoffSpreading();
+   Err += RunoffSpreadingErr;
 
    // Verify frazil tendencies are plumbed into pseudo-thickness and tracer
    // tendencies by comparing runs with FrazilTerm disabled/enabled.
@@ -1012,6 +1017,278 @@ int testSfcThicknessForcing() {
    DefTendencies->TracerDiffusion.Enabled        = OrigTracerDiffusion;
    DefTendencies->TracerHyperDiff.Enabled        = OrigTracerHyperDiff;
    DefTendencies->SurfaceTracerRestoring.Enabled = OrigSurfaceTracerRestoring;
+
+   return Err;
+}
+
+int testRiverRunoffSpreading() {
+   int Err = 0;
+
+   auto *Mesh          = HorzMesh::getDefault();
+   auto *VCoord        = VertCoord::getDefault();
+   auto *DefTendencies = Tendencies::getDefault();
+   auto *State         = OceanState::getDefault();
+   auto *AuxState      = AuxiliaryState::getDefault();
+   auto *DefForcing    = Forcing::getDefault();
+
+   Array3DReal TracerArray = Tracers::getAll(0);
+
+   const I4 TempIndex = Tracers::IndxTemp;
+   if (TempIndex < 0) {
+      LOG_ERROR("TendenciesTest: Invalid temperature index for runoff test");
+      return 1;
+   }
+
+   // Find an owned cell with at least three active layers
+   I4 ICellTest = -1;
+   for (I4 ICell = 0; ICell < Mesh->NCellsOwned; ++ICell) {
+      if (VCoord->MaxLayerCellH(ICell) - VCoord->MinLayerCellH(ICell) >= 2) {
+         ICellTest = ICell;
+         break;
+      }
+   }
+   if (ICellTest < 0) {
+      LOG_ERROR("TendenciesTest: No cell with three active layers found for "
+                "river runoff spreading test");
+      return 1;
+   }
+   const I4 KTop = VCoord->MinLayerCellH(ICellTest);
+   const I4 KBot = VCoord->MaxLayerCellH(ICellTest);
+
+   const Real CtTopValue = 15.0_Real;
+   OMEGA_SCOPE(LocTracerArray, TracerArray);
+   Kokkos::parallel_for(
+       "SetTestTracersRunoff", 1, KOKKOS_LAMBDA(int) {
+          LocTracerArray(TempIndex, ICellTest, KTop) = CtTopValue;
+       });
+
+   // Only river runoff is nonzero
+   auto &TF = DefForcing->TracerForcing;
+   for (auto *Flux :
+        {&TF.SensibleHeatFluxCell, &TF.LatentHeatFluxEvapCell,
+         &TF.LongWaveHeatFluxUpCell, &TF.LongWaveHeatFluxDownCell,
+         &TF.SeaIceHeatFluxCell, &TF.ShortWaveHeatFluxCell, &TF.RainFluxCell,
+         &TF.SnowFluxCell, &TF.EvaporationFluxCell,
+         &TF.SeaIceFreshWaterFluxCell, &TF.IceRunoffFluxCell,
+         &TF.RiverRunoffFluxCell, &TF.SeaIceSaltFluxCell}) {
+      deepCopy(*Flux, 0._Real);
+   }
+   const Real TestRiverRunoff = 1.0e-3_Real;
+   OMEGA_SCOPE(LocRiverRunoffFlux, TF.RiverRunoffFluxCell);
+   Kokkos::parallel_for(
+       "SetTestRiverRunoff", 1,
+       KOKKOS_LAMBDA(int) { LocRiverRunoffFlux(ICellTest) = TestRiverRunoff; });
+   DefForcing->computeAll();
+
+   // Disable all tendencies except vertical advection, which is always on
+   const bool OrigSfcStressEnabled = DefTendencies->SfcStressForcing.Enabled;
+   const bool OrigSfcThicknessEnabled =
+       DefTendencies->SfcThicknessForcing.Enabled;
+   const bool OrigSfcTracerEnabled = DefTendencies->SfcTracerForcing.Enabled;
+   const bool OrigPenSwEnabled = DefTendencies->PenetratingShortwave.Enabled;
+   const bool OrigPseudoThicknessDiv =
+       DefTendencies->PseudoThicknessFluxDiv.Enabled;
+   const bool OrigPotentialVortHAdv = DefTendencies->PotentialVortHAdv.Enabled;
+   const bool OrigKEGrad            = DefTendencies->KEGrad.Enabled;
+   const bool OrigVelocityDiffusion = DefTendencies->VelocityDiffusion.Enabled;
+   const bool OrigVelocityHyperDiff = DefTendencies->VelocityHyperDiff.Enabled;
+   const bool OrigTracerHorzAdv     = DefTendencies->TracerHorzAdv.Enabled;
+   const bool OrigTracerDiffusion   = DefTendencies->TracerDiffusion.Enabled;
+   const bool OrigTracerHyperDiff   = DefTendencies->TracerHyperDiff.Enabled;
+   const bool OrigSurfaceTracerRestoring =
+       DefTendencies->SurfaceTracerRestoring.Enabled;
+   const RiverRunoffProfile OrigThickRunoff =
+       DefTendencies->SfcThicknessForcing.RiverRunoff;
+   const RiverRunoffProfile OrigTracerRunoff =
+       DefTendencies->SfcTracerForcing.RiverRunoff;
+
+   DefTendencies->SfcStressForcing.Enabled       = false;
+   DefTendencies->SfcThicknessForcing.Enabled    = false;
+   DefTendencies->SfcTracerForcing.Enabled       = false;
+   DefTendencies->PenetratingShortwave.Enabled   = false;
+   DefTendencies->PseudoThicknessFluxDiv.Enabled = false;
+   DefTendencies->PotentialVortHAdv.Enabled      = false;
+   DefTendencies->KEGrad.Enabled                 = false;
+   DefTendencies->VelocityDiffusion.Enabled      = false;
+   DefTendencies->VelocityHyperDiff.Enabled      = false;
+   DefTendencies->TracerHorzAdv.Enabled          = false;
+   DefTendencies->TracerDiffusion.Enabled        = false;
+   DefTendencies->TracerHyperDiff.Enabled        = false;
+   DefTendencies->SurfaceTracerRestoring.Enabled = false;
+
+   int ThickTimeLevel  = 0;
+   int VelTimeLevel    = 0;
+   int TracerTimeLevel = 0;
+   TimeInstant Time;
+   TimeInterval Interval(1., TimeUnits::Seconds);
+
+   DefTendencies->computeAllTendencies(State, AuxState, TracerArray,
+                                       ThickTimeLevel, VelTimeLevel,
+                                       TracerTimeLevel, Time, Interval);
+   HostArray2DReal ThickTendBaseH =
+       createHostMirrorCopy(DefTendencies->PseudoThicknessTend);
+   HostArray3DReal TracerTendBaseH =
+       createHostMirrorCopy(DefTendencies->TracerTend);
+   HostArray2DReal ZInterfaceH = createHostMirrorCopy(VCoord->GeomZInterface);
+
+   // Use the top layer's thickness as the e-folding depth, so that a
+   // substantial share of the runoff goes below the top layer
+   const Real ZSurface         = ZInterfaceH(ICellTest, KTop);
+   const Real AttenuationDepth = ZSurface - ZInterfaceH(ICellTest, KTop + 1);
+
+   RiverRunoffProfile Spread;
+   Spread.Enabled                                 = true;
+   Spread.AttenuationDepth                        = AttenuationDepth;
+   DefTendencies->SfcThicknessForcing.RiverRunoff = Spread;
+   DefTendencies->SfcTracerForcing.RiverRunoff    = Spread;
+   DefTendencies->SfcThicknessForcing.Enabled     = true;
+   DefTendencies->SfcTracerForcing.Enabled        = true;
+
+   DefTendencies->computeAllTendencies(State, AuxState, TracerArray,
+                                       ThickTimeLevel, VelTimeLevel,
+                                       TracerTimeLevel, Time, Interval);
+   HostArray2DReal ThickTendH =
+       createHostMirrorCopy(DefTendencies->PseudoThicknessTend);
+   HostArray3DReal TracerTendH =
+       createHostMirrorCopy(DefTendencies->TracerTend);
+   HostArray2DReal SurfaceTracerFluxH =
+       createHostMirrorCopy(TF.SurfaceTracerFluxCell);
+   HostArray1DReal ExtraEnergyH = createHostMirrorCopy(TF.ExtraEnergyCell);
+
+   constexpr Real RelTol = 1.0e-10_Real;
+   constexpr Real AbsTol = 1.0e-15_Real;
+
+   // Enthalpy of runoff at the top-layer temperature (well above the
+   // freshwater freezing limit)
+   const Real RunoffEnthalpy = Cp0Sw * CtTopValue;
+   const Real TotalThickTend = TestRiverRunoff / RhoSw;
+   const Real TotalTempTend  = TestRiverRunoff * RunoffEnthalpy * HFluxFac;
+   Real ThickTendSum         = 0.0_Real;
+   Real TempTendSum          = 0.0_Real;
+   Real TopFrac              = 0.0_Real;
+   bool LayersPass           = true;
+   for (I4 K = KTop; K <= KBot; ++K) {
+      // Transmission through the top and bottom interfaces of layer K, with
+      // whatever reaches the bottom of the column put in the bottom layer
+      const Real TransTop =
+          std::exp(-(ZSurface - ZInterfaceH(ICellTest, K)) / AttenuationDepth);
+      const Real TransBot =
+          K == KBot ? 0.0_Real
+                    : std::exp(-(ZSurface - ZInterfaceH(ICellTest, K + 1)) /
+                               AttenuationDepth);
+      const Real Frac = TransTop - TransBot;
+      if (K == KTop)
+         TopFrac = Frac;
+
+      const Real ThickTend =
+          ThickTendH(ICellTest, K) - ThickTendBaseH(ICellTest, K);
+      const Real TempTend = TracerTendH(TempIndex, ICellTest, K) -
+                            TracerTendBaseH(TempIndex, ICellTest, K);
+      ThickTendSum += ThickTend;
+      TempTendSum += TempTend;
+
+      if (!isApprox(ThickTend, Frac * TotalThickTend, RelTol, AbsTol) ||
+          !isApprox(TempTend, Frac * TotalTempTend, RelTol, AbsTol)) {
+         LayersPass = false;
+         LOG_ERROR("TendenciesTest: river runoff spreading layer {}: "
+                   "expected fraction {}, thickness tendency {} (expected "
+                   "{}), temperature tendency {} (expected {})",
+                   K, Frac, ThickTend, Frac * TotalThickTend, TempTend,
+                   Frac * TotalTempTend);
+      }
+   }
+   if (!(TopFrac > 0.1_Real && TopFrac < 0.9_Real)) {
+      LayersPass = false;
+      LOG_ERROR("TendenciesTest: river runoff top-layer fraction {} does not "
+                "test spreading",
+                TopFrac);
+   }
+   if (LayersPass) {
+      LOG_INFO("TendenciesTest: river runoff spreading layers PASS");
+   } else {
+      Err++;
+      LOG_ERROR("TendenciesTest: river runoff spreading layers FAIL");
+   }
+
+   if (!isApprox(ThickTendSum, TotalThickTend, RelTol, AbsTol) ||
+       !isApprox(TempTendSum, TotalTempTend, RelTol, AbsTol)) {
+      Err++;
+      LOG_ERROR("TendenciesTest: river runoff spreading column sums FAIL: "
+                "thickness {} (expected {}), temperature {} (expected {})",
+                ThickTendSum, TotalThickTend, TempTendSum, TotalTempTend);
+   } else {
+      LOG_INFO("TendenciesTest: river runoff spreading column sums PASS");
+   }
+
+   // Only the top layer's share is a surface flux, but all of the runoff's
+   // enthalpy is exchanged with the coupler
+   const Real SfcTempFlux = SurfaceTracerFluxH(TempIndex, ICellTest);
+   const Real ExtraEnergy = ExtraEnergyH(ICellTest);
+   if (!isApprox(SfcTempFlux, TopFrac * TotalTempTend, RelTol, AbsTol) ||
+       !isApprox(ExtraEnergy, TestRiverRunoff * RunoffEnthalpy, RelTol,
+                 AbsTol)) {
+      Err++;
+      LOG_ERROR("TendenciesTest: river runoff spreading surface fluxes FAIL: "
+                "SurfaceTracerFlux {} (expected {}), ExtraEnergy {} "
+                "(expected {})",
+                SfcTempFlux, TopFrac * TotalTempTend, ExtraEnergy,
+                TestRiverRunoff * RunoffEnthalpy);
+   } else {
+      LOG_INFO("TendenciesTest: river runoff spreading surface fluxes PASS");
+   }
+
+   // KPP's surface buoyancy flux counts only the top layer's share of the
+   // river runoff. With no other fluxes, it is proportional to that share.
+   auto *KPPInstance = KPPMix::getInstance();
+   if (!KPPInstance) {
+      KPPMix::init();
+      KPPInstance = KPPMix::getInstance();
+   }
+   if (!KPPInstance) {
+      Err++;
+      LOG_ERROR("TendenciesTest: KPP setup failed for river runoff test");
+   } else {
+      const bool OrigKPPEnabled = KPPInstance->Enabled;
+      KPPInstance->Enabled      = true;
+      KPPInstance->computeKPPFields(State, TracerArray, ThickTimeLevel,
+                                    VelTimeLevel, true, RiverRunoffProfile());
+      const Real BuoyFluxTop =
+          createHostMirrorCopy(KPPInstance->SurfaceBuoyancyFlux)(ICellTest);
+      KPPInstance->computeKPPFields(State, TracerArray, ThickTimeLevel,
+                                    VelTimeLevel, true, Spread);
+      const Real BuoyFluxSpread =
+          createHostMirrorCopy(KPPInstance->SurfaceBuoyancyFlux)(ICellTest);
+      KPPInstance->Enabled = OrigKPPEnabled;
+
+      if (BuoyFluxTop == 0.0_Real ||
+          !isApprox(BuoyFluxSpread, TopFrac * BuoyFluxTop, RelTol, 0.0_Real)) {
+         Err++;
+         LOG_ERROR("TendenciesTest: river runoff KPP buoyancy flux FAIL: "
+                   "{} spread, {} unspread, top-layer fraction {}",
+                   BuoyFluxSpread, BuoyFluxTop, TopFrac);
+      } else {
+         LOG_INFO("TendenciesTest: river runoff KPP buoyancy flux PASS");
+      }
+   }
+
+   deepCopy(TF.RiverRunoffFluxCell, 0._Real);
+   DefForcing->computeAll();
+
+   DefTendencies->SfcThicknessForcing.RiverRunoff = OrigThickRunoff;
+   DefTendencies->SfcTracerForcing.RiverRunoff    = OrigTracerRunoff;
+   DefTendencies->SfcStressForcing.Enabled        = OrigSfcStressEnabled;
+   DefTendencies->SfcThicknessForcing.Enabled     = OrigSfcThicknessEnabled;
+   DefTendencies->SfcTracerForcing.Enabled        = OrigSfcTracerEnabled;
+   DefTendencies->PenetratingShortwave.Enabled    = OrigPenSwEnabled;
+   DefTendencies->PseudoThicknessFluxDiv.Enabled  = OrigPseudoThicknessDiv;
+   DefTendencies->PotentialVortHAdv.Enabled       = OrigPotentialVortHAdv;
+   DefTendencies->KEGrad.Enabled                  = OrigKEGrad;
+   DefTendencies->VelocityDiffusion.Enabled       = OrigVelocityDiffusion;
+   DefTendencies->VelocityHyperDiff.Enabled       = OrigVelocityHyperDiff;
+   DefTendencies->TracerHorzAdv.Enabled           = OrigTracerHorzAdv;
+   DefTendencies->TracerDiffusion.Enabled         = OrigTracerDiffusion;
+   DefTendencies->TracerHyperDiff.Enabled         = OrigTracerHyperDiff;
+   DefTendencies->SurfaceTracerRestoring.Enabled  = OrigSurfaceTracerRestoring;
 
    return Err;
 }
