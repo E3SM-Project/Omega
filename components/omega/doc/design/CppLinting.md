@@ -21,8 +21,10 @@ compiled: its include paths, preprocessor definitions and language standard.
 They read this from a compilation database (`compile_commands.json`), which
 CMake can write while configuring a build. Omega's standalone CMake build,
 however, always creates a CIME case first, which only works on machines that
-CIME supports. GitHub-hosted runners and most laptops are not among them, so
-the hooks could never get a compilation database where they run.
+CIME supports. GitHub-hosted runners can now do this inside the E3SM container
+images, as Omega's CTest and CIME test workflows do, but most laptops cannot,
+and the images do not include the pinned linting tools (Section 4.3). The
+hooks have therefore never had a compilation database where they run.
 
 This design:
 
@@ -52,9 +54,10 @@ must come from the same LLVM release.
 
 ### 2.2 Requirement: No dependence on CIME or a supported machine
 
-Every check must run on GitHub-hosted runners and on developers' own machines.
-Nothing in the linting workflow may create a CIME case or require a machine
-configuration from `cime_config`.
+Every check must run on GitHub-hosted runners and on developers' own machines,
+using only Omega's development environment. Nothing in the linting workflow may
+create a CIME case, require a machine configuration from `cime_config` or
+require a container image.
 
 ### 2.3 Requirement: No build required
 
@@ -184,21 +187,34 @@ build is unchanged. The project:
   SCORPIO's `pio_config.h`), the project generates it from the same template.
   Configuring SCORPIO itself would require a Fortran compiler.
 - takes MPI, NetCDF, PnetCDF, ParMETIS and METIS headers from the
-  development environment.
+  development environment. These libraries come from a CIME machine's modules
+  in a real build, so stage 4 (Section 4.6) adds them to `pixi.toml` and
+  `dev-conda.txt` (as the conda-forge `mpich`, `libnetcdf`, `libpnetcdf`,
+  `parmetis` and `metis` packages), together with `cmake`. Only their headers
+  are used.
 
 Configuring takes about 6 seconds, compiles and links nothing, and works with
 any C++ compiler that CMake accepts. A small driver script runs the configure
 step. It then filters the database to Omega's own files and removes the
 duplicate entries from the single-precision library that the tests also use.
 
-Three alternatives were rejected:
+Four alternatives were rejected:
 
 - **A lint mode in Omega's main CMake build.** SCORPIO's CMake requires a
   Fortran compiler, and cpptrace downloads libdwarf while configuring. It would
   also add another mode to `OmegaBuild.cmake`, which is already complex.
-- **CIME's `linux-generic` machine on CI.** This keeps CIME in the loop (against
-  Requirement 2.2), is slow, and depends on CIME behaving on an unsupported
-  platform.
+- **A CIME case in the E3SM container images.** The `omega-ctest` workflow
+  already creates a case and configures Omega's real build on GitHub-hosted
+  runners this way, using the images' `e3sm-container` machine. Pulling the
+  image takes about 30 seconds and configuring about 25. A compilation
+  database from that configuration would match the real build exactly. But its
+  paths and its MPI and NetCDF headers exist only inside the image, so
+  `clang-tidy` would have to run there too, and the images do not provide the
+  pinned LLVM release. Developers would also need Docker and the image to run
+  the optional hook (against Requirement 2.2).
+- **CIME's `linux-generic` machine, without a container.** This keeps CIME in
+  the loop (against Requirement 2.2), is slow, and depends on CIME behaving on
+  an unsupported platform.
 - **A hand-written list of compiler flags.** It would drift from the real build
   whenever a source directory or dependency changes (against Requirement 2.4).
 
@@ -219,16 +235,30 @@ submodule), `externals/scorpio` (for headers only) and the submodules under
 | `clang-tidy` | Optional hook, run on request | Yes, all of Omega |
 
 The optional `clang-tidy` hook is not part of the default `pre-commit` stage.
-Developers run it on request, for example with
-`pre-commit run clang-tidy --hook-stage manual --files <files>`. It creates the
-compilation database the first time it is needed and reuses it afterwards.
+It creates the compilation database the first time it is needed and reuses it
+afterwards. Because the `pre-commit` command for a manual hook is hard to
+remember, `pixi.toml` defines tasks that wrap the lint workflow:
 
-In CI, a new job in the Omega pull request workflow initializes only the
-submodules listed in Section 4.3, using shallow clones and HTTPS URLs. It then
-sets up the pixi environment, generates the compilation database and runs
-`clang-tidy` on every Omega translation unit. It checks the whole of Omega
-rather than only the changed files so that a change to a header is checked
-through every file that includes it.
+- `pixi run tidy <files>` runs the `clang-tidy` hook on the given files, as
+  `pre-commit run clang-tidy --hook-stage manual --files <files>` does;
+- `pixi run tidy-all` regenerates the compilation database and runs
+  `clang-tidy` on every Omega translation unit, as CI does.
+
+Developers who use `dev-conda.txt` instead of pixi run the same commands
+directly, as described in the developer's guide.
+
+Omega's CI already has three workflows on GitHub-hosted runners: `omega-pr`
+runs `pre-commit` on the changed files and builds the docs in the pixi
+environment, while `omega-ctest` and `omega-cime-test` build and test Omega in
+the E3SM container images. `clang-tidy` gets a new workflow of its own, run
+directly on the runner in the pixi environment rather than in a container
+(Section 4.3). Like `omega-ctest`, it runs when Omega or the submodules under
+`externals/` change, since the lint project reads Kokkos and SCORPIO from
+there. It initializes only the submodules listed in Section 4.3, using shallow
+clones and HTTPS URLs, sets up the pixi environment and runs
+`pixi run tidy-all`. It checks the whole of Omega rather than only the changed
+files so that a change to a header is checked through every file that includes
+it.
 
 Header files are analyzed through the source files that include them, with
 `clang-tidy`'s header filter limited to Omega's `src/` and `test/`
@@ -268,9 +298,10 @@ Each stage leaves `develop` clean for every check that is enabled (Requirement
    after logging an error.
 3. **`cppcheck`.** Enable the warning-level checks with their fixes, followed
    closely by the performance checks with theirs.
-4. **`clang-tidy`.** Add the lint project, `.clang-tidy`, the CI job and the
-   optional hook, starting from a set of checks that is already clean. Further
-   checks are enabled as their findings are fixed.
+4. **`clang-tidy`.** Add the lint project, its dependencies in the
+   development environment, `.clang-tidy`, the CI workflow, the optional hook
+   and the pixi tasks, starting from a set of checks that is already clean.
+   Further checks are enabled as their findings are fixed.
 
 ## 5 Verification and Testing
 
