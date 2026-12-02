@@ -42,7 +42,7 @@ for them are in the {ref}`documentation design <omega-design-reorg-docs>`.
 
 | Guide | Question it answers | Sections |
 | ----- | ------------------- | -------- |
-| User Guide (`userGuide/`) | How do I set up and run Omega, and what can I control? | `build/`, `run/`, `config/`, `io/`, `model/`, `tutorials/` |
+| User Guide (`userGuide/`) | How do I set up and run Omega, and what can I control? | `build/`, `run/`, `config/` (with the physics and numerics options in `config/model/`), `io/`, `tutorials/` |
 | Developer Guide (`devGuide/`) | How do I work on the code? | `gettingStarted/`, `contributing/`, `framework/`, `model/`, `howto/` |
 | Technical Guide (`techGuide/`) | What does the model compute, and why? | `equations/`, `discretization/`, `physics/` |
 | Design documents (`design/`) | What were we thinking when we built it? | one directory |
@@ -70,8 +70,9 @@ page with its anchor and a level-1 title:
 ```
 
 Anchors start with the guide's prefix: `omega-user-<section>-<page>` in the
-User Guide, `omega-dev-<page>` in the Developer Guide, `omega-tech-<page>` in
-the Technical Guide and `omega-design-<page>` for design documents. Sphinx
+User Guide (`omega-user-model-<page>` for the physics and numerics options),
+`omega-dev-<page>` in the Developer Guide, `omega-tech-<page>` in the
+Technical Guide and `omega-design-<page>` for design documents. Sphinx
 treats anchors without regard to case, so two that differ only in case
 collide. Link to other pages with `` {ref}`anchor` `` or `[text](#anchor)`
 rather than a relative path to the Markdown file, so that links survive when

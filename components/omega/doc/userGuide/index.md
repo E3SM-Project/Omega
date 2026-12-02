@@ -15,6 +15,5 @@ build/index
 run/index
 config/index
 io/index
-model/index
 tutorials/index
 ```

@@ -20,8 +20,8 @@ Development takes place at <https://github.com/E3SM-Project/Omega>.
 Each part answers one kind of question:
 
 - The {ref}`omega-user-guide` answers *how do I set up and run Omega, and
-  what can I control?* It covers building, running, configuration, input and
-  output, and the model options.
+  what can I control?* It covers building, running, configuration (including the
+  physics and numerics options), and input and output.
 - The {ref}`omega-dev-guide` answers *how do I work on the code?* It covers
   the development environment, contributing, the framework classes, how the
   ocean model is put together, and how-to recipes.
@@ -29,10 +29,6 @@ Each part answers one kind of question:
   It holds the equations, their discretization and the parameterizations.
 - The {ref}`omega-design` record *what we were thinking when we built it*.
   They are frozen when written; the guides describe the code as it is.
-
-Running Omega standalone is done through
-[Polaris](https://docs.e3sm.org/polaris/main/), whose documentation covers
-setting up and running tasks and suites.
 
 ```{toctree}
 :hidden:

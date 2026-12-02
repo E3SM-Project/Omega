@@ -49,3 +49,9 @@ for descriptions of these schemes and their configuration options.
 The ``TimeStep`` refers to the main model time step used to advance the solution
 forward. It is a time interval, in one of the forms given in
 {ref}`omega-user-config-time-formats`.
+
+```{toctree}
+:hidden:
+
+SplitTimeStepping
+```

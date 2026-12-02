@@ -98,7 +98,7 @@ several layers of overrides, and you customize it with `user_nl_omega`; see
 
 TimeManagement
 TimeStepping
-SplitTimeStepping
+model/index
 Parallel
 Reference
 ```
