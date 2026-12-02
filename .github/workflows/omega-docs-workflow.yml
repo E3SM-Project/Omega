@@ -71,13 +71,6 @@ jobs:
           git clone https://github.com/${{ github.repository }}.git --branch gh-pages --single-branch gh-pages
           cd gh-pages
 
-          # One-time cleanup of the unversioned layout, which put a single
-          # build directly in Omega/. Remove once the first versioned docs
-          # have been published.
-          (cd Omega && rm -rf _downloads _images _sources _static design \
-            devGuide userGuide genindex.html objects.inv search.html \
-            searchindex.js .buildinfo)
-
           # Replace only this version's docs. Other versions stay as built.
           rm -rf "Omega/$DOCS_VERSION"
           cp -r "../_build/html/$DOCS_VERSION" Omega/
