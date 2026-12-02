@@ -6,23 +6,31 @@ Tendencies for updating state variables are computed using functors, which are
 class objects that can be called like functions. These functors are used within
 Kokkos parallel loops to compute the full tendency arrays. The following
 tendency terms are currently implemented:
-| Name | Description |
-| ---------------- | ---------------- |
-| PseudoThicknessFluxDivOnCell | divergence of pseudo-pseudo-thickness flux, defined at cell center
-| PotentialVortHAdvOnEdge | horizontal advection of potential vorticity, defined on edges
-| KEGradOnEdge | gradient of kinetic energy, defined on edges
-| SSHGradOnEdge | gradient of sea-surface height, multiplied by gravitational acceleration, defined on edges
-| VelocityDiffusionOnEdge | Laplacian horizontal mixing, defined on edges
-| VelocityHyperDiffOnEdge | biharmonic horizontal mixing, defined on edges
-| TracerHorzAdvOnCell | horizontal advection of thickness-weighted tracers
-| TracerDiffOnCell | horizontal diffusion of thickness-weighted tracers
-| TracerHyperDiffOnCell | biharmonic horizontal mixing of thickness-weighted tracers
-| SfcStressForcingOnEdge | forcing by surface stress (e.g. wind), defined on edges
-| BottomDragOnEdge | bottom drag, defined on edges
-| SfcThicknessForcingOnCell | surface pseudo-thickness forcing from coupled freshwater and salt fluxes, defined on cells
-| SfcTracerForcingOnCell | surface tracer forcing from coupled heat and salt fluxes, with direct heat always and mass-flux enthalpy terms gated by thickness forcing, defined on cells
-| PenetratingShortwaveOnCell | depth-dependent three-band shortwave heating, defined on cells
-| SurfaceTracerRestoringOnCell | surface tracer restoring, defined on cells
+| Name | Description | Term in the equations |
+| ---------------- | ---------------- | ---------------- |
+| PseudoThicknessFluxDivOnCell | divergence of pseudo-pseudo-thickness flux, defined at cell center | to be added
+| PotentialVortHAdvOnEdge | horizontal advection of potential vorticity, defined on edges | to be added
+| KEGradOnEdge | gradient of kinetic energy, defined on edges | to be added
+| SSHGradOnEdge | gradient of sea-surface height, multiplied by gravitational acceleration, defined on edges | to be added
+| VelocityDiffusionOnEdge | Laplacian horizontal mixing, defined on edges | to be added
+| VelocityHyperDiffOnEdge | biharmonic horizontal mixing, defined on edges | to be added
+| TracerHorzAdvOnCell | horizontal advection of thickness-weighted tracers | to be added
+| TracerDiffOnCell | horizontal diffusion of thickness-weighted tracers | to be added
+| TracerHyperDiffOnCell | biharmonic horizontal mixing of thickness-weighted tracers | to be added
+| SfcStressForcingOnEdge | forcing by surface stress (e.g. wind), defined on edges | to be added
+| BottomDragOnEdge | bottom drag, defined on edges | to be added
+| SfcThicknessForcingOnCell | surface pseudo-thickness forcing from coupled freshwater and salt fluxes, defined on cells | to be added
+| SfcTracerForcingOnCell | surface tracer forcing from coupled heat and salt fluxes, with direct heat always and mass-flux enthalpy terms gated by thickness forcing, defined on cells | to be added
+| PenetratingShortwaveOnCell | depth-dependent three-band shortwave heating, defined on cells | to be added
+| SurfaceTracerRestoringOnCell | surface tracer restoring, defined on cells | to be added
+
+:::{admonition} Partly written
+:class: warning
+The last column will give each term as it appears in the governing equations,
+linked to the {ref}`omega-tech-governing-equations` page, once those
+equations are written in the Technical Guide. Progress is tracked in
+[E3SM-Project/Omega#726](https://github.com/E3SM-Project/Omega/issues/726).
+:::
 
 Among the internal data stored by each functor is a `bool` which can enable or
 disable the contribution of that particular term to the tendency. These flags

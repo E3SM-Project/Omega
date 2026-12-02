@@ -1,6 +1,6 @@
 (omega-dev-logging)=
 
-# Developing Omega Logging
+# Omega Logging
 
 Omega's logging system is built upon the
 [spdlog](https://github.com/gabime/spdlog) logging tool.
