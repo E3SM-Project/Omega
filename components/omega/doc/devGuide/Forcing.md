@@ -8,6 +8,7 @@ pathways in Omega, currently this includes:
 - Surface thickness and tracer flux forcing (actively coupled or data-forced)
 - Surface tracer restoring (soon to be ported as a field originating from the coupler)
 - Penetrating shortwave radiation
+- River runoff spreading
 
 ## Surface stress forcing design
 
@@ -142,7 +143,7 @@ The correction is exported as `Faoo_h2otemp`; see
 
 ## Notes
 
-- Currently all forcing is applied to the surface layer only. In the future, vertical spreading of river runoff contributions will be needed.
+- Currently all surface flux forcing is applied to the top active layer only, except penetrating shortwave radiation and river runoff when it is spread over depth.
 - `SeaIceFreshWaterFlux` is the pure freshwater mass from sea ice. The full mass flux from sea ice is `SeaIceFreshWaterFlux + SeaIceSaltFlux`
 - When `KPPNonLocalTracerFluxTendencyEnable` is true, every active
   `SurfaceTracerFlux` entry must be supplied for the current forcing step.
@@ -214,6 +215,28 @@ When penetration is enabled, `Tendencies` sets
 `SfcTracerForcingOnCell::IncludeShortWaveHeatFlux` to false. This prevents
 the same shortwave energy from being applied once through the penetrating
 kernel and again in the surface tracer forcing kernel.
+
+## River runoff spreading design
+
+The design is described in {ref}`omega-design-river-runoff-spreading`.
+
+- `RiverRunoffProfile` in `ocn/SurfaceFlux.h` holds the
+  `Tendencies.RiverRunoffSpreading` options. Its `fraction()` method gives the
+  share of a cell's river runoff deposited in a layer, from `GeomZInterface`.
+  When spreading is disabled, the fraction is exactly 1 in the top active
+  layer and 0 below, so results are bit-for-bit with no spreading.
+- `Tendencies` copies the profile into `SfcThicknessForcingOnCell` and
+  `SfcTracerForcingOnCell`. Their per-cell operators add the top layer's
+  share of river runoff, through the `RiverRunoffFrac` argument of
+  `sfcFreshWaterFlux` and the river runoff enthalpy term. When spreading is
+  enabled, their `spreadRiverRunoff()` team kernels add the share of each
+  layer below the top.
+- `SurfaceTracerFluxCell`, used by KPP non-local transport, holds only the top
+  layer's share of the runoff enthalpy, while `ExtraEnergyCell` includes all
+  of it.
+- `TimeStepper::updateKPPFields()` passes the profile to
+  `KPPMix::computeKPPFields()`, so that `KPPSurfaceForcingOnCell` counts only
+  the top layer's share of river runoff in the surface buoyancy flux.
 
 ## Surface tracer restoring design
 
