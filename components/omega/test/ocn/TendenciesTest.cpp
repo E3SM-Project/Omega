@@ -28,6 +28,7 @@
 
 #include <cmath>
 #include <iomanip>
+#include <vector>
 
 using namespace OMEGA;
 
@@ -1125,10 +1126,20 @@ int testRiverRunoffSpreading() {
    DefTendencies->computeAllTendencies(State, AuxState, TracerArray,
                                        ThickTimeLevel, VelTimeLevel,
                                        TracerTimeLevel, Time, Interval);
-   HostArray2DReal ThickTendBaseH =
-       createHostMirrorCopy(DefTendencies->PseudoThicknessTend);
-   HostArray3DReal TracerTendBaseH =
-       createHostMirrorCopy(DefTendencies->TracerTend);
+   // Save the test column's baseline tendencies. On a host build, a host
+   // mirror is the tendency array itself, which the next call overwrites.
+   std::vector<Real> ThickTendBase(KBot + 1);
+   std::vector<Real> TempTendBase(KBot + 1);
+   {
+      HostArray2DReal ThickTendBaseH =
+          createHostMirrorCopy(DefTendencies->PseudoThicknessTend);
+      HostArray3DReal TracerTendBaseH =
+          createHostMirrorCopy(DefTendencies->TracerTend);
+      for (I4 K = KTop; K <= KBot; ++K) {
+         ThickTendBase[K] = ThickTendBaseH(ICellTest, K);
+         TempTendBase[K]  = TracerTendBaseH(TempIndex, ICellTest, K);
+      }
+   }
    HostArray2DReal ZInterfaceH = createHostMirrorCopy(VCoord->GeomZInterface);
 
    // Use the top layer's thickness as the e-folding depth, so that a
@@ -1180,10 +1191,9 @@ int testRiverRunoffSpreading() {
       if (K == KTop)
          TopFrac = Frac;
 
-      const Real ThickTend =
-          ThickTendH(ICellTest, K) - ThickTendBaseH(ICellTest, K);
-      const Real TempTend = TracerTendH(TempIndex, ICellTest, K) -
-                            TracerTendBaseH(TempIndex, ICellTest, K);
+      const Real ThickTend = ThickTendH(ICellTest, K) - ThickTendBase[K];
+      const Real TempTend =
+          TracerTendH(TempIndex, ICellTest, K) - TempTendBase[K];
       ThickTendSum += ThickTend;
       TempTendSum += TempTend;
 
