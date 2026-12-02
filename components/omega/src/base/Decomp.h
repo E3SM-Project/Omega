@@ -214,7 +214,8 @@ class Decomp {
                           const MachEnv *InEnv ///< [in] MachEnv with MPI info
    );
 
-   /// Reorder owned vertex entries and update vertex references and halo indices.
+   /// Reorder owned vertex entries and update vertex references and halo
+   /// indices.
    void reorderVertexArrays(const std::vector<I4> &VertexPerm,
                             const MachEnv *InEnv ///< [in] MachEnv with MPI info
    );
@@ -340,7 +341,8 @@ class Decomp {
    /// Initializes Omega decomposition info and creates the default
    /// decomposition based on the default MachEnv and configuration
    /// options.
-   static void init(const std::string &InMeshFileName = "");
+   static void init(const std::string &InMeshFileName = "",
+                    bool AllowReordering              = true);
 
    // Creates a new decomposition using the constructor and puts it in the
    // AllDecomps map

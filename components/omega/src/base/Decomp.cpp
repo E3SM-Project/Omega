@@ -482,7 +482,7 @@ void readMesh(
 // Initialize the decomposition and create the default decomposition with
 // (currently) one partition per MPI task using selected partition method
 
-void Decomp::init(const std::string &InMeshFileName) {
+void Decomp::init(const std::string &InMeshFileName, bool AllowReordering) {
 
    bool TimerFlag = Pacer::start("Decomp init", 0);
    Error Err; // default successful return code
@@ -508,10 +508,15 @@ void Decomp::init(const std::string &InMeshFileName) {
    PartitioningMethod PartMethod =
        getPartitioningMethodFromStr(DecompMethodStr);
 
-   Err = DecompConfig.get("ReorderMethod", ReorderMethodStr);
-   CHECK_ERROR_ABORT(Err, "Decomp: ReorderMethod not found in Decomp Config");
-   ReorderingMethod ReorderMethod =
-       getReorderingMethodFromStr(ReorderMethodStr);
+   ReorderingMethod ReorderMethod{};
+   if (AllowReordering) {
+      Err = DecompConfig.get("ReorderMethod", ReorderMethodStr);
+      CHECK_ERROR_ABORT(Err,
+                        "Decomp: ReorderMethod not found in Decomp Config");
+      ReorderMethod = getReorderingMethodFromStr(ReorderMethodStr);
+   } else {
+      ReorderMethod = ReorderingMethod::None;
+   }
 
    // If no mesh filename supplied, get the filename from the input
    // HorzMeshIn stream configuration
