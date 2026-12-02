@@ -148,6 +148,7 @@ design/PGradHighOrder
 design/IO
 design/IOStreams
 design/RayleighDamping
+design/RiverRunoffSpreading
 design/Reductions
 design/State
 design/StateValidation
