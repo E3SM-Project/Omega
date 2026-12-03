@@ -298,19 +298,14 @@ int testTendencies() {
    parallelForOuter(
        "TendenciesTest:NormalVelocityTendDiff", {Mesh->NEdgesAll},
        KOKKOS_LAMBDA(int IEdge, const TeamMember &Team) {
-          const int KMin   = MinLayerEdgeBot(IEdge);
-          const int KMax   = MaxLayerEdgeTop(IEdge);
-          const int KRange = vertRangeChunked(KMin, KMax);
+          const int KMin = MinLayerEdgeBot(IEdge);
+          const int KMax = MaxLayerEdgeTop(IEdge);
 
           parallelForInner(
-              Team, KRange, INNER_LAMBDA(int KChunk) {
-                 for (int K = KChunk; K <= KMax; K += VecLength) {
-                    if (K >= KMin) {
-                       LocNormalVelocityTendDiff(IEdge, K) =
-                           Math::abs(LocNormalVelocityTend(IEdge, K) -
-                                     LocBaselineNormalVelocityTend(IEdge, K));
-                    }
-                 }
+              Team, Range{KMin, KMax}, INNER_LAMBDA(int K) {
+                 LocNormalVelocityTendDiff(IEdge, K) =
+                     Math::abs(LocNormalVelocityTend(IEdge, K) -
+                               LocBaselineNormalVelocityTend(IEdge, K));
               });
        });
 
