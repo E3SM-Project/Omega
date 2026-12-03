@@ -461,8 +461,8 @@ void IOStream::create(const std::string &StreamName, //< [in] name of stream
    // Set flag to reduce precision for double precision reals. If no flag
    // present, assume full (double) precision
    std::string PrecisionString;
-   Err += StreamConfig.get("Precision", PrecisionString);
-   if (Err.isFail())
+   Error PrecErr = StreamConfig.get("Precision", PrecisionString);
+   if (PrecErr.isFail())
       PrecisionString = "double";
    NewStream->setPrecisionFlag(PrecisionString);
 
@@ -471,8 +471,8 @@ void IOStream::create(const std::string &StreamName, //< [in] name of stream
    NewStream->ExistAction = IO::IfExists::Fail; // default is to fail
    if (NewStream->Mode == IO::ModeWrite) {
       std::string ExistAct;
-      Err += StreamConfig.get("IfExists", ExistAct);
-      if (Err.isSuccess())
+      Error ExistErr = StreamConfig.get("IfExists", ExistAct);
+      if (ExistErr.isSuccess())
          NewStream->ExistAction = IO::IfExistsFromString(ExistAct);
    }
 
