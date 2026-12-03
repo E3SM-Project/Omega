@@ -1,7 +1,7 @@
 #include "TriDiagSolvers.h"
 #include "../ocn/OceanTestCommon.h"
-#include "MathUtils.h"
 #include "FloatExcept.h"
+#include "MathUtils.h"
 
 using namespace OMEGA;
 

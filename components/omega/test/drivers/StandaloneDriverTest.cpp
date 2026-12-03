@@ -11,8 +11,8 @@
 //
 //===-----------------------------------------------------------------------===/
 
-#include "MathUtils.h"
 #include "FloatExcept.h"
+#include "MathUtils.h"
 #include "OceanDriver.h"
 #include "OmegaKokkos.h"
 #include "Pacer.h"
