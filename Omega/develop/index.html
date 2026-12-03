@@ -1,0 +1,741 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omega &mdash; Omega develop documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css" />
+
+  
+      <script src="_static/jquery.js"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
+      <script src="_static/doctools.js"></script>
+      <script src="_static/sphinx_highlight.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Quick Start for Users" href="userGuide/QuickStart.html" />
+    <link href="_static/style.css" rel="stylesheet" type="text/css">
+    <meta name="doc-version" content="develop">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+  
+
+          
+          
+          <a href="#" class="icon icon-home">
+            Omega
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+  <div id="version-switcher"></div>
+  <script src="../shared/version-switcher.js"></script>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/QuickStart.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/OmegaBuild.html">CMake-based Omega Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Logging.html">Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/MpasMesh.html">MPAS Mesh Specification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Error.html">Error handling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/QuickStart.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DevEnv.html">Development Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Linting.html">Linting Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/BuildDocs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Testing.html">Testing Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DataTypes.html#arrays-and-kokkos">Arrays and Kokkos</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/ParallelLoops.html">Parallel loops</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/CMakeBuild.html">Omega Build with CMake</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/BuildNml.html">CIME <code class="docutils literal notranslate"><span class="pre">buildnml</span></code> and Configuration Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Logging.html">Developing Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Error.html">Error Handler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/CFUnits.html">CFUnits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/PGrad.html">Pressure Gradient (PGrad)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design documents</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="design/OmegaV0ShallowWater.html">Omega V0: Shallow Water</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/OmegaV1GoverningEqns.html">Omega V1: Governing Equations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Analysis.html">Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Config.html">Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Coupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/DataTypes.html">DataTypes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Decomp.html">Decomp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Driver.html">Driver and Component Layer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Error.html">ErrorHandler (Error)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/FillValues.html">Fill Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Halo.html">Halo</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/HorzMeshClass.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/MachEnv.html">MachineEnv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Metadata.html">Metadata</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/PGradHighOrder.html">Higher-Order Horizontal Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/IO.html">Input/Output (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/IOStreams.html">IOStreams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/State.html">State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/StateValidation.html">Ocean State Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/SubmesoscaleEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tendency.html">Tendency</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/AuxiliaryVariables.html">Auxiliary variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/AuxiliaryState.html">AuxiliaryState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TimeMgr.html">TimeManager</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Timers.html">Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TimeStepping.html">Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tracers.html">Tracer Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TridiagonalSolver.html">Tridiagonal Solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Template.html">Template</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">Omega</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Omega</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="omega">
+<span id="omega-home"></span><h1>Omega<a class="headerlink" href="#omega" title="Permalink to this heading"></a></h1>
+<p>The Ocean Model for E3SM Global Applications (Omega) initially is an eddy-resolving,
+global ocean model in the early stages of development by the
+<a class="reference external" href="https://e3sm.org/">E3SM</a> ocean team.  The first release is planned for
+Summer 2026.  A non-eddying configuration will be released in early 2027.</p>
+<p>The model is written in c++ using the <a class="reference external" href="https://github.com/kokkos">Kokkos</a>
+framework for performance portability.  Omega is based on the
+<a class="reference external" href="https://doi.org/10.1016/j.jcp.2009.08.006">TRSK formulation</a> for geophysical
+models on unstructured meshes. The first version of Omega will primarily be a direct port
+of the <a class="reference external" href="https://e3sm.org/model/e3sm-model-description/v1-description/v1-ocean-sea-ice-land-ice/">MPAS-Ocean</a>
+component of E3SM for comparison purposes.</p>
+<p>Development is taking place at https://github.com/E3SM-Project/Omega.</p>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/QuickStart.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/OmegaBuild.html">CMake-based Omega Build</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/OmegaBuild.html#if-you-are-using-polaris">If You Are Using Polaris</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/OmegaBuild.html#general-build-overview">General Build Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/OmegaBuild.html#standalone-build">Standalone Build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/OmegaBuild.html#e3sm-component-build">E3SM Component Build</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Config.html">Model Configuration (Config)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Config.html#coupled-run-configuration-user-nl-omega">Coupled Run Configuration (<code class="docutils literal notranslate"><span class="pre">user_nl_omega</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Logging.html">Omega Logging</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Logging.html#logging-in-standalone-build-mode">Logging in Standalone Build mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Logging.html#log-file-name">Log file name</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Logging.html#standard-output-and-error">Standard output and error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Logging.html#e3sm-component-build">E3SM Component Build</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Driver.html">Driver</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Driver.html#coupled-mode">Coupled mode</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/MpasMesh.html">MPAS Mesh Specification</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#summary">Summary</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#definitions-and-conventions">Definitions and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#grid-description">Grid description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#grid-dimensions">Grid dimensions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#horizontal-mesh-fields">Horizontal mesh fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#edge-angles">Edge angles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#global-attributes">Global attributes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/MpasMesh.html#connectivity-and-ordering-requirements">Connectivity and ordering requirements</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/EOS.html">Equation of State (EOS)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/EOS.html#teos-10-helper-conversions">TEOS-10 Helper Conversions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/EOS.html#first-derivatives-of-specific-volume">First Derivatives of Specific Volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/EOS.html#displaced-specific-volume">Displaced Specific Volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/EOS.html#squared-brunt-vaisala-frequency">Squared Brunt Vaisala Frequency</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Error.html">Error handling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/HorzMesh.html">Horizontal Mesh</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/HorzMesh.html#horizontal-mixing-mesh-scaling">Horizontal mixing mesh scaling</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/HorzOperators.html">Horizontal Operators</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/HorzOperators.html#interpolate-cells-to-edges">Interpolate cells to edges</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/AuxiliaryVariables.html">Auxiliary Variables</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/AuxiliaryVariables.html#kinetic-energy-on-cells">Kinetic energy on cells</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TendencyTerms.html">Tendency Terms</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/TendencyTerms.html#second-order-horizontal-advection-algorithm">Second Order Horizontal Advection Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/TendencyTerms.html#see-also">See Also</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SplitTimeStepping.html">Split Time Stepping</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/SplitTimeStepping.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/SplitTimeStepping.html#state-variables-and-restart">State variables and restart</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Tracers.html">Tracers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Tracers.html#updating-tracer-defintions-in-tracerdefs-inc-file">Updating tracer defintions in <code class="docutils literal notranslate"><span class="pre">TracerDefs.inc</span></code> file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Tracers.html#selecting-tracers-using-yaml-configuration-file">Selecting tracers using YAML configuration file</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VertCoord.html">Vertical Coordinate</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertCoord.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertCoord.html#variables">Variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertCoord.html#surface-pressure">Surface pressure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertCoord.html#inactive-and-boundary-layers-in-output">Inactive and boundary layers in output</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/PGrad.html">Pressure Gradient</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/PGrad.html#physical-background">Physical Background</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/PGrad.html#configuration-options">Configuration Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/PGrad.html#dependencies">Dependencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Timing.html">Timing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Timing.html#integration-with-external-profiling-tools">Integration with external profiling tools</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VerticalMixingCoeff.html#vertical-mixing-processes-types">Vertical Mixing Processes/Types</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/KPPMix.html">KPP Boundary Layer Mixing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#what-kpp-provides">What KPP Provides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#how-kpp-is-used-in-time-stepping">How KPP Is Used in Time Stepping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#output-and-diagnostics">Output and Diagnostics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#typical-workflow">Typical Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/KPPMix.html#practical-notes">Practical Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/SubmesoEddies.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/SubmesoEddies.html#diagnostics">Diagnostics</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/VertAdv.html">Vertical Advection</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertAdv.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/VertAdv.html#configuration-options">Configuration Options</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Forcing.html">Forcing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Forcing.html#surface-stress-forcing">Surface stress forcing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Forcing.html#surface-thickness-and-tracer-flux-forcing">Surface thickness and tracer flux forcing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Forcing.html#penetrating-shortwave-radiation">Penetrating shortwave radiation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Forcing.html#surface-tracer-restoring">Surface tracer restoring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Forcing.html#id2">Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Frazil.html">Frazil</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Frazil.html#scientific-basis">Scientific basis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Frazil.html#configuration-overview">Configuration overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Frazil.html#available-frazil-options">Available frazil options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Frazil.html#notes">Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="userGuide/Analysis.html">Analysis</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Analysis.html#background">Background</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Analysis.html#configuration-overview">Configuration Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Analysis.html#analysis-groups">Analysis Groups</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Analysis.html#usage-notes">Usage Notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="userGuide/Analysis.html#future-extensions">Future Extensions</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/QuickStart.html">Quick Start for Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/QuickStart.html#getting-set-up">Getting set up</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/QuickStart.html#building-and-testing-omega">Building and testing Omega</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/QuickStart.html#code-development">Code development</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DevEnv.html">Development Environment</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#installing-pixi">Installing pixi</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#keeping-pixi-off-your-home-quota">Keeping pixi off your home quota</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#creating-the-environment">Creating the environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#activating-the-environment">Activating the environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#updating-the-environment">Updating the environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#changing-the-packages">Changing the packages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#removing-the-environment">Removing the environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/DevEnv.html#fallback-conda-environment">Fallback: conda environment</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Linting.html">Linting Code</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#enabling-lint-checks">Enabling Lint Checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#bypassing-linting">Bypassing Linting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#linting-c-code">Linting C++ Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#linting-python-code">Linting Python Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#linting-fortran-code">Linting Fortran Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Linting.html#updating-the-linting-pacakge">Updating the linting pacakge</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/BuildDocs.html">Building the Documentation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/BuildDocs.html#versioned-docs">Versioned docs</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Testing.html">Testing Code</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Testing.html#running-the-polaris-omega-pr-test-suite">Running the Polaris <code class="docutils literal notranslate"><span class="pre">omega_pr</span></code> Test Suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Testing.html#coupled-testing-with-cime">Coupled Testing with CIME</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Testing.html#what-to-include-in-your-pr-testing-comment">What to Include in Your PR Testing Comment</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/DataTypes.html#arrays-and-kokkos">Arrays and Kokkos</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/ParallelLoops.html">Parallel loops</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/ParallelLoops.html#flat-multi-dimensional-parallelism">Flat multi-dimensional parallelism</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/ParallelLoops.html#hierarchical-parallelism">Hierarchical parallelism</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Driver.html">Driver</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Driver.html#standalone-driver">Standalone driver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Driver.html#coupled-driver">Coupled driver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/EOS.html">Equation of State (EOS)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#eos-type">Eos type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#computation-of-eos">Computation of Eos</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#first-derivatives-of-specific-volume">First derivatives of specific volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#helper-functions-for-conversion">Helper functions for conversion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/EOS.html#removal-of-eos">Removal of Eos</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/CMakeBuild.html">Omega Build with CMake</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/CMakeBuild.html#step-1-setup">Step 1: Setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/CMakeBuild.html#step-2-update">Step 2: Update</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/CMakeBuild.html#step-3-build">Step 3: Build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/CMakeBuild.html#step-4-output">Step 4: Output</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/CMakeBuild.html#standalone-build-commands">Standalone Build Commands</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/BuildNml.html">CIME <code class="docutils literal notranslate"><span class="pre">buildnml</span></code> and Configuration Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/BuildNml.html#omega-buildnml-package"><code class="docutils literal notranslate"><span class="pre">omega_buildnml</span></code> package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/BuildNml.html#validation-and-ci">Validation and CI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/BuildNml.html#adding-a-supported-mesh">Adding a supported mesh</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Logging.html">Developing Omega Logging</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Logging.html#initializing-omega-logger">Initializing Omega Logger</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Logging.html#log-files-in-the-unit-tests">Log files in the unit tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Logging.html#creating-logging-macros">Creating Logging Macros</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Logging.html#customer-formatter-for-kokkos">Customer formatter for Kokkos</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Error.html">Error Handler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/CFUnits.html">CFUnits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/IOStreams.html">IO Streams (IOStream)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/IOStreams.html#ioname-metadata-for-user-friendly-output-variable-names">IOName Metadata for User-Friendly Output Variable Names</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/AuxiliaryVariables.html">Auxiliary Variables</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryVariables.html#basic-class-structure">Basic class structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryVariables.html#configuration-enums">Configuration enums</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryVariables.html#constructor">Constructor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryVariables.html#compute-member-functions">Compute member functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryVariables.html#implemented-groups">Implemented groups</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/AuxiliaryState.html">Auxiliary State</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryState.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryState.html#creation-of-non-default-auxiliary-states">Creation of non-default auxiliary states</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryState.html#computation-of-auxiliary-variables">Computation of auxiliary variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/AuxiliaryState.html#removal-of-auxiliary-states">Removal of auxiliary states</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TendencyTerms.html">Tendency Terms</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TendencyTerms.html#see-also">See Also</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Tendencies.html">Tendencies</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tendencies.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tendencies.html#creation-of-non-default-tendencies">Creation of non-default tendencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tendencies.html#computation-of-tendencies">Computation of tendencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tendencies.html#frazil-tendencies">Frazil tendencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tendencies.html#removal-of-tendencies">Removal of tendencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TimeMgr.html">Time Manager (TimeMgr)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TimeMgr.html#class-descriptions">Class Descriptions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TimeMgr.html#implementation">Implementation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TimeStepping.html">Time stepping</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TimeStepping.html#time-stepper-type">Time stepper type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TimeStepping.html#timestepper-base-class">TimeStepper base class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TimeStepping.html#implemented-time-steppers">Implemented time steppers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SplitTimeStepping.html">Split Time Stepping</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#source-layout">Source layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#one-time-step">One time step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#scratch-arrays">Scratch arrays</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SplitTimeStepping.html#testing">Testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Reductions.html">Global Reductions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Reductions.html#global-sum">Global sum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Reductions.html#global-sum-with-product">Global sum with product</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Reductions.html#global-sum-multi-field">Global sum multi-field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Reductions.html#global-sum-of-double-double-partial-sums">Global sum of double-double partial sums</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Reductions.html#global-minval-and-maxval">Global minval and maxval</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Tracers.html">Tracers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tracers.html#concepts">Concepts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tracers.html#initialization-and-finalization">Initialization and Finalization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Tracers.html#key-apis">Key APIs</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TridiagonalSolvers.html#representations-of-tridiagonal-systems">Representations of tridiagonal systems</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/TridiagonalSolvers.html#using-tridiagonal-solvers">Using tridiagonal solvers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VertCoord.html">Vertical Coordinate</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#variables">Variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#surface-pressure">Surface pressure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#removal">Removal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#use-of-hierarchical-parallelism">Use of hierarchical parallelism</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertCoord.html#layer-masking">Layer masking</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/PGrad.html">Pressure Gradient (PGrad)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#pressuregradtype-enum">PressureGradType enum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#creating-additional-instances">Creating additional instances</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#constructor-behavior">Constructor behavior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#computing-the-pressure-gradient">Computing the pressure gradient</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#functors">Functors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#the-per-edge-column-scan">The per-edge column scan</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#each-column-s-state-is-looked-up-by-pressure-not-by-layer-index">Each column’s state is looked up by pressure, not by layer index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#supporting-headers">Supporting headers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#data-members">Data members</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/PGrad.html#removal">Removal</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Timing.html">Timing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Timing.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Timing.html#writing-out-timing-data">Writing-out timing data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Timing.html#finalization">Finalization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Timing.html#basic-timer-use">Basic timer use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Timing.html#advanced-timing-functions">Advanced timing functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html#initialization-and-usage">Initialization and Usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html#configuration">Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html#class-structure">Class Structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VerticalMixingCoeff.html#core-functionality-vertical-mixing-coefficient-calculation">Core Functionality (Vertical Mixing Coefficient Calculation)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/KPPMix.html">KPP Boundary Layer Mixing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#implementation-overview">Implementation Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#kpp-notation">KPP Notation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#runtime-call-flow">Runtime Call Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#configuration-mapping">Configuration Mapping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#output-and-diagnostic-fields">Output and Diagnostic Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#developer-notes">Developer Notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/KPPMix.html#testing-strategy">Testing Strategy</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/RayleighDamping.html">Rayleigh Damping</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/RayleighDamping.html#implementation">Implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/RayleighDamping.html#testing">Testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SubmesoEddies.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SubmesoEddies.html#data-and-algorithms">Data and algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SubmesoEddies.html#computation-of-buoyancy-gradient">Computation of buoyancy gradient</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SubmesoEddies.html#computation-of-eddy-velocity">Computation of eddy velocity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SubmesoEddies.html#finalization">Finalization</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/VertAdv.html">Vertical Advection</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertAdv.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertAdv.html#variables">Variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/VertAdv.html#methods">Methods</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Forcing.html">Forcing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#surface-stress-forcing-design">Surface stress forcing design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#surface-thickness-and-tracer-flux-forcing-design">Surface thickness and tracer flux forcing design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#notes">Notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#penetrating-shortwave-radiation-design">Penetrating shortwave radiation design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#surface-tracer-restoring-design">Surface tracer restoring design</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Forcing.html#id1">Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Frazil.html">Frazil</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#purpose-and-coupling-points">Purpose and coupling points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#data-flow-and-call-sequence">Data flow and call sequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#configuration-coupling">Configuration coupling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#physics-algorithm-summary">Physics/algorithm summary</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#existing-ctest-coverage">Existing ctest coverage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Frazil.html#related-pages">Related pages</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/SfcCoupling.html">Surface Coupling</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#initialization">Initialization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#creation-of-non-default-surface-coupling-objects">Creation of non-default surface coupling objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#data-exchange">Data exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#coupled-energy-heat-correction-aka-energy-fixer">Coupled energy/heat correction (aka energy fixer)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#units">Units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#frazil-sign-conventions">Frazil Sign Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/SfcCoupling.html#removal-of-surface-coupling-objects">Removal of surface coupling objects</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="devGuide/Analysis.html">Analysis</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#architecture">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#initialization-and-lifecycle">Initialization and lifecycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#the-analysisoperator-base-class">The AnalysisOperator base class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#built-in-operators">Built-in operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#operator-factory-and-type-dispatch">Operator factory and type dispatch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#operator-chains-dependencies-and-caching">Operator chains, dependencies, and caching</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#alarm-based-scheduling">Alarm-based scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#analysis-groups">Analysis groups</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#extensibility">Extensibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devGuide/Analysis.html#verification-and-testing">Verification and testing</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Design documents</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="design/OmegaV0ShallowWater.html">Omega V0: Shallow Water</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/OmegaV1GoverningEqns.html">Omega V1: Governing Equations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Analysis.html">Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Config.html">Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Coupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/DataTypes.html">DataTypes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Decomp.html">Decomp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Driver.html">Driver and Component Layer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Error.html">ErrorHandler (Error)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/FillValues.html">Fill Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Halo.html">Halo</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/HorzMeshClass.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/MachEnv.html">MachineEnv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Metadata.html">Metadata</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/PGradHighOrder.html">Higher-Order Horizontal Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/IO.html">Input/Output (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/IOStreams.html">IOStreams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/State.html">State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/StateValidation.html">Ocean State Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/SubmesoscaleEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tendency.html">Tendency</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/AuxiliaryVariables.html">Auxiliary variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/AuxiliaryState.html">AuxiliaryState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TimeMgr.html">TimeManager</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Timers.html">Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TimeStepping.html">Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Tracers.html">Tracer Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/TridiagonalSolver.html">Tridiagonal Solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design/Template.html">Template</a></li>
+</ul>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="userGuide/QuickStart.html" class="btn btn-neutral float-right" title="Quick Start for Users" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

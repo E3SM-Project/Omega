@@ -1,0 +1,483 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forcing &mdash; Omega develop documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+      <script src="../_static/jquery.js"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+      <script src="../_static/doctools.js"></script>
+      <script src="../_static/sphinx_highlight.js"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Frazil" href="Frazil.html" />
+    <link rel="prev" title="Vertical Advection" href="VertAdv.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+    <meta name="doc-version" content="develop">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+  
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Omega
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+  <div id="version-switcher"></div>
+  <script src="../../shared/version-switcher.js"></script>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="QuickStart.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="OmegaBuild.html">CMake-based Omega Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Logging.html">Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="MpasMesh.html">MPAS Mesh Specification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Error.html">Error handling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Forcing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#surface-stress-forcing">Surface stress forcing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#surface-stress-forcing-configuration">Surface stress forcing configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#required-input-fields">Required input fields</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#surface-thickness-and-tracer-flux-forcing">Surface thickness and tracer flux forcing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#surface-thickness-and-tracer-flux-forcing-configuration">Surface thickness and tracer flux forcing configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id1">Required input fields</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#notes">Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#penetrating-shortwave-radiation">Penetrating shortwave radiation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#surface-tracer-restoring">Surface tracer restoring</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#surface-tracer-restoring-configuration">Surface tracer restoring configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restoring-target-fields">Restoring target fields</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">Notes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/QuickStart.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DevEnv.html">Development Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Linting.html">Linting Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildDocs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Testing.html">Testing Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html#arrays-and-kokkos">Arrays and Kokkos</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/ParallelLoops.html">Parallel loops</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CMakeBuild.html">Omega Build with CMake</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildNml.html">CIME <code class="docutils literal notranslate"><span class="pre">buildnml</span></code> and Configuration Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Logging.html">Developing Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Error.html">Error Handler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CFUnits.html">CFUnits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/PGrad.html">Pressure Gradient (PGrad)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design documents</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../design/OmegaV0ShallowWater.html">Omega V0: Shallow Water</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/OmegaV1GoverningEqns.html">Omega V1: Governing Equations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Analysis.html">Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Config.html">Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Coupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/DataTypes.html">DataTypes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Decomp.html">Decomp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Driver.html">Driver and Component Layer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Error.html">ErrorHandler (Error)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/FillValues.html">Fill Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Halo.html">Halo</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/HorzMeshClass.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/MachEnv.html">MachineEnv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Metadata.html">Metadata</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/PGradHighOrder.html">Higher-Order Horizontal Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/IO.html">Input/Output (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/IOStreams.html">IOStreams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/State.html">State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/StateValidation.html">Ocean State Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/SubmesoscaleEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tendency.html">Tendency</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/AuxiliaryVariables.html">Auxiliary variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/AuxiliaryState.html">AuxiliaryState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TimeMgr.html">TimeManager</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Timers.html">Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TimeStepping.html">Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tracers.html">Tracer Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TridiagonalSolver.html">Tridiagonal Solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Template.html">Template</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Omega</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Forcing</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/userGuide/Forcing.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="forcing">
+<span id="omega-user-forcing"></span><h1>Forcing<a class="headerlink" href="#forcing" title="Permalink to this heading"></a></h1>
+<p>This page documents the user-facing configuration and behavior for current forcing in Omega:</p>
+<ul class="simple">
+<li><p>Surface stress forcing (e.g. wind stress)</p></li>
+<li><p>Coupled tracer flux forcing (mass, energy and salt)</p></li>
+<li><p>Surface tracer restoring</p></li>
+</ul>
+<section id="surface-stress-forcing">
+<h2>Surface stress forcing<a class="headerlink" href="#surface-stress-forcing" title="Permalink to this heading"></a></h2>
+<p>Surface stress forcing adds momentum tendency from surface stress (e.g. wind).</p>
+<section id="surface-stress-forcing-configuration">
+<span id="omega-user-forcing-sfc-stress"></span><h3>Surface stress forcing configuration<a class="headerlink" href="#surface-stress-forcing-configuration" title="Permalink to this heading"></a></h3>
+<p>Surface stress forcing behavior is controlled by two configuration blocks:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">SfcStress</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">InterpType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Isotropic</span>
+
+<span class="w">  </span><span class="nt">Tendencies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">SfcStressForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SfcStress.InterpType</span></code></p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">Isotropic</span></code>: isotropic cell-to-edge interpolation for surface stress</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Anisotropic</span></code>: anisotropic interpolation option</p></li>
+</ul>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Tendencies.SfcStressForcingTendencyEnable</span></code>: switch to enable surface stress forcing tendency</p></li>
+</ul>
+<p>See <a class="reference internal" href="HorzOperators.html#omega-user-horz-operators-interp"><span class="std std-ref">Interpolate cells to edges</span></a> for a detailed description of the cell-to-edge interpolation operators (Isotropic and Anisotropic) used by SfcStress.InterpType.</p>
+</section>
+<section id="required-input-fields">
+<h3>Required input fields<a class="headerlink" href="#required-input-fields" title="Permalink to this heading"></a></h3>
+<p>Surface stress forcing uses surface stress input fields:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SfcStressZonal</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SfcStressMeridional</span></code></p></li>
+</ul>
+<p>These are stored in forcing variables and used to form edge-normal stress
+(<code class="docutils literal notranslate"><span class="pre">NormalStressEdge</span></code>) that enters momentum tendencies.</p>
+</section>
+</section>
+<section id="surface-thickness-and-tracer-flux-forcing">
+<h2>Surface thickness and tracer flux forcing<a class="headerlink" href="#surface-thickness-and-tracer-flux-forcing" title="Permalink to this heading"></a></h2>
+<p>Surface thickness and tracer flux forcing applies ocean-atmosphere and ocean-sea ice fluxes from the other model
+components (atmosphere, sea ice) to the thickness and tracer equations. This enables
+the ocean to respond to heat, freshwater, and salt exchanges at the surface. These fluxes can be from data or (active) coupled components.</p>
+<section id="surface-thickness-and-tracer-flux-forcing-configuration">
+<h3>Surface thickness and tracer flux forcing configuration<a class="headerlink" href="#surface-thickness-and-tracer-flux-forcing-configuration" title="Permalink to this heading"></a></h3>
+<p>Surface thickness and tracer flux forcing is controlled by two configuration flags:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Tendencies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">SfcThicknessForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">SfcTracerForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Tendencies.SfcThicknessForcingTendencyEnable</span></code>: enables coupled freshwater and salt flux forcing on thickness</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Tendencies.SfcTracerForcingTendencyEnable</span></code>: enables coupled heat and salt flux forcing on tracers</p></li>
+</ul>
+</section>
+<section id="id1">
+<h3>Required input fields<a class="headerlink" href="#id1" title="Permalink to this heading"></a></h3>
+<p>Coupled tracer flux forcing uses 13 auxiliary fields organized by type:</p>
+<p><strong>Freshwater mass fluxes (kg m⁻² s⁻¹):</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SnowFlux</span></code>: precipitation from snow</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RainFlux</span></code>: precipitation from rain</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">EvaporationFlux</span></code>: evaporative water loss</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SeaIceFreshWaterFlux</span></code>: freshwater mass flux from sea-ice melt or formation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">IceRunoffFlux</span></code>: runoff from land ice</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RiverRunoffFlux</span></code>: runoff from rivers</p></li>
+</ul>
+<p><strong>Heat/Enthalpy fluxes (W m⁻²):</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">LatentHeatFluxEvap</span></code>: latent heat flux from evaporation phase change</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SensibleHeatFlux</span></code>: sensible heat flux</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LongWaveHeatFluxUp</span></code>: upward longwave radiation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LongWaveHeatFluxDown</span></code>: downward longwave radiation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SeaIceHeatFlux</span></code>: heat/energy from sea-ice interaction (incl. enthalpy of meltwater)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ShortWaveHeatFlux</span></code>: shortwave (solar) radiation</p></li>
+</ul>
+<p><strong>Salt mass flux (kg m⁻² s⁻¹):</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SeaIceSaltFlux</span></code>: salt flux from sea-ice formation/melt processes</p></li>
+</ul>
+<p>These fields are populated by external coupling components (typically atmosphere
+and ice models). Omega assumes the incoming values match the documented units.
+For now, there are assumed to come from a <code class="docutils literal notranslate"><span class="pre">forcing.nc</span></code> file, but later will be provided
+by the equivalent <code class="docutils literal notranslate"><span class="pre">ocn_comp_mct.F</span></code>.</p>
+</section>
+<section id="notes">
+<h3>Notes<a class="headerlink" href="#notes" title="Permalink to this heading"></a></h3>
+<ul class="simple">
+<li><p>Coupled fluxes are applied only at the surface layer (top active layer) for each cell. In the future, vertical spreading of contributions from river runoff will be needed.</p></li>
+<li><p>Pseudo-thickness tendency is computed from the (six) freshwater mass fluxes and the salt mass flux
+<code class="docutils literal notranslate"><span class="pre">SeaIceSaltFlux</span></code>, converted to a pseudo-thickness change.</p></li>
+<li><p>Temperature tendency is computed from direct heat flux plus
+mass-flux enthalpy terms, converted to conservative-temperature tendency via
+<span class="math notranslate nohighlight">\(H_{\text{FluxFac}} = 1.0 / (\rho_{sw} c^0_{p,sw})\)</span> where <span class="math notranslate nohighlight">\(c^0_{p,sw}\)</span> is the reference
+specific heat of seawater defined by TEOS-10. The enthalpy associated with mass fluxes is currently hard-coded to SST for liquid fluxes and the freezing temperature for solid fluxes (which are melted using a constant latent heat of fusion). Note that the enthalpy of liquid meltwater from sea ice is already included in <code class="docutils literal notranslate"><span class="pre">SeaIceHeatFlux</span></code>.</p></li>
+<li><p>Salinity tendency from <code class="docutils literal notranslate"><span class="pre">SeaIceSaltFlux</span></code> is scaled by
+<span class="math notranslate nohighlight">\(S_{\text{FluxFac}} = 1.0e3 / \rho_{sw}\)</span> to account for unit conversion from
+kg/(m²·s) to salinity units (g/kg).</p></li>
+<li><p>Fluxes are assumed to be in the documented units (i.e. net mass fluxes);
+any unit conversion should be performed by the coupling component before providing flux
+values to Omega.</p></li>
+<li><p>The reference density used here (<span class="math notranslate nohighlight">\(\rho_{sw}\)</span>) is not a Boussinesq density, it is the
+conversion factor from mass to pseudo-thickness.</p></li>
+<li><p>No iceberg fluxes are included for now.</p></li>
+</ul>
+</section>
+</section>
+<section id="penetrating-shortwave-radiation">
+<h2>Penetrating shortwave radiation<a class="headerlink" href="#penetrating-shortwave-radiation" title="Permalink to this heading"></a></h2>
+<p>Penetrating shortwave radiation distributes incoming solar heat through the
+active water column instead of applying all shortwave heating to the surface
+layer. It is enabled with:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Tendencies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">SfcTracerForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">PenetratingShortwaveTendency</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Enable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">NearIrFraction</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.58</span>
+<span class="w">      </span><span class="nt">NearIrCoeff</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.86</span>
+<span class="w">      </span><span class="nt">RedFraction</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.21</span>
+<span class="w">      </span><span class="nt">BlueFraction</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.21</span>
+
+<span class="w">  </span><span class="nt">IOStreams</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ShortwaveExtinctionIn</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Filename</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shortwave_extinction_coeffs.nc</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">ShortwaveExtinctionIn</span></code> stream is read at startup. Its file must provide
+the cell-centered fields <code class="docutils literal notranslate"><span class="pre">ExtinctionCoeffRedCell</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ExtinctionCoeffBlueCell</span></code>, both in <code class="docutils literal notranslate"><span class="pre">m^-1</span></code>. These fields provide the red-band
+(<span class="math notranslate nohighlight">\(k_r\)</span>) and blue/green-band (<span class="math notranslate nohighlight">\(k_b\)</span>) attenuation coefficients for the annual
+average used by the simulation.</p>
+<p>The incoming <code class="docutils literal notranslate"><span class="pre">ShortWaveHeatFlux</span></code> is split into three bands:</p>
+<ul class="simple">
+<li><p>near infrared: fraction <code class="docutils literal notranslate"><span class="pre">NearIrFraction</span></code>, extinction coefficient
+<code class="docutils literal notranslate"><span class="pre">NearIrCoeff</span></code> (<span class="math notranslate nohighlight">\(0.58\)</span> and <span class="math notranslate nohighlight">\(2.86\ \mathrm{m}^{-1}\)</span> by default)</p></li>
+<li><p>red: fraction <code class="docutils literal notranslate"><span class="pre">RedFraction</span></code> (<span class="math notranslate nohighlight">\(0.21\)</span> by default), extinction coefficient <span class="math notranslate nohighlight">\(k_r\)</span></p></li>
+<li><p>blue/green: fraction <code class="docutils literal notranslate"><span class="pre">BlueFraction</span></code> (<span class="math notranslate nohighlight">\(0.21\)</span> by default), extinction coefficient <span class="math notranslate nohighlight">\(k_b\)</span></p></li>
+</ul>
+<p>The fractions (<code class="docutils literal notranslate"><span class="pre">NearIrFraction</span></code>, <code class="docutils literal notranslate"><span class="pre">RedFraction</span></code>, and <code class="docutils literal notranslate"><span class="pre">BlueFraction</span></code>) and the
+near-infrared extinction coefficient (<code class="docutils literal notranslate"><span class="pre">NearIrCoeff</span></code>) can be configured under
+<code class="docutils literal notranslate"><span class="pre">Omega.Tendencies.PenetratingShortwaveTendency</span></code>. By default, the red and blue
+fractions are set to 0.21 as in <a class="reference external" href="https://agupubs.onlinelibrary.wiley.com/doi/abs/10.1029/2004GL020778">Manizza et al. (2005)</a>.
+The sum of <code class="docutils literal notranslate"><span class="pre">NearIrFraction</span></code>, <code class="docutils literal notranslate"><span class="pre">RedFraction</span></code>, and <code class="docutils literal notranslate"><span class="pre">BlueFraction</span></code> must equal 1.</p>
+<p>The attenuated flux is converted to temperature heating from the difference
+between the flux at the top and bottom of each layer. Any flux remaining at the
+bottom of the active column is deposited in the bottom active layer, so the
+full incoming shortwave flux is conserved.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">PenetratingShortwaveTendency.Enable</span></code> is true,
+<code class="docutils literal notranslate"><span class="pre">SfcTracerForcingTendencyEnable</span></code> must also be enabled. Shortwave is removed
+from the surface-only heat sum in <code class="docutils literal notranslate"><span class="pre">SfcTracerForcingOnCell</span></code>; the other surface
+heat, freshwater enthalpy, and salt fluxes remain controlled by
+<code class="docutils literal notranslate"><span class="pre">SfcTracerForcingTendencyEnable</span></code>.</p>
+</section>
+<section id="surface-tracer-restoring">
+<h2>Surface tracer restoring<a class="headerlink" href="#surface-tracer-restoring" title="Permalink to this heading"></a></h2>
+<p>Surface tracer restoring applies a piston-velocity tendency, or damping, at the ocean
+surface for selected tracers. This is implemented to mitigate drifts in chosen tracers
+(most often salinity) by nudging the model’s simulated tracer values towards observed climatological values.
+This process prevents oceanic regimes from shifting away from reality due to errors in surface freshwater
+forcing (in the case of salinity restoring). Currently, it is applied everywhere when enabled.</p>
+<section id="surface-tracer-restoring-configuration">
+<h3>Surface tracer restoring configuration<a class="headerlink" href="#surface-tracer-restoring-configuration" title="Permalink to this heading"></a></h3>
+<p>Surface tracer restoring is controlled by two configuration blocks:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">SurfaceRestoring</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">TracersToRestore</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Temperature</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Salinity</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">PistonVelocity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.585e-5</span>
+
+<span class="w">  </span><span class="nt">Tendencies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">SurfaceTracerRestoringEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TracersToRestore</span></code>: list of tracer names that restoring is applied to</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PistonVelocity</span></code>: restoring rate coefficient</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfaceTracerRestoringEnable</span></code>: switch to enable surface tracer restoring</p></li>
+</ul>
+<p>When restoring is enabled, Omega resolves <code class="docutils literal notranslate"><span class="pre">TracersToRestore</span></code> into an internal
+list of tracer IDs and applies restoring only to tracers in that list.</p>
+</section>
+<section id="restoring-target-fields">
+<h3>Restoring target fields<a class="headerlink" href="#restoring-target-fields" title="Permalink to this heading"></a></h3>
+<p>Surface restoring uses auxiliary fields:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TracersMonthlySurfClimoCell</span></code>: restoring target climatological values</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfTracerRestoringDiffsCell</span></code>: computed target-minus-state differences</p></li>
+</ul>
+<p>The restoring tendency is computed at the surface layer only and is limited by
+the configured <code class="docutils literal notranslate"><span class="pre">PistonVelocity</span></code> and target-minus-state difference.</p>
+</section>
+</section>
+<section id="id2">
+<h2>Notes<a class="headerlink" href="#id2" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p>If a tracer is not listed in <code class="docutils literal notranslate"><span class="pre">TracersToRestore</span></code>, no restoring tendency is
+applied to that tracer.</p></li>
+<li><p>If surface restoring is enabled but no tracer IDs are available at tendency
+compute-time, Omega aborts with an error.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="VertAdv.html" class="btn btn-neutral float-left" title="Vertical Advection" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="Frazil.html" class="btn btn-neutral float-right" title="Frazil" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,314 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equation of State (EOS) &mdash; Omega develop documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+      <script src="../_static/jquery.js"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+      <script src="../_static/doctools.js"></script>
+      <script src="../_static/sphinx_highlight.js"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Error handling" href="Error.html" />
+    <link rel="prev" title="Dimension" href="Dimension.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+    <meta name="doc-version" content="develop">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+  
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Omega
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+  <div id="version-switcher"></div>
+  <script src="../../shared/version-switcher.js"></script>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="QuickStart.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="OmegaBuild.html">CMake-based Omega Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Logging.html">Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="MpasMesh.html">MPAS Mesh Specification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Dimension.html">Dimension</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Equation of State (EOS)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#teos-10-helper-conversions">TEOS-10 Helper Conversions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#first-derivatives-of-specific-volume">First Derivatives of Specific Volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#displaced-specific-volume">Displaced Specific Volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#squared-brunt-vaisala-frequency">Squared Brunt Vaisala Frequency</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Error.html">Error handling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/QuickStart.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DevEnv.html">Development Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Linting.html">Linting Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildDocs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Testing.html">Testing Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html#arrays-and-kokkos">Arrays and Kokkos</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/ParallelLoops.html">Parallel loops</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CMakeBuild.html">Omega Build with CMake</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildNml.html">CIME <code class="docutils literal notranslate"><span class="pre">buildnml</span></code> and Configuration Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Logging.html">Developing Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Error.html">Error Handler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CFUnits.html">CFUnits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/PGrad.html">Pressure Gradient (PGrad)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design documents</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../design/OmegaV0ShallowWater.html">Omega V0: Shallow Water</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/OmegaV1GoverningEqns.html">Omega V1: Governing Equations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Analysis.html">Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Config.html">Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Coupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/DataTypes.html">DataTypes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Decomp.html">Decomp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Driver.html">Driver and Component Layer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Error.html">ErrorHandler (Error)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/FillValues.html">Fill Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Halo.html">Halo</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/HorzMeshClass.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/MachEnv.html">MachineEnv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Metadata.html">Metadata</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/PGradHighOrder.html">Higher-Order Horizontal Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/IO.html">Input/Output (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/IOStreams.html">IOStreams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/State.html">State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/StateValidation.html">Ocean State Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/SubmesoscaleEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tendency.html">Tendency</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/AuxiliaryVariables.html">Auxiliary variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/AuxiliaryState.html">AuxiliaryState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TimeMgr.html">TimeManager</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Timers.html">Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TimeStepping.html">Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Tracers.html">Tracer Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/TridiagonalSolver.html">Tridiagonal Solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/Template.html">Template</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Omega</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Equation of State (EOS)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/userGuide/EOS.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="equation-of-state-eos">
+<span id="omega-user-eos"></span><h1>Equation of State (EOS)<a class="headerlink" href="#equation-of-state-eos" title="Permalink to this heading"></a></h1>
+<p>The equation of state (EOS) for the ocean describes the relationship between specific volume of seawater (in <span class="math notranslate nohighlight">\(\textrm{m}^3/\textrm{kg}\)</span>; the reciprocal of density) and temperature (in <span class="math notranslate nohighlight">\(^{\circ}\textrm{C}\)</span>), salinity (in <span class="math notranslate nohighlight">\(\textrm{g/kg}\)</span>), and pressure (relative pressure, in <span class="math notranslate nohighlight">\(\textrm{Pa}\)</span>). Through the hydrostatic balance (which relates density/specific volume gradients to pressure gradients), the equation of state provides a connection between active tracers (temperature and salinity) and the fluid dynamics.</p>
+<p>Three choices of EOS are provided by Omega: a linear EOS, a constant EOS, and a TEOS-10 EOS. The linear EOS simplifies the relationship by excluding the influence of pressure and using constant expansion/contraction coefficients, making the specific volume a simple linear function of temperature and salinity. The constant EOS is intended for idealized/debug-style configurations and sets the specific volume to <code class="docutils literal notranslate"><span class="pre">1/RhoSw</span></code> for all active cells/layers (with <code class="docutils literal notranslate"><span class="pre">RhoSw</span></code> set to <code class="docutils literal notranslate"><span class="pre">1026.0</span></code> in <code class="docutils literal notranslate"><span class="pre">GlobalConstants.h</span></code>). However, both simplified options should only be used for simpler idealized test cases and are not appropriate for realistic ocean simulations. The TEOS-10 EOS is a 75-term polynomial expression from <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S1463500315000566">Roquet et al. 2015</a> that approximates the <a class="reference external" href="https://www.teos-10.org/pubs/TEOS-10_Manual.pdf">Thermodynamic Equation of Seawater 2010</a>, but in a less complex and more computationally efficient manner, and is the preferred EOS for real ocean simulations in Omega.</p>
+<p>The user-configurable option <code class="docutils literal notranslate"><span class="pre">EosType</span></code> can be set to <code class="docutils literal notranslate"><span class="pre">linear</span></code>, <code class="docutils literal notranslate"><span class="pre">teos10</span></code>, or <code class="docutils literal notranslate"><span class="pre">constant</span></code>. Parameters in the <code class="docutils literal notranslate"><span class="pre">Linear</span></code> subsection are used only when <code class="docutils literal notranslate"><span class="pre">EosType</span></code> is set to <code class="docutils literal notranslate"><span class="pre">linear</span></code>.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Eos</span><span class="p">:</span>
+<span class="w">   </span><span class="nt">EosType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">teos10</span>
+<span class="w">   </span><span class="nt">Linear</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DRhoDT</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-0.2</span>
+<span class="w">      </span><span class="nt">DRhoDS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.8</span>
+<span class="w">      </span><span class="nt">RhoT0S0</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000.0</span>
+</pre></div>
+</div>
+<p>where <code class="docutils literal notranslate"><span class="pre">DRhoDT</span></code> is the thermal expansion coefficient (<span class="math notranslate nohighlight">\(\textrm{kg}/(\textrm{m}^3 \cdot ^{\circ}\textrm{C})\)</span>), <code class="docutils literal notranslate"><span class="pre">DRhoDS</span></code> is the saline contraction coefficient (<span class="math notranslate nohighlight">\(\textrm{kg}/\textrm{m}^3\)</span>), and <code class="docutils literal notranslate"><span class="pre">RhoT0S0</span></code> is the reference density at (T,S)=(0,0) (in <span class="math notranslate nohighlight">\(\textrm{kg}/\textrm{m}^3\)</span>).</p>
+<p>In addition to <code class="docutils literal notranslate"><span class="pre">SpecVol</span></code>, the displaced specific volume <code class="docutils literal notranslate"><span class="pre">SpecVolDisplaced</span></code>, the squared Brunt-Vaisala frequency <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code> and the first derivatives of specific volume <code class="docutils literal notranslate"><span class="pre">SpecVolDCt</span></code>, <code class="docutils literal notranslate"><span class="pre">SpecVolDSa</span></code> and <code class="docutils literal notranslate"><span class="pre">SpecVolDP</span></code> are also calculated by the EOS.</p>
+<section id="teos-10-helper-conversions">
+<h2>TEOS-10 Helper Conversions<a class="headerlink" href="#teos-10-helper-conversions" title="Permalink to this heading"></a></h2>
+<p>When using the <code class="docutils literal notranslate"><span class="pre">teos10</span></code> EOS option, helper methods are available for common
+temperature conversions used by ocean thermodynamics workflows:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">calcCtFreezing(Sa,</span> <span class="pre">P,</span> <span class="pre">SaturationFract)</span></code> computes the Conservative
+Temperature freezing point from absolute salinity and sea pressure in Pa
+(the units of Omega’s pressure fields).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">calcPtFromCt(Sa,</span> <span class="pre">Ct)</span></code> converts Conservative Temperature to potential
+temperature.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">calcCtFromPt(Sa,</span> <span class="pre">Pt)</span></code> converts potential temperature to Conservative
+Temperature.</p></li>
+</ul>
+<p>Negative absolute salinity is clamped to 0 g/kg in the TEOS-10 temperature
+conversion and freezing helpers, and in the linear EOS freezing calculation.
+The clamp is local to these helpers; it does not modify tracer salinity or
+apply to specific-volume and derivative calculations. This clamp is to avoid
+producing NaNs in the tracer tendencies (teos-10 functions) or produce a
+positive freezing temperature (linear case) that would trigger frazil formation
+if the ocean state reaches negative salinity.</p>
+<p>These helper methods are available through the EOS implementation but do not
+replace the standard <code class="docutils literal notranslate"><span class="pre">computeSpecVol</span></code>, <code class="docutils literal notranslate"><span class="pre">computeSpecVolDisp</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">computeBruntVaisalaFreqSq</span></code> calculations.</p>
+</section>
+<section id="first-derivatives-of-specific-volume">
+<h2>First Derivatives of Specific Volume<a class="headerlink" href="#first-derivatives-of-specific-volume" title="Permalink to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">Eos</span></code> class can also compute the first derivatives of the specific volume with respect to conservative temperature (in <span class="math notranslate nohighlight">\(\textrm{m}^3\textrm{kg}^{-1}\,^{\circ}\textrm{C}^{-1}\)</span>), absolute salinity (in <span class="math notranslate nohighlight">\(\textrm{m}^3\textrm{g}^{-1}\)</span>), and pressure (in <span class="math notranslate nohighlight">\(\textrm{m}^3\textrm{kg}^{-1}\textrm{Pa}^{-1}\)</span>). These are needed by the higher-order horizontal pressure gradient, which expands the specific volume about a reference state within each layer instead of evaluating the full equation of state at every quadrature point.</p>
+<p>There is no user-configurable option associated with the derivatives. They are computed on request by the parts of the model that need them, in the same pass that computes the specific volume, so selecting <code class="docutils literal notranslate"><span class="pre">teos10</span></code> does not make the model slower unless a scheme that uses them is enabled. They are available for all three <code class="docutils literal notranslate"><span class="pre">EosType</span></code> choices: for <code class="docutils literal notranslate"><span class="pre">teos10</span></code> they are the analytic derivatives of the same 75-term polynomial, for <code class="docutils literal notranslate"><span class="pre">linear</span></code> they follow from the configured <code class="docutils literal notranslate"><span class="pre">DRhoDT</span></code> and <code class="docutils literal notranslate"><span class="pre">DRhoDS</span></code> and have no pressure dependence, and for <code class="docutils literal notranslate"><span class="pre">constant</span></code> they are zero.</p>
+<p>The derivatives are stored in the <code class="docutils literal notranslate"><span class="pre">SpecVolDCt</span></code>, <code class="docutils literal notranslate"><span class="pre">SpecVolDSa</span></code> and <code class="docutils literal notranslate"><span class="pre">SpecVolDP</span></code> fields of the <code class="docutils literal notranslate"><span class="pre">Eos</span></code> field group and can be requested in a stream’s contents just like <code class="docutils literal notranslate"><span class="pre">SpecVol</span></code>.</p>
+<p>The thermal expansion and haline contraction coefficients that enter the squared Brunt-Vaisala frequency are computed from these same derivatives.</p>
+</section>
+<section id="displaced-specific-volume">
+<h2>Displaced Specific Volume<a class="headerlink" href="#displaced-specific-volume" title="Permalink to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">Eos</span></code> class calculates the density of a parcel of fluid that is adiabatically displaced by a relative <code class="docutils literal notranslate"><span class="pre">k</span></code> levels (<code class="docutils literal notranslate"><span class="pre">k</span></code> counted positive downward), capturing the effects of pressure/depth changes. This is primarily used to calculate quantities for determining the water column stability (i.e. the stratification) and the vertical mixing coefficients (viscosity and diffusivity). Note: when using the <code class="docutils literal notranslate"><span class="pre">Linear</span></code> or <code class="docutils literal notranslate"><span class="pre">constant</span></code> EOS option, <code class="docutils literal notranslate"><span class="pre">SpecVolDisplaced</span></code> will be the same as <code class="docutils literal notranslate"><span class="pre">SpecVol</span></code> since the specific volume calculation is independent of pressure/depth.</p>
+</section>
+<section id="squared-brunt-vaisala-frequency">
+<h2>Squared Brunt Vaisala Frequency<a class="headerlink" href="#squared-brunt-vaisala-frequency" title="Permalink to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">Eos</span></code> class also calculates the squared Brunt Vaisala Frequency, which is used by the <code class="docutils literal notranslate"><span class="pre">VertMix</span></code> class to determine water column stability for both the convective adjustment and shear-instability driven mixing. When using the <code class="docutils literal notranslate"><span class="pre">Linear</span></code> EOS option, the <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code> is calculated using linear coefficients. When using the <code class="docutils literal notranslate"><span class="pre">Teos-10</span></code> EOS option, the <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code> is calculated with non-linear coefficients according to the TOES-10. When using the <code class="docutils literal notranslate"><span class="pre">constant</span></code> EOS option, <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code> is zero in this implementation. For all options, <code class="docutils literal notranslate"><span class="pre">SpecVol</span></code> must be calculated prior to calculating <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code>, as it is an input to the <code class="docutils literal notranslate"><span class="pre">BruntVaisalaFreqSq</span></code> calculation.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="Dimension.html" class="btn btn-neutral float-left" title="Dimension" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="Error.html" class="btn btn-neutral float-right" title="Error handling" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
