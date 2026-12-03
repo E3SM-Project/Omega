@@ -320,7 +320,7 @@ void omega_get_area_cell(double *AreaCell) {
 
    for (int Cell = 0; Cell < HMesh->NCellsOwned; ++Cell) {
       AreaCell[Cell] = static_cast<double>(HMesh->AreaCellH[Cell] /
-                                           Math::pow<2>(SphereRadius));
+                                           OMEGA::Math::pow<2>(SphereRadius));
    }
 }
 
