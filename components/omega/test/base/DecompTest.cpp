@@ -23,6 +23,8 @@
 #include "mpi.h"
 
 #include <iostream>
+#include <utility>
+#include <vector>
 
 using namespace OMEGA;
 
@@ -56,6 +58,53 @@ void initDecompTest() {
 }
 
 //------------------------------------------------------------------------------
+// Tests the initial linear distribution used to read the mesh, for sizes
+// and task counts that do not depend on the test mesh or the number of tasks
+// this test runs on. Every index must be on exactly one task, in order, with
+// no task given an index past the end and none left empty when there are at
+// least as many indices as tasks (as ParMETIS requires). Returns the number
+// of failures.
+
+int testLinearDistrib() {
+
+   // {NGlobal, NumTasks}, including layouts where giving every task but the
+   // last a full block of ceil(NGlobal/NumTasks) would leave the last task
+   // a negative count
+   std::vector<std::pair<I4, I4>> Cases = {
+       {465044, 1024}, {3693225, 12800}, {1794, 64}, {7153, 8},
+       {16, 8},        {7, 8},           {1, 1},     {5, 1}};
+
+   int NFail = 0;
+   for (const auto &[NGlobal, NumTasks] : Cases) {
+      LinearDistrib Distrib(NGlobal, NumTasks);
+      I4 Next = 0; // expected start of the next task's block
+      for (int Task = 0; Task < NumTasks; ++Task) {
+         I4 Start = Distrib.start(Task);
+         I4 Size  = Distrib.size(Task);
+         bool Bad = Start != Next || Size < 0 || Size > Distrib.MaxSize ||
+                    (NGlobal >= NumTasks && Size == 0);
+         for (int I = 0; I < Size && !Bad; ++I)
+            Bad = Distrib.task(Start + I) != Task;
+         if (Bad) {
+            LOG_ERROR("DecompTest: LinearDistrib FAIL for {} over {} tasks "
+                      "on task {}: start {} (expected {}), size {}",
+                      NGlobal, NumTasks, Task, Start, Next, Size);
+            ++NFail;
+            break;
+         }
+         Next = Start + Size;
+      }
+      if (Next != NGlobal) {
+         LOG_ERROR("DecompTest: LinearDistrib FAIL for {} over {} tasks: "
+                   "{} entries distributed",
+                   NGlobal, NumTasks, Next);
+         ++NFail;
+      }
+   }
+   return NFail;
+}
+
+//------------------------------------------------------------------------------
 // The test driver for Decomp. This tests the decomposition of a sample
 // horizontal domain and verifies the mesh is decomposed correctly.
 //
@@ -76,6 +125,10 @@ int main(int argc, char *argv[]) {
       I4 MyTask       = DefEnv->getMyTask();
       I4 NumTasks     = DefEnv->getNumTasks();
       bool IsMaster   = DefEnv->isMasterTask();
+
+      // Test the initial linear distribution used to read the mesh
+      if (testLinearDistrib() != 0)
+         ABORT_ERROR("DecompTest: LinearDistrib test FAIL");
 
       // Test retrieval of the default decomposition
       Decomp *DefDecomp = Decomp::getDefault();

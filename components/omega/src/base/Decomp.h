@@ -36,6 +36,7 @@
 #include "mpi.h"
 #include "parmetis.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
@@ -58,6 +59,44 @@ enum PartMethod {
 PartMethod getPartMethodFromStr(
     const std::string &InMethod ///< [in] choice of partition method
 );
+
+/// Initial linear distribution of the NGlobal cells, edges or vertices of a
+/// mesh over NumTasks MPI tasks, used to read the mesh in parallel before it
+/// is partitioned. Each task holds a contiguous block of global indices in
+/// global order. The first (NGlobal % NumTasks) tasks hold one more entry
+/// than the rest, so no task is given an index past the end of the mesh.
+/// All indices are zero-based.
+class LinearDistrib {
+ public:
+   /// Largest number of entries on any task, used to size buffers that
+   /// are the same size on all tasks
+   I4 MaxSize;
+
+   LinearDistrib(I4 NGlobal, ///< [in] total number of entries
+                 I4 NumTasks ///< [in] number of tasks to distribute over
+                 )
+       : Base(NGlobal / NumTasks), Remainder(NGlobal % NumTasks) {
+      MaxSize = Base + (Remainder > 0 ? 1 : 0);
+   }
+
+   /// Global index of the first entry on a task
+   I4 start(I4 Task) const { return Task * Base + std::min(Task, Remainder); }
+
+   /// Number of entries on a task
+   I4 size(I4 Task) const { return Base + (Task < Remainder ? 1 : 0); }
+
+   /// Task holding a given (valid) global index
+   I4 task(I4 GlobalIndex) const {
+      I4 NLarger = Remainder * (Base + 1); // entries on the larger tasks
+      if (GlobalIndex < NLarger)
+         return GlobalIndex / (Base + 1);
+      return Remainder + (GlobalIndex - NLarger) / Base;
+   }
+
+ private:
+   I4 Base;      ///< number of entries on the smaller tasks
+   I4 Remainder; ///< number of tasks with one extra entry
+};
 
 /// The Decomp class creates and maintains most of the information related
 /// to the mesh index space and its distribution across partitions or processors
