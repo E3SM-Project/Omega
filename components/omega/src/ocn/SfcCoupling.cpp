@@ -7,6 +7,7 @@
 #include "Halo.h"
 #include "HorzOperators.h"
 #include "Logging.h"
+#include "MathUtils.h"
 #include "OceanState.h"
 #include "OmegaKokkos.h"
 #include "Tracers.h"
@@ -267,7 +268,7 @@ void SfcCoupling::importFromCoupler() {
 
       // Limit sea ice basal pressure (Pa) to 5 m of seawater equivalent
       const Real SeaIcePressure =
-          Kokkos::min(CplToOcnView_(BPressIdx, Idx), MaxSeaIcePressure);
+          Math::min(CplToOcnView_(BPressIdx, Idx), MaxSeaIcePressure);
       // Compute the relative sea level pressure (Pa)
       const Real SeaLevelPressure = CplToOcnView_(PslvIdx, Idx) - AtmRefP;
       // Compute the relative surface pressure (Pa);
@@ -548,10 +549,8 @@ void OcnToCplFields::updateFields(const OceanState *State,
                 const Real MeltEnergy = RhoSw * Cp0Sw *
                                         PseudoThick(ICell, KSfc) *
                                         (CtFreezing - NewAvgSfcTemp);
-                // TODO: Switch to Math::min() after #598 is merged
                 LocMeltPotentialFlux(ICell) =
-                    Kokkos::min(Real(0.0), MeltEnergy) /
-                    CouplingTimeStepSeconds;
+                    Math::min(Real(0.0), MeltEnergy) / CouplingTimeStepSeconds;
              }
           }
        });
