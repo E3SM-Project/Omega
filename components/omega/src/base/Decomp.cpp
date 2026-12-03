@@ -237,29 +237,21 @@ void readMesh(
                   [](unsigned char c) { return std::tolower(c); });
    OnSphere = (OnSphereStr == "yes");
 
-   // Create the linear decompositions for parallel IO
-   // Determine the size of each block, divided as evenly as possible
-   I4 NCellsChunk    = (NCellsGlobal - 1) / NumTasks + 1;
-   I4 NEdgesChunk    = (NEdgesGlobal - 1) / NumTasks + 1;
-   I4 NVerticesChunk = (NVerticesGlobal - 1) / NumTasks + 1;
-
-   // If global size did not divide evenly over processors, the last processor
-   // only has the remaining indices and not a full block (chunk)
-   I4 NCellsLocal;
-   I4 NEdgesLocal;
-   I4 NVerticesLocal;
-   if (MyTask < NumTasks - 1) {
-      NCellsLocal    = NCellsChunk;
-      NEdgesLocal    = NEdgesChunk;
-      NVerticesLocal = NVerticesChunk;
-   } else { // last MPI task
-      I4 StartAdd    = NCellsChunk * (NumTasks - 1);
-      NCellsLocal    = NCellsGlobal - StartAdd;
-      StartAdd       = NEdgesChunk * (NumTasks - 1);
-      NEdgesLocal    = NEdgesGlobal - StartAdd;
-      StartAdd       = NVerticesChunk * (NumTasks - 1);
-      NVerticesLocal = NVerticesGlobal - StartAdd;
-   }
+   // Create the linear decompositions for parallel IO, divided as evenly
+   // as possible. Local arrays are sized for the largest block (chunk) on
+   // any task, and tasks with a smaller block leave the end unused.
+   LinearDistrib CellDistrib(NCellsGlobal, NumTasks);
+   LinearDistrib EdgeDistrib(NEdgesGlobal, NumTasks);
+   LinearDistrib VertexDistrib(NVerticesGlobal, NumTasks);
+   I4 NCellsChunk    = CellDistrib.MaxSize;
+   I4 NEdgesChunk    = EdgeDistrib.MaxSize;
+   I4 NVerticesChunk = VertexDistrib.MaxSize;
+   I4 NCellsLocal    = CellDistrib.size(MyTask);
+   I4 NEdgesLocal    = EdgeDistrib.size(MyTask);
+   I4 NVerticesLocal = VertexDistrib.size(MyTask);
+   I4 CellStart      = CellDistrib.start(MyTask);
+   I4 EdgeStart      = EdgeDistrib.start(MyTask);
+   I4 VertexStart    = VertexDistrib.start(MyTask);
 
    // Define offset index for each array (essentially the global index)
    // for the parallel IO decomposition. The XxOnCell arrays are all the
@@ -270,7 +262,7 @@ void readMesh(
    std::vector<I4> OnCellDims{NCellsGlobal, MaxEdges};
    std::vector<I4> OnCellOffset(OnCellSize, -1);
    for (int Cell = 0; Cell < NCellsLocal; ++Cell) {
-      I4 CellGlob = MyTask * NCellsChunk + Cell;
+      I4 CellGlob = CellStart + Cell;
       for (int Edge = 0; Edge < MaxEdges; ++Edge) {
          OnCellOffset[Cell * MaxEdges + Edge] = CellGlob * MaxEdges + Edge;
       }
@@ -288,7 +280,7 @@ void readMesh(
    std::vector<I4> OnEdgeOffset2(OnEdgeSize2, -1);
    std::vector<I4> OnVertexOffset(OnVertexSize, -1);
    for (int Edge = 0; Edge < NEdgesLocal; ++Edge) {
-      I4 EdgeGlob = MyTask * NEdgesChunk + Edge;
+      I4 EdgeGlob = EdgeStart + Edge;
       for (int Cell = 0; Cell < MaxCellsOnEdge; ++Cell) {
          OnEdgeOffset[Edge * MaxCellsOnEdge + Cell] =
              EdgeGlob * MaxCellsOnEdge + Cell;
@@ -299,7 +291,7 @@ void readMesh(
       }
    }
    for (int Vrtx = 0; Vrtx < NVerticesLocal; ++Vrtx) {
-      I4 VertexGlob = MyTask * NVerticesChunk + Vrtx;
+      I4 VertexGlob = VertexStart + Vrtx;
       for (int Cell = 0; Cell < VertexDegree; ++Cell) {
          OnVertexOffset[Vrtx * VertexDegree + Cell] =
              VertexGlob * VertexDegree + Cell;
@@ -316,7 +308,7 @@ void readMesh(
    std::vector<I4> OnCellOffsetScalar(OnCellSizeScalar, -1);
    std::vector<I4> OnCellOffset2(OnCellSize2, -1);
    for (int Cell = 0; Cell < NCellsLocal; ++Cell) {
-      I4 CellGlob              = MyTask * NCellsChunk + Cell;
+      I4 CellGlob              = CellStart + Cell;
       OnCellOffsetScalar[Cell] = CellGlob;
       for (int Edge = 0; Edge < MaxEdges2; ++Edge) {
          OnCellOffset2[Cell * MaxEdges2 + Edge] = CellGlob * MaxEdges2 + Edge;
@@ -1027,8 +1019,8 @@ void Decomp::partCellsMetisKWay(
    // array.
    std::vector<idx_t> AdjAdd(NCellsGlobal + 1, 0);
    std::vector<idx_t> Adjacency(2 * NEdgesGlobal, 0);
-   I4 NCellsChunk     = (NCellsGlobal - 1) / NumTasks + 1;
-   I4 CellsOnCellSize = NCellsChunk * MaxEdges;
+   LinearDistrib CellDistrib(NCellsGlobal, NumTasks);
+   I4 CellsOnCellSize = CellDistrib.MaxSize * MaxEdges;
    std::vector<I4> CellsOnCellBuf(CellsOnCellSize, 0);
 
    // This is an address counter needed to keep track of the starting
@@ -1052,13 +1044,10 @@ void Decomp::partCellsMetisKWay(
 
       // Create the adjacency graph by aggregating the individual
       // chunks. Prune edges that don't have neighbors.
-      for (int Cell = 0; Cell < NCellsChunk; ++Cell) {
+      I4 CellStart = CellDistrib.start(ITask);
+      for (int Cell = 0; Cell < CellDistrib.size(ITask); ++Cell) {
 
-         I4 CellGlob = ITask * NCellsChunk + Cell; // global cell ID
-
-         // when chunks do not divide evenly this happens and we break out
-         if (CellGlob >= NCellsGlobal)
-            break;
+         I4 CellGlob = CellStart + Cell; // global cell ID
 
          AdjAdd[CellGlob] = Add; // start add for cell in Adjacency array
          for (int Edge = 0; Edge < MaxEdges; ++Edge) {
@@ -1273,17 +1262,14 @@ void Decomp::partCellsParMetisKWay(
    // On entry, the cells are distributed linearly across tasks so the metis
    // array describing the distribution is just the beginning of each chunk
    // (Note: We use cell centers as the graph vertices in Metis)
-   I4 NCellsChunk = (NCellsGlobal - 1) / NumTasks + 1;
+   LinearDistrib CellDistrib(NCellsGlobal, NumTasks);
+   I4 NCellsChunk = CellDistrib.MaxSize;
    std::vector<idx_t> VrtxDist(NumTasks + 1, 0);
    for (int IChunk = 0; IChunk < NumTasks; ++IChunk) {
-      VrtxDist[IChunk] = IChunk * NCellsChunk;
+      VrtxDist[IChunk] = CellDistrib.start(IChunk);
    }
    VrtxDist[NumTasks] = NCellsGlobal; // last address
-   I4 NCellsLocal     = NCellsChunk;  // most processors have full chunk
-   if (MyTask == NumTasks - 1) { // if uneven distribution, must adjust last
-      I4 NCellsStart = (NumTasks - 1) * NCellsChunk;
-      NCellsLocal    = NCellsGlobal - NCellsStart;
-   }
+   I4 NCellsLocal     = CellDistrib.size(MyTask);
 
    // Allocate adjacency arrays
    I4 AdjSize = NCellsLocal * MaxEdges;
@@ -1420,7 +1406,8 @@ void Decomp::partCellsParMetisKWay(
          int TaskLoc   = MsgBuf[BufAdd];
          int LocalIndx = TaskCounter[TaskLoc];
          if (TaskLoc == MyTask) { // this cell owned by this task
-            int GlobalID = ITask * NCellsChunk + BufCell + 1; // IDs are 1-based
+            // IDs are 1-based
+            int GlobalID = CellDistrib.start(ITask) + BufCell + 1;
             CellIDTmp.push_back(GlobalID);
             CellTaskTmp.push_back(TaskLoc);
             CellLocalTmp.push_back(LocalIndx);
@@ -1497,7 +1484,7 @@ void Decomp::partCellsParMetisKWay(
          // the next halo level
          TimerFlag = Pacer::start("partCellsHaloSearch", 3);
          for (int BufCell = 0; BufCell < NCellsChunk; ++BufCell) {
-            int GlobalID         = ITask * NCellsChunk + BufCell + 1;
+            int GlobalID         = CellDistrib.start(ITask) + BufCell + 1;
             int BufAdd           = BufCell * (1 + MaxEdges);
             int TaskLoc          = MsgBuf[BufAdd];
             int LocalIndx        = TaskCounter[TaskLoc];
@@ -1586,17 +1573,9 @@ void Decomp::partEdges(
 
    // Calculate some quantities associated with the initial linear
    // distribution
-   I4 NCellsChunk = (NCellsGlobal - 1) / NumTasks + 1;
-   I4 NEdgesChunk = (NEdgesGlobal - 1) / NumTasks + 1;
-   I4 NEdgesLocal = NEdgesChunk;
-
-   // If cells/edges do not divide evenly over processors, the last processor
-   // only has the remaining cells and not a full block (chunk)
-   if (MyTask == NumTasks - 1) {
-      I4 StartAdd = NCellsChunk * (NumTasks - 1);
-      StartAdd    = NEdgesChunk * (NumTasks - 1);
-      NEdgesLocal = NEdgesGlobal - StartAdd;
-   }
+   LinearDistrib EdgeDistrib(NEdgesGlobal, NumTasks);
+   I4 NEdgesChunk = EdgeDistrib.MaxSize;
+   I4 NEdgesLocal = EdgeDistrib.size(MyTask);
 
    // For the tasks below, it is useful to keep a sorted list of various cells
    // and edges using the std::set container and related search/sort functions.
@@ -1669,15 +1648,11 @@ void Decomp::partEdges(
 
       // For each edge in the buffer, check to see if the task owns
       // the cell. If so, add the edge ID to the owned edges list.
-      TimerFlag = Pacer::start("partEdgesOwnerSearch", 3) && TimerFlag;
-      for (int Edge = 0; Edge < NEdgesChunk; ++Edge) {
+      TimerFlag    = Pacer::start("partEdgesOwnerSearch", 3) && TimerFlag;
+      I4 EdgeStart = EdgeDistrib.start(ITask);
+      for (int Edge = 0; Edge < EdgeDistrib.size(ITask); ++Edge) {
 
-         I4 EdgeGlob =
-             ITask * NEdgesChunk + Edge + 1; // Global ID in initial distrb
-         // when number of edges doesn't divide evenly, the last
-         // task has some invalid edges at the end so break out of loop
-         if (EdgeGlob > NEdgesGlobal)
-            break;
+         I4 EdgeGlob = EdgeStart + Edge + 1; // Global ID in initial distrb
 
          I4 CellOwner = EdgeBuf[Edge];
          if (CellsOwned.find(CellOwner) != CellsOwned.end()) {
@@ -1852,17 +1827,9 @@ void Decomp::partVertices(
 
    // Calculate some quantities associated with the initial linear
    // distribution
-   I4 NCellsChunk    = (NCellsGlobal - 1) / NumTasks + 1;
-   I4 NVerticesChunk = (NVerticesGlobal - 1) / NumTasks + 1;
-   I4 NVerticesLocal = NVerticesChunk;
-
-   // If cells/edges do not divide evenly over processors, the last processor
-   // only has the remaining cells and not a full block (chunk)
-   if (MyTask == NumTasks - 1) {
-      I4 StartAdd    = NCellsChunk * (NumTasks - 1);
-      StartAdd       = NVerticesChunk * (NumTasks - 1);
-      NVerticesLocal = NVerticesGlobal - StartAdd;
-   }
+   LinearDistrib VertexDistrib(NVerticesGlobal, NumTasks);
+   I4 NVerticesChunk = VertexDistrib.MaxSize;
+   I4 NVerticesLocal = VertexDistrib.size(MyTask);
 
    // For the tasks below, it is useful to keep a sorted list of various cells
    // and vertices using the std::set container and related search/sort
@@ -1935,15 +1902,11 @@ void Decomp::partVertices(
 
       // For each vertex in the buffer, check to see if the task owns
       // the cell. If so, add the vertex ID to the owned vertices list.
-      TimerFlag = Pacer::start("partVerticesOwnedSearch", 3) && TimerFlag;
-      for (int Vrtx = 0; Vrtx < NVerticesChunk; ++Vrtx) {
+      TimerFlag      = Pacer::start("partVerticesOwnedSearch", 3) && TimerFlag;
+      I4 VertexStart = VertexDistrib.start(ITask);
+      for (int Vrtx = 0; Vrtx < VertexDistrib.size(ITask); ++Vrtx) {
 
-         I4 VrtxGlob =
-             ITask * NVerticesChunk + Vrtx + 1; // Global ID init distrb
-         // when number of vertices doesn't divide evenly, the last
-         // task has some invalid vertices at the end so break out of loop
-         if (VrtxGlob > NVerticesGlobal)
-            break;
+         I4 VrtxGlob = VertexStart + Vrtx + 1; // Global ID init distrb
 
          I4 CellOwner = VrtxBuf[Vrtx];
          if (CellsOwned.find(CellOwner) != CellsOwned.end()) {
@@ -2123,7 +2086,8 @@ void Decomp::rearrangeCellArrays(
    I4 MyTask     = InEnv->getMyTask();
 
    // Define the chunk sizes for the initial linear distribution
-   I4 NCellsChunk = (NCellsGlobal - 1) / NumTasks + 1;
+   LinearDistrib CellDistrib(NCellsGlobal, NumTasks);
+   I4 NCellsChunk = CellDistrib.MaxSize;
 
    // Create a buffer for sending all the cell information
    // Each of the 3 arrays are (NCellsChunk,MaxEdges)
@@ -2149,8 +2113,8 @@ void Decomp::rearrangeCellArrays(
    for (int Cell = 0; Cell < NCellsAll; ++Cell) {
       int GlobalID = CellIDH(Cell); // one-based
       if (validCellID(GlobalID)) {
-         TaskInit[Cell] = (GlobalID - 1) / NCellsChunk;
-         AddInit[Cell]  = GlobalID - 1 - TaskInit[Cell] * NCellsChunk;
+         TaskInit[Cell] = CellDistrib.task(GlobalID - 1);
+         AddInit[Cell]  = GlobalID - 1 - CellDistrib.start(TaskInit[Cell]);
       }
    }
 
@@ -2256,7 +2220,8 @@ void Decomp::rearrangeReconArrays(
 
    // Define the chunk sizes for the initial linear distribution - same
    // chunking used for CellsOnCellInit etc in rearrangeCellArrays
-   I4 NCellsChunk = (NCellsGlobal - 1) / NumTasks + 1;
+   LinearDistrib CellDistrib(NCellsGlobal, NumTasks);
+   I4 NCellsChunk = CellDistrib.MaxSize;
 
    // Buffer per cell holds the MaxEdges2 stencil entries plus the 1 count
    I4 SizePerCell = MaxEdges2 + 1;
@@ -2282,8 +2247,8 @@ void Decomp::rearrangeReconArrays(
    for (int Cell = 0; Cell < NCellsAll; ++Cell) {
       int GlobalID = CellIDH(Cell); // one-based
       if (validCellID(GlobalID)) {
-         TaskInit[Cell] = (GlobalID - 1) / NCellsChunk;
-         AddInit[Cell]  = GlobalID - 1 - TaskInit[Cell] * NCellsChunk;
+         TaskInit[Cell] = CellDistrib.task(GlobalID - 1);
+         AddInit[Cell]  = GlobalID - 1 - CellDistrib.start(TaskInit[Cell]);
       }
    }
 
@@ -2369,7 +2334,8 @@ void Decomp::rearrangeEdgeArrays(
    I4 MyTask     = InEnv->getMyTask();
 
    // Define the chunk sizes for the initial linear distribution
-   I4 NEdgesChunk = (NEdgesGlobal - 1) / NumTasks + 1;
+   LinearDistrib EdgeDistrib(NEdgesGlobal, NumTasks);
+   I4 NEdgesChunk = EdgeDistrib.MaxSize;
 
    // Create a buffer for sending all the edge array information
    // Each of the arrays are either NEdgesChunk*2 (cell, vertex)
@@ -2396,8 +2362,8 @@ void Decomp::rearrangeEdgeArrays(
    for (int Edge = 0; Edge < NEdgesAll; ++Edge) {
       I4 GlobalID = EdgeIDH(Edge); // one-based ID
       if (validEdgeID(GlobalID)) {
-         TaskInit[Edge] = (GlobalID - 1) / NEdgesChunk;
-         AddInit[Edge]  = GlobalID - 1 - TaskInit[Edge] * NEdgesChunk;
+         TaskInit[Edge] = EdgeDistrib.task(GlobalID - 1);
+         AddInit[Edge]  = GlobalID - 1 - EdgeDistrib.start(TaskInit[Edge]);
       }
    }
 
@@ -2505,7 +2471,8 @@ void Decomp::rearrangeVertexArrays(
    I4 MyTask     = InEnv->getMyTask();
 
    // Define the chunk sizes for the initial linear distribution
-   I4 NVerticesChunk = (NVerticesGlobal - 1) / NumTasks + 1;
+   LinearDistrib VertexDistrib(NVerticesGlobal, NumTasks);
+   I4 NVerticesChunk = VertexDistrib.MaxSize;
 
    // Create a buffer for sending all the vertex array information
    // Both of the arrays should be of size NVerticesChunk*VertexDegree
@@ -2528,8 +2495,8 @@ void Decomp::rearrangeVertexArrays(
    for (int Vrtx = 0; Vrtx < NVerticesAll; ++Vrtx) {
       I4 GlobalID = VertexIDH(Vrtx); // one-based ID
       if (validVertexID(GlobalID)) {
-         TaskInit[Vrtx] = (GlobalID - 1) / NVerticesChunk;
-         AddInit[Vrtx]  = GlobalID - 1 - TaskInit[Vrtx] * NVerticesChunk;
+         TaskInit[Vrtx] = VertexDistrib.task(GlobalID - 1);
+         AddInit[Vrtx]  = GlobalID - 1 - VertexDistrib.start(TaskInit[Vrtx]);
       }
    }
 
