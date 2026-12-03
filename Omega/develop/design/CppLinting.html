@@ -1,0 +1,725 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C++ Linting and Static Analysis &mdash; Omega develop documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+      <script src="../_static/jquery.js"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+      <script src="../_static/doctools.js"></script>
+      <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="DataTypes" href="DataTypes.html" />
+    <link rel="prev" title="Surface Coupling" href="Coupling.html" />
+    <link href="../_static/style.css" rel="stylesheet" type="text/css">
+    <meta name="doc-version" content="develop">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+  
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Omega
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+  <div id="version-switcher"></div>
+  <script src="../../shared/version-switcher.js"></script>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/QuickStart.html">Quick Start for Users</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/OmegaBuild.html">CMake-based Omega Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Logging.html">Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/MpasMesh.html">MPAS Mesh Specification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Error.html">Error handling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../userGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developer's guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/QuickStart.html">Quick Start for Developers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DevEnv.html">Development Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Linting.html">Linting Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildDocs.html">Building the Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Testing.html">Testing Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html">Data Types and Precision</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/DataTypes.html#arrays-and-kokkos">Arrays and Kokkos</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/ParallelLoops.html">Parallel loops</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/MachEnv.html">Machine Environment (MachEnv)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Config.html">Model Configuration (Config)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Driver.html">Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CMakeBuild.html">Omega Build with CMake</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/BuildNml.html">CIME <code class="docutils literal notranslate"><span class="pre">buildnml</span></code> and Configuration Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Logging.html">Developing Omega Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Decomp.html">Domain Decomposition (Decomp)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Dimension.html">Dimension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Error.html">Error Handler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Field.html">Fields and Metadata (Field)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/CFUnits.html">CFUnits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IO.html">Parallel IO (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/IOStreams.html">IO Streams (IOStream)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Halo.html">Halo Exchanges (Halo)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzMesh.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/HorzOperators.html">Horizontal Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryVariables.html">Auxiliary Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/AuxiliaryState.html">Auxiliary State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TendencyTerms.html">Tendency Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/OceanState.html">Ocean State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeMgr.html">Time Manager (TimeMgr)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TimeStepping.html">Time stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Tracers.html">Tracers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/TridiagonalSolvers.html">Tridiagonal Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/PGrad.html">Pressure Gradient (PGrad)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Timing.html">Timing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SubmesoEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Forcing.html">Forcing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/SfcCoupling.html">Surface Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../devGuide/Analysis.html">Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design documents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="OmegaV0ShallowWater.html">Omega V0: Shallow Water</a></li>
+<li class="toctree-l1"><a class="reference internal" href="OmegaV1GoverningEqns.html">Omega V1: Governing Equations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Analysis.html">Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Broadcast.html">Broadcast</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Config.html">Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Coupling.html">Surface Coupling</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">C++ Linting and Static Analysis</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#overview">1 Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#requirements">2 Requirements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-pinned-consistent-tool-versions">2.1 Requirement: Pinned, consistent tool versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-no-dependence-on-cime-or-a-supported-machine">2.2 Requirement: No dependence on CIME or a supported machine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-no-build-required">2.3 Requirement: No build required</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-the-same-view-of-the-code-as-the-real-build">2.4 Requirement: The same view of the code as the real build</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-enabled-checks-are-clean-on-develop">2.5 Requirement: Enabled checks are clean on <code class="docutils literal notranslate"><span class="pre">develop</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-fast-commit-time-checks">2.6 Requirement: Fast commit-time checks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirement-explicit-local-suppressions">2.7 Requirement: Explicit, local suppressions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#desired-coverage-of-device-and-single-precision-code-paths">2.8 Desired: Coverage of device and single-precision code paths</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#algorithmic-formulation">3 Algorithmic Formulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#design">4 Design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#tool-selection">4.1 Tool selection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tool-versions">4.2 Tool versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#a-compilation-database-without-cime">4.3 A compilation database without CIME</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#where-each-check-runs">4.4 Where each check runs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pixi-as-the-only-development-environment">4.5 Pixi as the only development environment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#configuration-and-suppressions">4.6 Configuration and suppressions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#adoption-in-stages">4.7 Adoption in stages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#verification-and-testing">5 Verification and Testing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#test-complete-compilation-database">5.1 Test: Complete compilation database</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#test-known-defects-are-caught">5.2 Test: Known defects are caught</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#test-clean-develop">5.3 Test: Clean <code class="docutils literal notranslate"><span class="pre">develop</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#test-pinned-versions">5.4 Test: Pinned versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#test-run-time">5.5 Test: Run time</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#test-no-change-in-model-behavior">5.6 Test: No change in model behavior</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="DataTypes.html">DataTypes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Decomp.html">Decomp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Driver.html">Driver and Component Layer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="EOS.html">Equation of State (EOS)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Error.html">ErrorHandler (Error)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="FillValues.html">Fill Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Frazil.html">Frazil</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Halo.html">Halo</a></li>
+<li class="toctree-l1"><a class="reference internal" href="HorzMeshClass.html">Horizontal Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="MachEnv.html">MachineEnv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Metadata.html">Metadata</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PGrad.html">Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="PGradHighOrder.html">Higher-Order Horizontal Pressure Gradient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IO.html">Input/Output (IO)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="IOStreams.html">IOStreams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Reductions.html">Global Reductions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="State.html">State</a></li>
+<li class="toctree-l1"><a class="reference internal" href="StateValidation.html">Ocean State Validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SubmesoscaleEddies.html">Submesoscale Eddy Parameterization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tendency.html">Tendency</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tendencies.html">Tendencies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryVariables.html">Auxiliary variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="AuxiliaryState.html">AuxiliaryState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeMgr.html">TimeManager</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Timers.html">Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TimeStepping.html">Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="SplitTimeStepping.html">Split Time Stepping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Tracers.html">Tracer Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TridiagonalSolver.html">Tridiagonal Solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="KPPMix.html">KPP Boundary Layer Mixing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertAdv.html">Vertical Advection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VertCoord.html">Vertical Coordinate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="VerticalMixingCoeff.html">Vertical Mixing Coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Template.html">Template</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Omega</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">C++ Linting and Static Analysis</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/design/CppLinting.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="c-linting-and-static-analysis">
+<span id="omega-design-cpp-linting"></span><h1>C++ Linting and Static Analysis<a class="headerlink" href="#c-linting-and-static-analysis" title="Permalink to this heading"></a></h1>
+<p><strong>Table of Contents</strong></p>
+<ol class="arabic simple">
+<li><p><a class="reference internal" href="#overview">Overview</a></p></li>
+<li><p><a class="reference internal" href="#requirements">Requirements</a></p></li>
+<li><p><a class="reference internal" href="#algorithmic-formulation">Algorithmic Formulation</a></p></li>
+<li><p><a class="reference internal" href="#design">Design</a></p></li>
+<li><p><a class="reference internal" href="#verification-and-testing">Verification and Testing</a></p></li>
+</ol>
+<section id="overview">
+<h2>1 Overview<a class="headerlink" href="#overview" title="Permalink to this heading"></a></h2>
+<p>Omega’s C++ code is currently checked only by <code class="docutils literal notranslate"><span class="pre">clang-format</span></code>, which enforces
+formatting but finds no bugs. Since Omega’s first <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> configuration,
+the plan has been to also run <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>, <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> and
+<code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code>. Those hooks have been disabled since 2023, waiting for
+a CMake build they could use.</p>
+<p>The obstacle is that clang-based tools must know how each source file is
+compiled: its include paths, preprocessor definitions and language standard.
+They read this from a compilation database (<code class="docutils literal notranslate"><span class="pre">compile_commands.json</span></code>), which
+CMake can write while configuring a build. Omega’s standalone CMake build,
+however, always creates a CIME case first, which only works on machines that
+CIME supports. GitHub-hosted runners can now do this inside the E3SM container
+images, as Omega’s CTest and CIME test workflows do, but most laptops cannot,
+and the images do not include the pinned linting tools (Section 4.3). The
+hooks have therefore never had a compilation database where they run.</p>
+<p>This design:</p>
+<ul class="simple">
+<li><p>adds <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> to the checks run on every commit and in CI;</p></li>
+<li><p>adds <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> to CI, with an optional hook that developers can run
+locally;</p></li>
+<li><p>adds a lint-only CMake project that writes a compilation database in seconds
+without CIME, without building anything and without a Fortran compiler;</p></li>
+<li><p>does not adopt <code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code>, and uses a <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> check for
+unused includes instead;</p></li>
+<li><p>pins all C++ linting tools to consistent, deliberately updated versions;</p></li>
+<li><p>makes pixi the only supported development environment, dropping the conda
+fallback.</p></li>
+</ul>
+<p>A prototype of this design, run on the <code class="docutils literal notranslate"><span class="pre">develop</span></code> branch in September 2026,
+found real defects that formatting alone could not. Among them were a test
+range check that can never fail and several null-pointer checks that log an
+error and then use the pointer anyway.</p>
+</section>
+<section id="requirements">
+<h2>2 Requirements<a class="headerlink" href="#requirements" title="Permalink to this heading"></a></h2>
+<section id="requirement-pinned-consistent-tool-versions">
+<h3>2.1 Requirement: Pinned, consistent tool versions<a class="headerlink" href="#requirement-pinned-consistent-tool-versions" title="Permalink to this heading"></a></h3>
+<p>Developers, <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> and CI must run the same versions of every linting
+tool, and the versions must change only on purpose. Different major releases of
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> format the same code differently, so an unpinned version leads to
+changes that each contributor’s tools undo. <code class="docutils literal notranslate"><span class="pre">clang-format</span></code> and <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>
+must come from the same LLVM release.</p>
+</section>
+<section id="requirement-no-dependence-on-cime-or-a-supported-machine">
+<h3>2.2 Requirement: No dependence on CIME or a supported machine<a class="headerlink" href="#requirement-no-dependence-on-cime-or-a-supported-machine" title="Permalink to this heading"></a></h3>
+<p>Every check must run on GitHub-hosted runners and on developers’ own machines,
+using only Omega’s pixi environments. Nothing in the linting workflow may
+create a CIME case, require a machine configuration from <code class="docutils literal notranslate"><span class="pre">cime_config</span></code> or
+require a container image.</p>
+</section>
+<section id="requirement-no-build-required">
+<h3>2.3 Requirement: No build required<a class="headerlink" href="#requirement-no-build-required" title="Permalink to this heading"></a></h3>
+<p>Linting must not require building Omega or its dependencies (Kokkos, SCORPIO,
+etc.). Preparing for <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> must take seconds, not the length of a build.</p>
+</section>
+<section id="requirement-the-same-view-of-the-code-as-the-real-build">
+<h3>2.4 Requirement: The same view of the code as the real build<a class="headerlink" href="#requirement-the-same-view-of-the-code-as-the-real-build" title="Permalink to this heading"></a></h3>
+<p>The linters must analyze Omega’s C++ sources with the same source lists,
+include directories and preprocessor definitions that the real build uses. A
+new source file or source directory added to Omega’s build must be picked up
+without a separate edit for linting.</p>
+</section>
+<section id="requirement-enabled-checks-are-clean-on-develop">
+<h3>2.5 Requirement: Enabled checks are clean on <code class="docutils literal notranslate"><span class="pre">develop</span></code><a class="headerlink" href="#requirement-enabled-checks-are-clean-on-develop" title="Permalink to this heading"></a></h3>
+<p>A check is enforced only once <code class="docutils literal notranslate"><span class="pre">develop</span></code> has no findings from it, either because
+the findings were fixed or because they were suppressed deliberately. A failure
+then always means the pull request introduced a problem, never that it touched
+a file with old findings.</p>
+</section>
+<section id="requirement-fast-commit-time-checks">
+<h3>2.6 Requirement: Fast commit-time checks<a class="headerlink" href="#requirement-fast-commit-time-checks" title="Permalink to this heading"></a></h3>
+<p>Checks that run on every commit must take seconds per changed file and need
+nothing beyond Omega’s development environment. Slower checks run in CI.</p>
+</section>
+<section id="requirement-explicit-local-suppressions">
+<h3>2.7 Requirement: Explicit, local suppressions<a class="headerlink" href="#requirement-explicit-local-suppressions" title="Permalink to this heading"></a></h3>
+<p>When a finding is a false positive or is accepted on purpose, the suppression
+must be visible in review. It must name the specific check and be as close as
+possible to the code it applies to.</p>
+</section>
+<section id="desired-coverage-of-device-and-single-precision-code-paths">
+<h3>2.8 Desired: Coverage of device and single-precision code paths<a class="headerlink" href="#desired-coverage-of-device-and-single-precision-code-paths" title="Permalink to this heading"></a></h3>
+<p>Code compiled only for GPU backends (<code class="docutils literal notranslate"><span class="pre">OMEGA_TARGET_DEVICE</span></code>, CUDA, HIP, SYCL) or
+only with <code class="docutils literal notranslate"><span class="pre">OMEGA_SINGLE_PRECISION</span></code> would ideally be analyzed too. This design
+analyzes the Serial, double-precision configuration only. Other configurations
+could be added later as extra compilation databases.</p>
+</section>
+</section>
+<section id="algorithmic-formulation">
+<h2>3 Algorithmic Formulation<a class="headerlink" href="#algorithmic-formulation" title="Permalink to this heading"></a></h2>
+<p>This design involves no numerical algorithms.</p>
+</section>
+<section id="design">
+<h2>4 Design<a class="headerlink" href="#design" title="Permalink to this heading"></a></h2>
+<section id="tool-selection">
+<h3>4.1 Tool selection<a class="headerlink" href="#tool-selection" title="Permalink to this heading"></a></h3>
+<p>The following tools were evaluated on the <code class="docutils literal notranslate"><span class="pre">develop</span></code> branch in September 2026.
+Timings are from a 4-core configuration, comparable to a GitHub-hosted runner,
+except where noted.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Tool</p></th>
+<th class="head"><p>Needs compilation database</p></th>
+<th class="head"><p>Cost</p></th>
+<th class="head"><p>Decision</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clang-format</span></code></p></td>
+<td><p>No</p></td>
+<td><p>&lt; 1 s per file</p></td>
+<td><p>Keep</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code></p></td>
+<td><p>No</p></td>
+<td><p>about 1 s per file</p></td>
+<td><p>Adopt, every commit and CI</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code></p></td>
+<td><p>Yes</p></td>
+<td><p>about 4 min for all of Omega</p></td>
+<td><p>Adopt, CI (optional locally)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code></p></td>
+<td><p>Yes</p></td>
+<td><p>about 5 s per file</p></td>
+<td><p>Do not adopt</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cpplint</span></code>, <code class="docutils literal notranslate"><span class="pre">lizard</span></code></p></td>
+<td><p>No</p></td>
+<td><p>—</p></td>
+<td><p>Remove from the environment</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code></strong> analyzes each file on its own and tolerates missing headers, so it
+needs only Omega’s source directories as include paths. It does need to be told
+about Kokkos macros such as <code class="docutils literal notranslate"><span class="pre">KOKKOS_LAMBDA</span></code>, which is done with a small
+<code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> configuration file. Almost all of its bug-oriented findings were
+either real problems or were caused by <code class="docutils literal notranslate"><span class="pre">OMEGA::Error::abort()</span></code> not being declared
+<code class="docutils literal notranslate"><span class="pre">[[noreturn]]</span></code>. Fixing that declaration removed 45 false positives.</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code></strong> compiles each file with the clang front end and runs checks on
+the resulting syntax tree. It finds a wider range of problems but needs a
+compilation database (Section 4.3). Enabled checks are drawn mainly from the
+bug-finding (<code class="docutils literal notranslate"><span class="pre">bugprone-*</span></code>), performance (<code class="docutils literal notranslate"><span class="pre">performance-*</span></code>) and MPI (<code class="docutils literal notranslate"><span class="pre">mpi-*</span></code>)
+groups, together with the check for unused includes. The style-oriented groups
+produced thousands of findings, mostly matters of taste. The clang static
+analyzer (<code class="docutils literal notranslate"><span class="pre">clang-analyzer-*</span></code>) roughly tripled the run time and found nothing,
+so it is not run on every pull request.</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code></strong> reports which headers each file should include. For
+Kokkos code it asks for Kokkos’s internal headers (<code class="docutils literal notranslate"><span class="pre">impl/...</span></code>, <code class="docutils literal notranslate"><span class="pre">desul/...</span></code>),
+which would only be fixed by maintaining hand-written mapping files. Each
+release also supports exactly one LLVM version, which constrains upgrades. The
+most useful part of what it offers, finding unused includes, is available in
+<code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> as <code class="docutils literal notranslate"><span class="pre">misc-include-cleaner</span></code> with missing-include reports turned off.
+That option requires <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> 21 or newer.</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">cpplint</span></code></strong> enforces Google’s style guide, which conflicts with Omega’s
+<code class="docutils literal notranslate"><span class="pre">.clang-format</span></code> settings. <strong><code class="docutils literal notranslate"><span class="pre">lizard</span></code></strong> reports code complexity, which is a
+metric rather than a pass or fail check. Neither is used by any hook, so both
+are removed from the development environment. So is <code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code>.</p>
+</section>
+<section id="tool-versions">
+<h3>4.2 Tool versions<a class="headerlink" href="#tool-versions" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">clang-format</span></code>, <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> and the clang builtin headers that <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>
+needs all come from a single LLVM release, initially LLVM 23. They are the
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code>, <code class="docutils literal notranslate"><span class="pre">clang-tools</span></code> and <code class="docutils literal notranslate"><span class="pre">clang</span></code> packages, pinned to the same minor
+release in <code class="docutils literal notranslate"><span class="pre">pixi.toml</span></code>.
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> is in the default development environment. Once <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> is
+adopted, <code class="docutils literal notranslate"><span class="pre">clang-tools</span></code> and <code class="docutils literal notranslate"><span class="pre">clang</span></code> live only in a separate <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment
+(Section 4.4). The <code class="docutils literal notranslate"><span class="pre">clang</span></code> package matters because <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> cannot parse
+Omega’s code without the builtin headers, which <code class="docutils literal notranslate"><span class="pre">clang-tools</span></code> alone does not
+provide.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> hook for <code class="docutils literal notranslate"><span class="pre">clang-format</span></code> uses a mirror that installs a pinned
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> into the hook’s own environment. The formatter used at commit
+time is then independent of whatever <code class="docutils literal notranslate"><span class="pre">clang-format</span></code> is first on the path.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> is pinned to a minor release because its findings change between
+releases. Its hook and the optional <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> hook check that the version on
+the path matches the pinned one, and fail with instructions if it does not.</p>
+<p>Updating a tool is a deliberate change: all pins move together, the code is
+reformatted in a single commit listed in <code class="docutils literal notranslate"><span class="pre">.git-blame-ignore-revs</span></code>, and any new
+findings are fixed or suppressed in the same pull request. Moving from
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> 18.1.8 to 23.1.5 changes about 165 lines in 25 files.</p>
+</section>
+<section id="a-compilation-database-without-cime">
+<h3>4.3 A compilation database without CIME<a class="headerlink" href="#a-compilation-database-without-cime" title="Permalink to this heading"></a></h3>
+<p>A separate, lint-only CMake project under <code class="docutils literal notranslate"><span class="pre">components/omega/lint/</span></code> produces the
+compilation database. It is not a way to build Omega, and Omega’s main CMake
+build is unchanged. The project:</p>
+<ul class="simple">
+<li><p>sets the variables that Omega’s <code class="docutils literal notranslate"><span class="pre">src/</span></code> and <code class="docutils literal notranslate"><span class="pre">test/</span></code> <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> files
+expect, then adds those two directories. Source lists, include directories
+and compile definitions therefore come from Omega’s own build files
+(Requirement 2.4).</p></li>
+<li><p>configures Kokkos from the EKAT submodule with the Serial backend. Kokkos
+generates configuration headers that Omega’s code includes, so it is the one
+dependency that is actually configured.</p></li>
+<li><p>replaces every other dependency with a header-only placeholder target:
+spdlog, yaml-cpp, cpptrace, GSW-C, GPTL, Pacer and SCORPIO. Where a dependency
+normally generates a header at configure time (cpptrace’s <code class="docutils literal notranslate"><span class="pre">version.hpp</span></code>,
+SCORPIO’s <code class="docutils literal notranslate"><span class="pre">pio_config.h</span></code>), the project generates it from the same template.
+Configuring SCORPIO itself would require a Fortran compiler.</p></li>
+<li><p>takes MPI, NetCDF, PnetCDF, ParMETIS and METIS headers from the <code class="docutils literal notranslate"><span class="pre">tidy</span></code>
+pixi environment (Section 4.4), which provides them as the conda-forge
+<code class="docutils literal notranslate"><span class="pre">mpich</span></code>, <code class="docutils literal notranslate"><span class="pre">libnetcdf</span></code>, <code class="docutils literal notranslate"><span class="pre">libpnetcdf</span></code>, <code class="docutils literal notranslate"><span class="pre">parmetis</span></code> and <code class="docutils literal notranslate"><span class="pre">metis</span></code> packages,
+together with <code class="docutils literal notranslate"><span class="pre">cmake</span></code>. Only their headers are used. In a real build these
+libraries come from the CIME machine, so they are deliberately kept out of
+the default development environment.</p></li>
+</ul>
+<p>Configuring takes about 6 seconds, compiles and links nothing, and works with
+any C++ compiler that CMake accepts. A small driver script runs the configure
+step. It then filters the database to Omega’s own files and removes the
+duplicate entries from the single-precision library that the tests also use.</p>
+<p>Four alternatives were rejected:</p>
+<ul class="simple">
+<li><p><strong>A lint mode in Omega’s main CMake build.</strong> SCORPIO’s CMake requires a
+Fortran compiler, and cpptrace downloads libdwarf while configuring. It would
+also add another mode to <code class="docutils literal notranslate"><span class="pre">OmegaBuild.cmake</span></code>, which is already complex.</p></li>
+<li><p><strong>A CIME case in the E3SM container images.</strong> The <code class="docutils literal notranslate"><span class="pre">omega-ctest</span></code> workflow
+already creates a case and configures Omega’s real build on GitHub-hosted
+runners this way, using the images’ <code class="docutils literal notranslate"><span class="pre">e3sm-container</span></code> machine. Pulling the
+image takes about 30 seconds and configuring about 25. A compilation
+database from that configuration would match the real build exactly. But its
+paths and its MPI and NetCDF headers exist only inside the image, so
+<code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> would have to run there too, and the images do not provide the
+pinned LLVM release. Developers would also need Docker and the image to run
+the optional hook (against Requirement 2.2).</p></li>
+<li><p><strong>CIME’s <code class="docutils literal notranslate"><span class="pre">linux-generic</span></code> machine, without a container.</strong> This keeps CIME in
+the loop (against Requirement 2.2), is slow, and depends on CIME behaving on
+an unsupported platform.</p></li>
+<li><p><strong>A hand-written list of compiler flags.</strong> It would drift from the real build
+whenever a source directory or dependency changes (against Requirement 2.4).</p></li>
+</ul>
+<p>When Omega gains a new external dependency, the lint project needs a matching
+placeholder. Forgetting one fails loudly, as a CMake error or a <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>
+“file not found” error, so the problem cannot go unnoticed.</p>
+<p>The project needs these submodules: <code class="docutils literal notranslate"><span class="pre">externals/ekat</span></code> (with its Kokkos
+submodule), <code class="docutils literal notranslate"><span class="pre">externals/scorpio</span></code> (for headers only) and the submodules under
+<code class="docutils literal notranslate"><span class="pre">components/omega/external/</span></code>. Developers who build Omega already have them.</p>
+</section>
+<section id="where-each-check-runs">
+<h3>4.4 Where each check runs<a class="headerlink" href="#where-each-check-runs" title="Permalink to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Check</p></th>
+<th class="head"><p>On every commit (<code class="docutils literal notranslate"><span class="pre">pre-commit</span></code>)</p></th>
+<th class="head"><p>In CI</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clang-format</span></code></p></td>
+<td><p>Yes, changed files</p></td>
+<td><p>Yes, through <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code></p></td>
+<td><p>Yes, changed files</p></td>
+<td><p>Yes, through <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code></p></td>
+<td><p>Optional hook, run on request</p></td>
+<td><p>Yes, all of Omega</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> and the lint project need packages that must not be in the
+environment where Omega is built: MPI, NetCDF, PnetCDF, ParMETIS, METIS and
+CMake. Developers activate the default development environment to commit,
+and often build Omega from the same shell. Omega’s build looks for <code class="docutils literal notranslate"><span class="pre">mpicxx</span></code>
+on the path, and many machine configurations locate NetCDF and PnetCDF with
+<code class="docutils literal notranslate"><span class="pre">which</span> <span class="pre">nc-config</span></code> and <code class="docutils literal notranslate"><span class="pre">which</span> <span class="pre">pnetcdf_version</span></code>. Conda-forge copies of these
+tools could then be found ahead of, or mixed with, the machine’s own. These
+packages, together with <code class="docutils literal notranslate"><span class="pre">clang-tools</span></code> and <code class="docutils literal notranslate"><span class="pre">clang</span></code>, therefore go in a <code class="docutils literal notranslate"><span class="pre">tidy</span></code>
+feature in <code class="docutils literal notranslate"><span class="pre">pixi.toml</span></code> that only a separate <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment uses. The
+default environment keeps <code class="docutils literal notranslate"><span class="pre">clang-format</span></code>, <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> and the other tools that
+run on every commit.</p>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> hook is not part of the default <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> stage.
+It creates the compilation database the first time it is needed and reuses it
+afterwards. Because the <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> command for a manual hook is hard to
+remember, and because it must run in the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment, the <code class="docutils literal notranslate"><span class="pre">tidy</span></code>
+feature defines pixi tasks that wrap the lint workflow:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">tidy</span> <span class="pre">&lt;files&gt;</span></code> runs the <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> hook on the given files, as
+<code class="docutils literal notranslate"><span class="pre">pre-commit</span> <span class="pre">run</span> <span class="pre">clang-tidy</span> <span class="pre">--hook-stage</span> <span class="pre">manual</span> <span class="pre">--files</span> <span class="pre">&lt;files&gt;</span></code> does;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">tidy-all</span></code> regenerates the compilation database and runs
+<code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> on every Omega translation unit, as CI does.</p></li>
+</ul>
+<p>Since only the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment has these tasks, pixi runs them there,
+installing the environment the first time, without the developer activating
+it. Nobody needs to enter the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment otherwise, and the developer’s
+guide says not to build Omega from it.</p>
+<p>Omega’s CI already has three workflows on GitHub-hosted runners: <code class="docutils literal notranslate"><span class="pre">omega-pr</span></code>
+runs <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> on the changed files and builds the docs in the pixi
+environment, while <code class="docutils literal notranslate"><span class="pre">omega-ctest</span></code> and <code class="docutils literal notranslate"><span class="pre">omega-cime-test</span></code> build and test Omega in
+the E3SM container images. <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> gets a new workflow of its own, run
+directly on the runner in the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> pixi environment rather than in a
+container (Section 4.3). Like <code class="docutils literal notranslate"><span class="pre">omega-ctest</span></code>, it runs when Omega or the submodules under
+<code class="docutils literal notranslate"><span class="pre">externals/</span></code> change, since the lint project reads Kokkos and SCORPIO from
+there. It initializes only the submodules listed in Section 4.3, using shallow
+clones and HTTPS URLs, sets up the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> pixi environment and runs
+<code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">tidy-all</span></code>. It checks the whole of Omega rather than only the changed
+files so that a change to a header is checked through every file that includes
+it.</p>
+<p>Header files are analyzed through the source files that include them, with
+<code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>’s header filter limited to Omega’s <code class="docutils literal notranslate"><span class="pre">src/</span></code> and <code class="docutils literal notranslate"><span class="pre">test/</span></code>
+directories. Headers are not analyzed on their own because not all of them are
+self-contained. Kokkos and other third-party headers are never reported.</p>
+</section>
+<section id="pixi-as-the-only-development-environment">
+<h3>4.5 Pixi as the only development environment<a class="headerlink" href="#pixi-as-the-only-development-environment" title="Permalink to this heading"></a></h3>
+<p>Omega’s development environment is currently defined twice: in <code class="docutils literal notranslate"><span class="pre">pixi.toml</span></code>,
+which CI uses, and in <code class="docutils literal notranslate"><span class="pre">dev-conda.txt</span></code>, a fallback for developers who use conda.
+<code class="docutils literal notranslate"><span class="pre">ci/check_dev_envs.py</span></code> checks in CI that the two list the same packages. While
+there was a single environment, the two were roughly interchangeable.</p>
+<p>With the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> environment they no longer are. A conda mirror would need a
+second file and a second check, and conda users would have to create, update
+and activate a second environment by hand and remember not to build Omega
+from it. Pixi does all of that through <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">tidy</span></code>. The conda environments
+are also never built in CI, so a broken one goes unnoticed.</p>
+<p>This design therefore drops the conda fallback. <code class="docutils literal notranslate"><span class="pre">dev-conda.txt</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ci/check_dev_envs.py</span></code> and the CI step that runs it are removed, along with
+the conda sections of the developer’s guide and the references to them in the
+quick start and the <code class="docutils literal notranslate"><span class="pre">omega_buildnml</span></code> README. Pixi installs as a single
+executable in the user’s home directory, without root access, and uses the same
+conda-forge packages, so it works wherever the conda fallback did. Developers
+who have an <code class="docutils literal notranslate"><span class="pre">omega_dev</span></code> conda environment can delete it.</p>
+</section>
+<section id="configuration-and-suppressions">
+<h3>4.6 Configuration and suppressions<a class="headerlink" href="#configuration-and-suppressions" title="Permalink to this heading"></a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">components/omega/.clang-tidy</span></code> lists the enabled checks and their options,
+such as treating Kokkos Views as cheap to pass by value. It sets the header
+filter and makes enabled checks errors. <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> finds this file
+automatically for every file under <code class="docutils literal notranslate"><span class="pre">components/omega/</span></code>.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> configuration and suppression files live in
+<code class="docutils literal notranslate"><span class="pre">components/omega/lint/</span></code>. The configuration defines the Kokkos macros.</p></li>
+<li><p>A finding is suppressed inline, preferably with the specific check’s name:
+<code class="docutils literal notranslate"><span class="pre">//</span> <span class="pre">NOLINT(check-name)</span></code> for <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> and
+<code class="docutils literal notranslate"><span class="pre">//</span> <span class="pre">cppcheck-suppress</span> <span class="pre">checkId</span></code> for <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code>. Each suppression gives a brief
+reason on the same or the preceding line (Requirement 2.7).</p></li>
+<li><p>A check that is noisy across the whole code base is disabled in the
+configuration rather than suppressed line by line.</p></li>
+</ul>
+<p>The configuration files are the authoritative list of enabled checks. The
+developer’s guide (<a class="reference internal" href="../devGuide/Linting.html#omega-dev-linting"><span class="std std-ref">Linting Code</span></a>) explains how to run the tools and
+how to handle findings.</p>
+</section>
+<section id="adoption-in-stages">
+<h3>4.7 Adoption in stages<a class="headerlink" href="#adoption-in-stages" title="Permalink to this heading"></a></h3>
+<p>Each stage leaves <code class="docutils literal notranslate"><span class="pre">develop</span></code> clean for every check that is enabled (Requirement
+2.5):</p>
+<ol class="arabic simple">
+<li><p><strong>Tool baseline.</strong> Pin LLVM 23, switch <code class="docutils literal notranslate"><span class="pre">clang-format</span></code> to the pinned hook,
+remove unused tools from the environment, and reformat.</p></li>
+<li><p><strong>Fixes for issues found during evaluation.</strong> These include
+<code class="docutils literal notranslate"><span class="pre">[[noreturn]]</span></code> on <code class="docutils literal notranslate"><span class="pre">OMEGA::Error::abort()</span></code>, logging macros that behave as
+single statements, compile-time type selection in global reductions, a
+test range check that can never fail, and null-pointer checks that continue
+after logging an error.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code>.</strong> Enable the warning-level checks with their fixes, followed
+closely by the performance checks with theirs.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>.</strong> Drop the conda fallback (Section 4.5). Add the lint
+project, the <code class="docutils literal notranslate"><span class="pre">tidy</span></code> pixi environment (moving <code class="docutils literal notranslate"><span class="pre">clang-tools</span></code> and <code class="docutils literal notranslate"><span class="pre">clang</span></code>
+there from the default environment), <code class="docutils literal notranslate"><span class="pre">.clang-tidy</span></code>, the CI workflow, the
+optional hook and the pixi tasks, starting from a set of checks that is
+already clean. Further checks are enabled as their findings are fixed.</p></li>
+</ol>
+</section>
+</section>
+<section id="verification-and-testing">
+<h2>5 Verification and Testing<a class="headerlink" href="#verification-and-testing" title="Permalink to this heading"></a></h2>
+<section id="test-complete-compilation-database">
+<h3>5.1 Test: Complete compilation database<a class="headerlink" href="#test-complete-compilation-database" title="Permalink to this heading"></a></h3>
+<p>On a GitHub-hosted runner, the lint project configures without CIME and without
+building anything. Every C++ source file in <code class="docutils literal notranslate"><span class="pre">components/omega/src</span></code> and
+<code class="docutils literal notranslate"><span class="pre">components/omega/test</span></code> that Omega’s build compiles has an entry in the
+database. <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> reports no compiler errors (<code class="docutils literal notranslate"><span class="pre">clang-diagnostic-error</span></code>)
+for any of them.</p>
+<ul class="simple">
+<li><p>tests requirements 2.2, 2.3, 2.4</p></li>
+</ul>
+</section>
+<section id="test-known-defects-are-caught">
+<h3>5.2 Test: Known defects are caught<a class="headerlink" href="#test-known-defects-are-caught" title="Permalink to this heading"></a></h3>
+<p>When each tool is enabled, a temporary change that reintroduces one of the
+defects found during evaluation (for example, a range check using <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code> where
+<code class="docutils literal notranslate"><span class="pre">||</span></code> is needed) is confirmed to fail the corresponding check. The change is not
+committed.</p>
+<ul class="simple">
+<li><p>tests requirement 2.5</p></li>
+</ul>
+</section>
+<section id="test-clean-develop">
+<h3>5.3 Test: Clean <code class="docutils literal notranslate"><span class="pre">develop</span></code><a class="headerlink" href="#test-clean-develop" title="Permalink to this heading"></a></h3>
+<p>After each stage, running all enabled checks on all Omega files on <code class="docutils literal notranslate"><span class="pre">develop</span></code>
+produces no findings.</p>
+<ul class="simple">
+<li><p>tests requirement 2.5</p></li>
+</ul>
+</section>
+<section id="test-pinned-versions">
+<h3>5.4 Test: Pinned versions<a class="headerlink" href="#test-pinned-versions" title="Permalink to this heading"></a></h3>
+<p>The CI jobs print the version of each tool. A hook run with a mismatched
+<code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> or <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> on the path fails with instructions, and
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> in <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> reports the pinned version whichever
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> is first on the path.</p>
+<ul class="simple">
+<li><p>tests requirement 2.1</p></li>
+</ul>
+</section>
+<section id="test-run-time">
+<h3>5.5 Test: Run time<a class="headerlink" href="#test-run-time" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> takes no more than a few seconds per changed file in <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code>.
+The CI <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code> job finishes well within its time limit on a GitHub-hosted
+runner.</p>
+<ul class="simple">
+<li><p>tests requirement 2.6</p></li>
+</ul>
+</section>
+<section id="test-no-change-in-model-behavior">
+<h3>5.6 Test: No change in model behavior<a class="headerlink" href="#test-no-change-in-model-behavior" title="Permalink to this heading"></a></h3>
+<p>The source fixes in stage 2 pass the Omega CTest suite and the Polaris
+<code class="docutils literal notranslate"><span class="pre">omega_pr</span></code> suite. Any change in results is explained by a defect that was
+fixed.</p>
+<ul class="simple">
+<li><p>tests that the fixes are safe</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="Coupling.html" class="btn btn-neutral float-left" title="Surface Coupling" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="DataTypes.html" class="btn btn-neutral float-right" title="DataTypes" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Energy Exascale Earth System Model Project.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
