@@ -158,9 +158,9 @@ int main(int argc, char *argv[]) {
 
       // Offset arrays - initialize to -1, corresponding to entries
       // that should not be written;
-      std::vector<int> OffsetCell(NCellsSize * NVertLayers, -1);
-      std::vector<int> OffsetEdge(NEdgesSize * NVertLayers, -1);
-      std::vector<int> OffsetVrtx(NVerticesSize * NVertLayers, -1);
+      std::vector<I8> OffsetCell(NCellsSize * NVertLayers, -1);
+      std::vector<I8> OffsetEdge(NEdgesSize * NVertLayers, -1);
+      std::vector<I8> OffsetVrtx(NVerticesSize * NVertLayers, -1);
       for (int Cell = 0; Cell < NCellsOwned; ++Cell) {
          int GlobalCellAdd = CellIDH(Cell) - 1; // 0-based offset
          for (int k = 0; k < NVertLayers; ++k) {

@@ -9,6 +9,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "IOStream.h"
+#include "Broadcast.h"
 #include "DataTypes.h"
 #include "Dimension.h"
 #include "Error.h"
@@ -805,15 +806,15 @@ void IOStream::getFieldSize(
 // I/O. Return Decomp ID and array size for field.
 void IOStream::computeDecomp(
     std::shared_ptr<Field> FieldPtr, // [in] pointer to Field
+    IO::IODataType MyIOType,         // [in] I/O type of the data buffer
     int &DecompID,                   // [out] ID assigned to the decomposition
     int &LocalSize,                  // [out] size of local array
     std::vector<int> &DimLengths     // [out] vector of local dim lengths
 ) {
 
    // Retrieve some basic field information
-   std::string FieldName   = FieldPtr->getName();
-   IO::IODataType MyIOType = getFieldIOType(FieldPtr);
-   int NDims               = FieldPtr->getNumDims();
+   std::string FieldName = FieldPtr->getName();
+   int NDims             = FieldPtr->getNumDims();
    if (NDims < 0)
       ABORT_ERROR("IOStream computeDecomp: "
                   "Invalid number of dimensions for Field {}",
@@ -826,7 +827,6 @@ void IOStream::computeDecomp(
    // For the offset calculation, we also create dimension and dimension offsets
    // in index order up to the max of 5 dimensions. The active indices are
    // at the end in array index order.
-   I4 GlobalSize        = 1;
    LocalSize            = 1;
    constexpr I4 MaxDims = 5;
    std::vector<I4> DimLengthsGlob(NDims, 1);
@@ -844,7 +844,6 @@ void IOStream::computeDecomp(
       DimLengthLoc[StartDim + IDim]      = DimLengths[IDim];
       DimLengthGlob[StartDim + IDim]     = DimLengthsGlob[IDim];
       LocalSize *= DimLengths[IDim];
-      GlobalSize *= DimLengthsGlob[IDim];
    }
 
    // Create the data decomposition based on dimension information
@@ -852,14 +851,15 @@ void IOStream::computeDecomp(
    // linear address space. Needed for the decomposition definition.
    // -1 is used to denote indices that are not written
    // The linear offset along each dimension has already been computed
-   // by the dimension class.
+   // by the dimension class. Offsets and global strides are 64-bit, since
+   // the global size of a field can exceed the range of a 32-bit integer.
 
-   std::vector<I4> Offset(LocalSize, -1);
+   std::vector<I8> Offset(LocalSize, -1);
 
    // Compute strides in linear space for each dimension
    // For the proper stride in storage order, we start from the rightmost
    // index in index order.
-   std::vector<I4> StrideGlob(MaxDims, 1);
+   std::vector<I8> StrideGlob(MaxDims, 1);
    std::vector<I4> StrideLoc(MaxDims, 1);
    for (int IDim = MaxDims - 2; IDim >= 0; --IDim) {
       StrideGlob[IDim] = StrideGlob[IDim + 1] * DimLengthGlob[IDim + 1];
@@ -1017,7 +1017,9 @@ void IOStream::writeFieldData(
    int NDimsTmp = std::max(NDims, 1);
    std::vector<int> DimLengths(NDimsTmp);
    if (IsDistributed) {
-      computeDecomp(FieldPtr, MyDecompID, LocSize, DimLengths);
+      // Data are written from a buffer in the stream's precision
+      computeDecomp(FieldPtr, getFieldIOType(FieldPtr), MyDecompID, LocSize,
+                    DimLengths);
    } else { // Get dimension lengths
       IOStream::getFieldSize(FieldPtr, LocSize, DimLengths);
       // Scalar data stored as an array with size 1 so reset the local NDims
@@ -1687,6 +1689,34 @@ Error IOStream::readFieldData(
                   "Invalid number of dimensions for Field {}",
                   FieldName);
 
+   // The IO routines require a pointer to a contiguous memory on the host
+   // so we first read into a vector of the field's own type. The IO data
+   // type describes this buffer, which need not be the type the variable
+   // has in the file (or the stream's precision); PIO converts from the
+   // file's type. Distributed reads take this type from the decomposition
+   // and non-distributed reads are told directly. Otherwise PIO fills the
+   // buffer using the wrong type, garbling it or overrunning it whenever
+   // that type is the wider of the two.
+   IO::IODataType MyIOType;
+   switch (MyType) {
+   case ArrayDataType::I4:
+      MyIOType = IO::IOTypeI4;
+      break;
+   case ArrayDataType::I8:
+      MyIOType = IO::IOTypeI8;
+      break;
+   case ArrayDataType::R4:
+      MyIOType = IO::IOTypeR4;
+      break;
+   case ArrayDataType::R8:
+      MyIOType = IO::IOTypeR8;
+      break;
+   case ArrayDataType::Unknown:
+      ABORT_ERROR("IOStream readFieldData: Unknown data array type");
+   default:
+      ABORT_ERROR("IOStream readFieldData: Invalid data array type");
+   }
+
    // Create the decomposition needed for parallel I/O or if not decomposed
    // get the relevant size information
    int DecompID;
@@ -1694,7 +1724,7 @@ Error IOStream::readFieldData(
    int NDimsTmp = std::max(NDims, 1);
    std::vector<int> DimLengths(NDimsTmp);
    if (IsDistributed) {
-      computeDecomp(FieldPtr, DecompID, LocSize, DimLengths);
+      computeDecomp(FieldPtr, MyIOType, DecompID, LocSize, DimLengths);
    } else { // Get dimension lengths
       IOStream::getFieldSize(FieldPtr, LocSize, DimLengths);
       // Scalar data stored as an array with size 1 so reset the local NDims
@@ -1703,17 +1733,8 @@ Error IOStream::readFieldData(
          ++NDims;
    }
 
-   // The IO routines require a pointer to a contiguous memory on the host
-   // so we first read into a vector. Only one of the vectors below will
-   // be used and resized appropriately.
-   // The IO data type is set alongside the buffer so that it always describes
-   // the buffer actually allocated, which need not be the type the variable
-   // has in the file. Distributed reads take this from the decomposition,
-   // but non-distributed reads must be told directly or PIO fills the buffer
-   // using the file's type, overrunning it whenever that type is the wider
-   // of the two.
+   // Only one of the vectors below will be used and resized appropriately.
    void *DataPtr;
-   IO::IODataType MyIOType;
    std::vector<I4> DataI4(1);
    std::vector<I8> DataI8(1);
    std::vector<R4> DataR4(1);
@@ -1722,26 +1743,20 @@ Error IOStream::readFieldData(
    switch (MyType) {
    case ArrayDataType::I4:
       DataI4.resize(LocSize);
-      DataPtr  = DataI4.data();
-      MyIOType = IO::IOTypeI4;
+      DataPtr = DataI4.data();
       break;
    case ArrayDataType::I8:
       DataI8.resize(LocSize);
-      DataPtr  = DataI8.data();
-      MyIOType = IO::IOTypeI8;
+      DataPtr = DataI8.data();
       break;
    case ArrayDataType::R4:
       DataR4.resize(LocSize);
-      DataPtr  = DataR4.data();
-      MyIOType = IO::IOTypeR4;
+      DataPtr = DataR4.data();
       break;
    case ArrayDataType::R8:
       DataR8.resize(LocSize);
-      DataPtr  = DataR8.data();
-      MyIOType = IO::IOTypeR8;
+      DataPtr = DataR8.data();
       break;
-   case ArrayDataType::Unknown:
-      ABORT_ERROR("IOStream readFieldData: Unknown data array type");
    default:
       ABORT_ERROR("IOStream readFieldData: Invalid data array type");
    }
@@ -2390,11 +2405,22 @@ Error IOStream::readStream(
 
    // Create filename
    std::string InFileName;
-   // If using pointer files for this stream, read the filename from the pointer
+   // If using pointer files for this stream, read the filename from the
+   // pointer. The master task reads it and broadcasts the name, so every task
+   // opens the same file.
    if (UsePointer) {
-      std::ifstream PtrFile(PtrFilename);
-      PtrFile >> InFileName;
-      PtrFile.close();
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::ifstream PtrFile(PtrFilename);
+         if (PtrFile)
+            PtrFile >> InFileName;
+         PtrFile.close();
+      }
+      Broadcast(InFileName);
+      if (InFileName.empty())
+         ABORT_ERROR("IOStream read: unable to read a file name for stream {} "
+                     "from pointer file {}",
+                     Name, PtrFilename);
    } else if (FilenameIsTemplate) {
       // create file name from template
       InFileName = buildFilename(Filename, SimTime);
@@ -2803,11 +2829,19 @@ void IOStream::writeStream(
    IO::closeFile(OutFileID);
 
    // If using pointer files for this stream, write the filename to the pointer
-   // after the file is successfully written
+   // after the file is successfully written. Only the master task writes it,
+   // so tasks do not truncate and rewrite the same file at once.
    if (UsePointer) {
-      std::ofstream PtrFile(PtrFilename, std::ios::trunc);
-      PtrFile << OutFileName << std::endl;
-      PtrFile.close();
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::ofstream PtrFile(PtrFilename, std::ios::trunc);
+         PtrFile << OutFileName << std::endl;
+         PtrFile.close();
+         if (!PtrFile)
+            ABORT_ERROR("IOStream write: unable to write pointer file {} "
+                        "for stream {}",
+                        PtrFilename, Name);
+      }
    }
 
    LOG_INFO("Successfully wrote stream {} to file {}", Name, OutFileName);
@@ -2907,13 +2941,19 @@ std::string IOStream::buildFilename(
    // If wallclock time is requested, replace with wallclock string
    // in format YYYY-MM-DD_HH.MM.SS
    if (Pos != std::string::npos) { // wallclock string was found
-      // Get wallclock time and convert to string
-      std::time_t Walltime  = std::time(nullptr);
-      std::tm *WalltimeInfo = std::localtime(&Walltime);
-      char Walltimestamp[20];
-      std::strftime(Walltimestamp, sizeof(Walltimestamp), "%Y-%m-%d_%H.%M.%S",
-                    WalltimeInfo);
-      std::string WalltimeStr = Walltimestamp; // convert to std::string
+      // Get wallclock time on the master task, convert to string and
+      // broadcast it, so that all tasks build the same filename
+      std::string WalltimeStr;
+      MachEnv *DefEnv = MachEnv::getDefault();
+      if (DefEnv->isMasterTask()) {
+         std::time_t Walltime  = std::time(nullptr);
+         std::tm *WalltimeInfo = std::localtime(&Walltime);
+         char Walltimestamp[20];
+         std::strftime(Walltimestamp, sizeof(Walltimestamp),
+                       "%Y-%m-%d_%H.%M.%S", WalltimeInfo);
+         WalltimeStr = Walltimestamp; // convert to std::string
+      }
+      Broadcast(WalltimeStr);
       // Replace template string with wallclock string
       Outfile.replace(Pos, 9, WalltimeStr);
    }

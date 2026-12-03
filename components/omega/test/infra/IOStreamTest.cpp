@@ -57,12 +57,13 @@ void TestEval(const std::string &TestName, T TestVal, T ExpectVal, Error &Err) {
 
 //------------------------------------------------------------------------------
 // Clones RestartWrite into a new "RestartWriteOnDemand" stream (FreqUnits:
-// OnDemand) inside a copy of the input config file, then returns the new
-// file name. This mirrors how the coupled driver's buildnml assembles the
-// config file before Omega ever reads it, so it exercises Config::readAll
+// OnDemand) and RestartRead into a new "RestartReadSingle" stream
+// (Precision: single) inside a copy of the input config file, then returns
+// the new file name. This mirrors how the coupled driver's buildnml assembles
+// the config file before Omega ever reads it, so it exercises Config::readAll
 // rather than mutating the already-parsed in-memory config. Only task 0
 // writes the file; all tasks then read the same copy.
-std::string addOnDemandStreamConfig(const std::string &InFile, MachEnv *Env) {
+std::string addTestStreamConfigs(const std::string &InFile, MachEnv *Env) {
 
    std::string OutFile = "omega.ondemand.yml";
 
@@ -74,6 +75,9 @@ std::string addOnDemandStreamConfig(const std::string &InFile, MachEnv *Env) {
       OnDemand["Filename"]            = "ocn.restart.ondemand.nc";
       OnDemand["FreqUnits"]           = "OnDemand";
       Streams["RestartWriteOnDemand"] = OnDemand;
+      YAML::Node Single               = YAML::Clone(Streams["RestartRead"]);
+      Single["Precision"]             = "single";
+      Streams["RestartReadSingle"]    = Single;
 
       std::ofstream OutStream(OutFile);
       OutStream << Root;
@@ -82,7 +86,7 @@ std::string addOnDemandStreamConfig(const std::string &InFile, MachEnv *Env) {
 
    return OutFile;
 
-} // End addOnDemandStreamConfig
+} // End addTestStreamConfigs
 
 //------------------------------------------------------------------------------
 // Initialization routine to create reference Fields
@@ -99,9 +103,9 @@ void initIOStreamTest(Clock *&ModelClock // Model clock
    initLogging(DefEnv);
    LOG_INFO("------ IOStream Unit Tests ------");
 
-   // Read the model configuration, adding a cloned OnDemand stream
+   // Read the model configuration, adding cloned test streams
    Config("Omega");
-   std::string ConfigFile = addOnDemandStreamConfig("omega.yml", DefEnv);
+   std::string ConfigFile = addTestStreamConfigs("omega.yml", DefEnv);
    Config::readAll(ConfigFile);
 
    // Initialize the default time stepper (phase 1) that includes the
@@ -313,6 +317,24 @@ int main(int argc, char **argv) {
           },
           DataReducer);
       TestEval("Check Salt array ", Err1, ErrRef, Err);
+
+      // Read the same double-precision restart through a stream with
+      // Precision: single. Reduced precision applies only to writes, so the
+      // values read must match exactly.
+      deepCopy(Salt, 0.0);
+      Err = IOStream::read("RestartReadSingle", ModelClock, ReqMetadata,
+                           ForceRead);
+      CHECK_ERROR_ABORT(Err, "IOStreamTest: Error reading single restart");
+
+      Err1 = 0;
+      parallelReduce(
+          {NCellsOwned, NVertLayers},
+          KOKKOS_LAMBDA(int Cell, int K, I4 &Err1) {
+             if (Salt(Cell, K) != Test(Cell, K))
+                ++Err1;
+          },
+          Kokkos::Sum<I4>(Err1));
+      TestEval("Check Salt from single-precision stream ", Err1, ErrRef, Err);
 
       // Write final output and remove all streams
       IOStream::finalize(ModelClock);

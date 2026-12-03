@@ -1368,7 +1368,6 @@ localMaxVal(const Kokkos::View<T, ML, MS> Array, ///< [in] array to find max
    } // end if onHost
 
    LocalMaxVal = LocalMax;
-   MPI_Barrier(MPI_COMM_WORLD);
    return;
 }
 
@@ -1440,7 +1439,6 @@ localMaxVal(const Kokkos::View<T, ML, MS> Arr1, ///< [in] 1st array in product
    } // end if onHost
 
    LocalMaxVal = LocalMax;
-   MPI_Barrier(MPI_COMM_WORLD);
    return;
 }
 
@@ -2088,9 +2086,10 @@ globalMaskedSum(const Kokkos::View<T1, ML1, MS1> Arr1,
    I8 Stride2H = (Arr2.rank == 1) ? 1 : Arr2.extent(1);
    I8 Stride2V = 1;
 
+   // Kokkos sums are not reproducible, so device arrays are copied to the
+   // host and summed there in double-double, as in the R8 globalSum
    complex<double> DDTmp(0.0, 0.0);
-
-   if (IsHost) {
+   auto SumLocal = [&](const auto *Data1, const auto *Data2) {
       for (I4 I = IRange[0]; I <= IRange[1]; ++I) {
          for (I4 J = IRange[2]; J <= IRange[3]; ++J) {
             for (I4 K = IRange[4]; K <= IRange[5]; ++K) {
@@ -2113,57 +2112,21 @@ globalMaskedSum(const Kokkos::View<T1, ML1, MS1> Arr1,
                         Addr2        = HorizIdx * Stride2H + VertIdx * Stride2V;
                      }
 
-                     R8 ProdTmp = Arr1.data()[Addr1] *
-                                  static_cast<R8>(Arr2.data()[Addr2]);
+                     R8 ProdTmp = Data1[Addr1] * static_cast<R8>(Data2[Addr2]);
                      sumDDLocal(DDTmp, ProdTmp);
                   }
                }
             }
          }
       }
+   };
+
+   if (IsHost) {
+      SumLocal(Arr1.data(), Arr2.data());
    } else {
-      R8 LocalSum = 0.0;
-
-      const int Arr1Rank = Arr1.rank;
-      const int Arr2Rank = Arr2.rank;
-
-      Array1DI4 DevRange("IRange", 10);
-      Array1DI8 DevStrides("Strides", 5);
-      copyReduceInfoToDevice(DevRange, DevStrides, IRange, Strides1);
-      OMEGA_SCOPE(LocStrides, DevStrides);
-      OMEGA_SCOPE(LocRange, DevRange);
-      OMEGA_SCOPE(LocArr1, Arr1);
-      OMEGA_SCOPE(LocArr2, Arr2);
-
-      parallelReduce(
-          {IRange[1] + 1, IRange[3] + 1, IRange[5] + 1, IRange[7] + 1,
-           IRange[9] + 1},
-          KOKKOS_LAMBDA(int I, int J, int K, int L, int M, R8 &Lsum) {
-             if (I >= LocRange(0) and J >= LocRange(2) and K >= LocRange(4) and
-                 L >= LocRange(6) and M >= LocRange(8)) {
-
-                size_t Addr1 = I * LocStrides(0) + J * LocStrides(1) +
-                               K * LocStrides(2) + L * LocStrides(3) +
-                               M * LocStrides(4);
-
-                size_t Addr2   = 0;
-                int Indices[5] = {I, J, K, L, M};
-                if (Arr2Rank == 1) {
-                   int HorizIdx1 = (Arr1Rank == 1) ? 0 : Arr1Rank - 2;
-                   Addr2         = Indices[HorizIdx1];
-                } else {
-                   int HorizIdx = Indices[Kokkos::max(0, Arr1Rank - 2)];
-                   int VertIdx  = Indices[Arr1Rank - 1];
-                   Addr2        = HorizIdx * LocArr2.extent(1) + VertIdx;
-                }
-
-                Lsum += LocArr1.data()[Addr1] *
-                        static_cast<R8>(LocArr2.data()[Addr2]);
-             }
-          },
-          LocalSum);
-
-      DDTmp = complex<double>(LocalSum, 0.0);
+      auto Arr1H = createHostMirrorCopy(Arr1);
+      auto Arr2H = createHostMirrorCopy(Arr2);
+      SumLocal(Arr1H.data(), Arr2H.data());
    }
 
    // Compute final sum by adding local sums from each MPI task

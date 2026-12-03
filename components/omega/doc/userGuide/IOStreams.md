@@ -110,7 +110,9 @@ a template can be:
 - **Precision:** A field that determines whether floating point numbers are
    written in full (double) precision or reduced (single). Acceptable values
    are double or single. If not present, double is assumed, but a warning
-   message will be generated so it is best to explicitly include it.
+   message will be generated so it is best to explicitly include it. Read
+   streams always read fields into their own precision, converting from the
+   type in the file, so this setting has no effect on them.
 - **Freq:** A required integer field that determines the frequency of
    input/output in units determined by the next FreqUnits entry.
 - **FreqUnits:** A required field that, combined with the integer frequency,
