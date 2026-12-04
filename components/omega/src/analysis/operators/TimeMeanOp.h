@@ -350,8 +350,9 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
    ///   2. <OutputName>_NumAccum is a one-element I4 host array holding the
    ///      sample count.
    /// Both are marked OptionalRead so restart files written before this
-   /// feature existed (which lack these variables) read cleanly, leaving
-   /// NumAccum at 0 (a fresh period, matching the previous behavior).
+   /// feature existed (which lack these variables) read cleanly. The count is
+   /// then left at its fill value, which applyRestartState() treats as a
+   /// fresh period (matching the previous behavior).
    void createRestartFields() {
 
       // Ensure the Restart group exists (other modules may create it first)
@@ -396,11 +397,31 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
 
    /// Restores live state from the restart-read count. IsNewPeriod is derived
    /// from the count: a zero count means no partial period is in progress and
-   /// accumulation starts fresh (also the default for restart files that lack
-   /// the checkpoint variables, since OptionalRead leaves the array at its
-   /// fill value of 0 for I4).
+   /// accumulation starts fresh. A restart file that lacks the checkpoint
+   /// variables leaves the count at FillValue<I4> (set by Field::attachData,
+   /// not 0), as does one written before the first sample; both also start a
+   /// fresh period. The first sample then overwrites the partial sum, which
+   /// is reset to the fill value here in case the read left anything in it.
    void applyRestartState() override {
-      NumAccum    = NumAccumData(0);
+      const I4 RestartCount = NumAccumData(0);
+
+      if (RestartCount == FillValue<I4>) {
+         LOG_INFO("TimeMeanOp: no sample count for {} in restart; starting a "
+                  "fresh averaging period",
+                  OutputNames[0]);
+         NumAccum        = 0;
+         IsNewPeriod     = true;
+         NumAccumData(0) = 0;
+         deepCopy(OutputData, FillValue<Real>);
+         return;
+      }
+
+      if (RestartCount < 0) {
+         ABORT_ERROR("TimeMeanOp: invalid sample count {} for {} in restart",
+                     RestartCount, OutputNames[0]);
+      }
+
+      NumAccum    = RestartCount;
       IsNewPeriod = (NumAccum == 0);
    } // end applyRestartState
 
