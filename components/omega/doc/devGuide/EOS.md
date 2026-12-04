@@ -114,18 +114,23 @@ That one call site is reached once per time stepper stage through
 from `VertMix::VertMixImplicit`, which refreshes the pressure and specific
 volume before the vertical mixing coefficients are formed.
 
-A run using the higher-order pressure gradient therefore needs the derivatives
-at every time step, and at those call sites `computeSpecVolAndDerivs` takes the
-place of the `computeSpecVol` call that would otherwise be made, leaving one
-evaluation of the equation of state where there was one before. Two things
-still call for the plain `computeSpecVol`. First, `PressureGradType` is a
-runtime option that defaults to `Centered`, so a run may never need the
-derivatives at all. Second, even with the higher-order pressure gradient
-selected, the `VertMix::VertMixImplicit` update feeds only
-`computeGeomZHeight` and `computeBruntVaisalaFreqSq`, neither of which reads
-the derivatives, so computing them there would be work that nothing consumes.
-Which method to call is thus a decision for each call site, not one the `Eos`
-class should make for it.
+A run using the `FiniteVolume` pressure gradient therefore needs the
+derivatives at every time step, and at those call sites
+`computeSpecVolAndDerivs` takes the place of the `computeSpecVol` call that
+would otherwise be made, leaving one evaluation of the equation of state where
+there was one before. `computeMomVertAux` makes that swap when `FiniteVolume`
+is selected and its `SpecVolDerivs` argument is true, the default. Callers
+whose derivatives would be recomputed before the next pressure gradient pass
+false, since computing them there would be work that nothing consumes:
+`VertMix::VertMixImplicit`, whose update feeds only `computeGeomZHeight` and
+`computeBruntVaisalaFreqSq`, and `computePseudoThicknessTracerAux`, which only
+the split-explicit stepper calls. Every stepper calls `computeAll` through
+`prepareNextStep` after vertical mixing, and the split-explicit stepper calls
+`computeMomAux` through `computeVelocityTendencies` before its second pressure
+gradient. Per time step, 4 of the 5 calls
+compute the derivatives with `RungeKutta4`, and 2 of the 5 with
+`SplitExplicitRK2`. Which method to call is thus a decision for each call site,
+not one the `Eos` class should make for it.
 
 There is no displaced counterpart to `computeSpecVolAndDerivs`. The pressure
 gradient needs the derivatives at the in-situ pressure of the layer, whereas

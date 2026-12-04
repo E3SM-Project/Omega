@@ -254,12 +254,27 @@ it differs from the edge layer index under tilt, that the answer does not depend
 on the starting hint, and that a pressure outside the column clamps. Those tests
 are not optional.
 
+Most edge layers need no lookup at all. Where layer `K` of each column contains
+every quadrature point of edge layer `K`, as it does wherever the layers are not
+tilted by much across the edge, both columns use their own layer `K`, and the
+integrand is linear in pressure: each column's reconstruction is linear and the
+equation-of-state expansion is shared. Its integral and first moment over the
+edge layer then have a closed form, the layer thickness times the integrand at
+mid-layer pressure plus a slope term in the moment, which is exactly what any
+Gauss-Legendre rule of two or more points returns for a linear integrand. The
+column scan uses the closed form in such layers, checked by
+`layerHoldsPressures` against the outermost quadrature points, and the lookup
+and quadrature everywhere else. The two agree to round-off. A one-point rule
+does not integrate the moment exactly, so with `QuadraturePoints: 1` the
+quadrature is used everywhere, and the closed form is tied to the linear
+reconstruction.
+
 ## Supporting headers
 
 | Header | Contents |
 | ------ | -------- |
-| `PGradRecon.h` | the mean-preserving linear reconstruction of temperature and salinity in pressure, and the per-column pressure lookup |
-| `PGradFiniteVolume.h` | the edge-shared equation-of-state expansion, the matched-pressure integrand, and the Gauss-Legendre rule |
+| `PGradRecon.h` | the mean-preserving linear reconstruction of temperature and salinity in pressure, the per-column pressure lookup, and the check that a layer holds a range of pressures |
+| `PGradFiniteVolume.h` | the edge-shared equation-of-state expansion, the matched-pressure integrand, its closed-form integrals over an untilted edge layer, and the Gauss-Legendre rule |
 
 The equation-of-state expansion is **shared across each edge**: the coefficients
 and the expansion state are averaged from the edge's two cells and used for
