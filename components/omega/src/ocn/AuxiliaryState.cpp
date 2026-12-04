@@ -71,7 +71,8 @@ AuxiliaryState::~AuxiliaryState() {
 // Compute auxiliary variables for vertical dynamics
 void AuxiliaryState::computeMomVertAux(const OceanState *State,
                                        const Array3DReal &TracerArray,
-                                       int ThickTimeLevel) const {
+                                       int ThickTimeLevel,
+                                       bool SpecVolDerivs) const {
 
    Pacer::start("AuxState:computeMomVertAux", 2);
 
@@ -107,7 +108,8 @@ void AuxiliaryState::computeMomVertAux(const OceanState *State,
    const auto &PressureMid   = VCoord->PressureMid;
    const PressureGrad *PGrad = PressureGrad::getDefault();
    Pacer::start("AuxState:computeSpecVol", 3);
-   if (PGrad && PGrad->getType() == PressureGradType::FiniteVolume) {
+   if (SpecVolDerivs && PGrad &&
+       PGrad->getType() == PressureGradType::FiniteVolume) {
       EosInstance->computeSpecVolAndDerivs(ConservTemp, AbsSalinity,
                                            PressureMid);
    } else {
