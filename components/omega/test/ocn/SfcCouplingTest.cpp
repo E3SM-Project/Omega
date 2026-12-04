@@ -287,6 +287,8 @@ int testUpdateExportFields(const I4 NSteps) {
    SfcCoupling *DefCoupling = SfcCoupling::getDefault();
    OceanState *DefState     = OceanState::getDefault();
    Frazil *DefFrazil        = Frazil::getDefault();
+   Forcing *DefForcing      = Forcing::getDefault();
+   VertCoord *DefVertCoord  = VertCoord::getDefault();
 
    const int NCells   = HorzMesh::getDefault()->NCellsOwned;
    const int NImports = Setup.NImports;
@@ -307,10 +309,11 @@ int testUpdateExportFields(const I4 NSteps) {
    // alarms from cleared test objects.
    for (I4 Step = 0; Step < NSteps; ++Step) {
       setSfcTracers(NCells, TempBase + Step, SalinBase + Step);
-      DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefFrazil);
+      DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefForcing,
+                                      DefFrazil, DefVertCoord);
    }
 
-   DefCoupling->exportToCoupler();
+   DefCoupling->exportToCoupler(DefVertCoord);
 
    // Only accumulated round-off error (no discretization/truncation error),
    // so use a tighter tolerance than tests comparing against analytic
@@ -372,6 +375,7 @@ int testExportToCoupler(const CouplingLayout Layout) {
    OceanState *DefState     = OceanState::getDefault();
    VertCoord *DefVertCoord  = VertCoord::getDefault();
    Frazil *DefFrazil        = Frazil::getDefault();
+   Forcing *DefForcing      = Forcing::getDefault();
 
    const int NCells   = HorzMesh::getDefault()->NCellsOwned;
    const int NImports = Setup.NImports;
@@ -404,7 +408,8 @@ int testExportToCoupler(const CouplingLayout Layout) {
    setSfcTracers(NCells, TempBase, SalinBase);
    deepCopy(NormVel, 1.0_Real);
 
-   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefFrazil);
+   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefForcing,
+                                   DefFrazil, DefVertCoord);
 
    // SSH is instantaneous: whatever SshCell holds at export is sent
    HostArray1DReal ExpectedSsh =
@@ -413,7 +418,7 @@ int testExportToCoupler(const CouplingLayout Layout) {
        Kokkos::subview(DefVertCoord->SshCell, std::pair(0, NCells));
    deepCopy(SshCellOwned, ExpectedSsh);
 
-   DefCoupling->exportToCoupler();
+   DefCoupling->exportToCoupler(DefVertCoord);
 
    // Check 1: values are packed into the right slots and converted to coupler
    // units (ConstantEos makes CT->PT the identity).
@@ -447,8 +452,9 @@ int testExportToCoupler(const CouplingLayout Layout) {
    setSfcTracers(NCells, TempBase + Shift, SalinBase + Shift);
    deepCopy(NormVel, 0.0_Real);
 
-   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefFrazil);
-   DefCoupling->exportToCoupler();
+   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefForcing,
+                                   DefFrazil, DefVertCoord);
+   DefCoupling->exportToCoupler(DefVertCoord);
 
    // Check 2: nothing from interval 1 leaks into interval 2
    int ResetErr = 0;
