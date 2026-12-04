@@ -24,6 +24,7 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <type_traits>
 #include <vector>
 
@@ -3520,6 +3521,188 @@ void initAnalysisTest() {
 }
 
 //------------------------------------------------------------------------------
+// Test the CFL number operators through the chain parser. Fills the normal
+// velocity, total vertical pseudo-velocity and pseudo-thickness with known,
+// varying values, builds the chain CFLNumber_SpatialMax (which must also
+// create HorzCFLNumber and VertCFLNumber), and checks every value against
+// the definitions computed on the host. The model fields are restored
+// afterwards.
+void testCFLNumberOps(const MachEnv *Env, const HorzMesh *Mesh,
+                      const VertCoord *VCoord) {
+
+   Analysis *DefAnalysis = Analysis::getDefault();
+   OceanState *State     = OceanState::getDefault();
+   VertAdv *VAdv         = VertAdv::getDefault();
+
+   R8 DtR8;
+   TimeStepper::getDefault()->getTimeStep().get(DtR8, TimeUnits::Seconds);
+   const Real Dt  = static_cast<Real>(DtR8);
+   const Real Tol = std::is_same_v<Real, R4> ? 1.0e-5 : 1.0e-10;
+
+   const I4 NVert   = VCoord->NVertLayers;
+   const I4 NVertP1 = VCoord->NVertLayersP1;
+
+   // Fill the inputs with known values, keeping the originals
+   auto NormalVel =
+       Field::get(State->NormalVelocityFldName)->getDataArray<Array2DReal>();
+   auto Thick =
+       Field::get(State->PseudoThicknessFldName)->getDataArray<Array2DReal>();
+   auto VertVel = VAdv->TotalVerticalPseudoVelocity;
+
+   auto NormalVelOrig = createHostMirrorCopy(NormalVel);
+   auto ThickOrig     = createHostMirrorCopy(Thick);
+   auto VertVelOrig   = createHostMirrorCopy(VertVel);
+
+   auto NormalVelH = createHostMirrorCopy(NormalVel);
+   auto ThickH     = createHostMirrorCopy(Thick);
+   auto VertVelH   = createHostMirrorCopy(VertVel);
+
+   for (I4 IEdge = 0; IEdge < NormalVelH.extent_int(0); ++IEdge) {
+      for (I4 K = 0; K < NVert; ++K) {
+         const Real Sign = (K % 2 == 0) ? 1._Real : -1._Real;
+         NormalVelH(IEdge, K) =
+             Sign * 0.1_Real *
+             (1._Real + 0.01_Real * (IEdge % 17) + 0.03_Real * K);
+      }
+   }
+   for (I4 ICell = 0; ICell < ThickH.extent_int(0); ++ICell) {
+      for (I4 K = 0; K < NVert; ++K) {
+         ThickH(ICell, K) = 10._Real + 5._Real * ((ICell + K) % 4);
+      }
+      for (I4 K = 0; K < NVertP1; ++K) {
+         const Real Sign = (K % 2 == 0) ? 1._Real : -1._Real;
+         VertVelH(ICell, K) =
+             Sign * 1.0e-3_Real * (1._Real + 0.1_Real * (ICell % 7));
+      }
+   }
+   deepCopy(NormalVel, NormalVelH);
+   deepCopy(Thick, ThickH);
+   deepCopy(VertVel, VertVelH);
+
+   // Build the chain; the combined number needs the other two
+   DefAnalysis->parseChainAndBuildOps("CFLNumber_SpatialMax");
+   DefAnalysis->buildOperatorDependencies();
+
+   const std::vector<std::string> Names = {"HorzCFLNumber", "VertCFLNumber",
+                                           "CFLNumber", "CFLNumber_SpatialMax"};
+   bool AllExist                        = true;
+   for (const auto &Name : Names) {
+      AllExist = AllExist && Field::exists(Name);
+   }
+   reportTest("CFLNumberOps: chain creates all Fields", AllExist);
+   if (!AllExist) {
+      deepCopy(NormalVel, NormalVelOrig);
+      deepCopy(Thick, ThickOrig);
+      deepCopy(VertVel, VertVelOrig);
+      return;
+   }
+
+   std::map<std::string, OperatorNode *> Nodes;
+   for (auto *Node : DefAnalysis->getOpNodes()) {
+      Nodes[Node->Op->getName()] = Node;
+   }
+   auto *CombinedNode = Nodes["CFLNumber"];
+   bool DepsFound     = Nodes["HorzCFLNumber"] && Nodes["VertCFLNumber"];
+   if (CombinedNode == nullptr || CombinedNode->Upstreams.size() != 2)
+      DepsFound = false;
+   reportTest("CFLNumberOps: CFLNumber depends on the other two", DepsFound);
+
+   // Compute in dependency order
+   TimeInstant TestTime;
+   for (const auto &Name : Names) {
+      auto *Node = Nodes[Name];
+      if (!Node) {
+         reportTest("CFLNumberOps: operator " + Name + " found", false);
+         continue;
+      }
+      Node->Op->initialize(Env, Mesh, VCoord, makeOpConfig());
+      Node->Op->compute(TestTime);
+   }
+
+   auto HorzH = createHostMirrorCopy(
+       Field::get("HorzCFLNumber")->getDataArray<Array2DReal>());
+   auto VertH = createHostMirrorCopy(
+       Field::get("VertCFLNumber")->getDataArray<Array2DReal>());
+   auto CombH = createHostMirrorCopy(
+       Field::get("CFLNumber")->getDataArray<Array2DReal>());
+   auto MaxH = createHostMirrorCopy(
+       Field::get("CFLNumber_SpatialMax")->getDataArray<Array1DReal>());
+
+   auto close = [Tol](Real Value, Real Expected) {
+      return std::abs(Value - Expected) <=
+             Tol * std::max(std::abs(Expected), 1.0e-30_Real);
+   };
+
+   // Horizontal: Dt |u| / dcEdge on active edge layers, zero elsewhere
+   HostArray2DReal ExpHorz("ExpHorz", NormalVelH.extent(0), NVert);
+   bool Passed = true;
+   for (I4 IEdge = 0; IEdge < Mesh->NEdgesAll; ++IEdge) {
+      for (I4 K = 0; K < NVert; ++K) {
+         ExpHorz(IEdge, K) =
+             (VCoord->EdgeMaskH(IEdge, K) > 0)
+                 ? Dt * std::abs(NormalVelH(IEdge, K)) / Mesh->DcEdgeH(IEdge)
+                 : 0._Real;
+         Passed = Passed && close(HorzH(IEdge, K), ExpHorz(IEdge, K));
+      }
+   }
+   reportTest("CFLNumberOps: HorzCFLNumber values", Passed);
+   checkOutputMetadata("CFLNumberOps: HorzCFLNumber", "HorzCFLNumber", "1", "",
+                       "");
+
+   // Vertical: Dt |w| / min(h(K-1), h(K)) at interior interfaces
+   HostArray2DReal ExpVert("ExpVert", ThickH.extent(0), NVertP1);
+   Passed = true;
+   for (I4 ICell = 0; ICell < Mesh->NCellsOwned; ++ICell) {
+      const I4 KMin = VCoord->MinLayerCellH(ICell);
+      const I4 KMax = VCoord->MaxLayerCellH(ICell);
+      for (I4 K = 0; K < NVertP1; ++K) {
+         ExpVert(ICell, K) =
+             (K > KMin && K <= KMax)
+                 ? Dt * std::abs(VertVelH(ICell, K)) /
+                       std::min(ThickH(ICell, K - 1), ThickH(ICell, K))
+                 : 0._Real;
+         Passed = Passed && close(VertH(ICell, K), ExpVert(ICell, K));
+      }
+   }
+   reportTest("CFLNumberOps: VertCFLNumber values", Passed);
+   checkOutputMetadata("CFLNumberOps: VertCFLNumber", "VertCFLNumber", "1", "",
+                       "");
+
+   // Combined: largest horizontal over the cell's edges plus the larger
+   // vertical of the layer's two interfaces, on active cell layers
+   Passed        = true;
+   Real LocalMax = 0;
+   for (I4 ICell = 0; ICell < Mesh->NCellsOwned; ++ICell) {
+      for (I4 K = 0; K < NVert; ++K) {
+         Real Expected = 0;
+         if (VCoord->CellMaskH(ICell, K) > 0) {
+            Real HorzMax = 0;
+            for (I4 J = 0; J < Mesh->NEdgesOnCellH(ICell); ++J) {
+               HorzMax =
+                   std::max(HorzMax, ExpHorz(Mesh->EdgesOnCellH(ICell, J), K));
+            }
+            Expected =
+                HorzMax + std::max(ExpVert(ICell, K), ExpVert(ICell, K + 1));
+         }
+         LocalMax = std::max(LocalMax, Expected);
+         Passed   = Passed && close(CombH(ICell, K), Expected);
+      }
+   }
+   reportTest("CFLNumberOps: CFLNumber values", Passed);
+   checkOutputMetadata("CFLNumberOps: CFLNumber", "CFLNumber", "1", "", "");
+
+   R8 GlobalMax = LocalMax;
+   MPI_Allreduce(MPI_IN_PLACE, &GlobalMax, 1, MPI_DOUBLE, MPI_MAX,
+                 Env->getComm());
+   reportTest("CFLNumberOps: CFLNumber_SpatialMax",
+              close(MaxH(0), static_cast<Real>(GlobalMax)));
+
+   deepCopy(NormalVel, NormalVelOrig);
+   deepCopy(Thick, ThickOrig);
+   deepCopy(VertVel, VertVelOrig);
+}
+
+//------------------------------------------------------------------------------
 // Clean-up modules
 void finalizeAnalysisTest() {
 
@@ -3601,6 +3784,8 @@ int main(int argc, char *argv[]) {
       testInheritedMetadata(DefEnv, Mesh, VCoord, ModelClock);
 
       testDerivedUnits(DefEnv, Mesh, VCoord);
+
+      testCFLNumberOps(DefEnv, Mesh, VCoord);
 
       if (NumFailed > 0) {
          Err = 1;

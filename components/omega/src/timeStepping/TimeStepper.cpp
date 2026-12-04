@@ -1116,7 +1116,8 @@ void TimeStepper::prepareNextStep(OceanState *State,
    AuxState->computeAll(State, CurTracerArray, CurLevel, CurLevel,
                         FirstProjFactor * TimeStep);
 
-   validateOceanState(State, AuxState, VertCoord::getDefault(), CurLevel);
+   validateOceanState(State, AuxState, VertCoord::getDefault(), CurLevel,
+                      TimeStep);
 
    updateKPPFields(State, CurLevel, CurLevel, CurLevel);
 }

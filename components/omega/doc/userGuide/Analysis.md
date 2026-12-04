@@ -204,6 +204,38 @@ Automatically created and named:
  - Instantaneous output: `GlobalStats_FreqInstants` (e.g.,
  `GlobalStats_6HourInstants`)
 
+(omega-user-analysis-cfl)=
+#### CFL numbers
+
+Three advective CFL (Courant) numbers can be listed under `Fields` like any
+other field. They are not part of the model state: they are computed from it
+only when an output that uses them is due. All use the full model time step
+$\Delta t$ (the baroclinic step with split-explicit time stepping) and are zero
+in inactive layers.
+
+| Name | Location | Definition |
+| ---- | -------- | ---------- |
+| `HorzCFLNumber` | edges, layers | $\Delta t \, \lvert u \rvert / d_c$, with $u$ the normal velocity and $d_c$ the distance between the cell centers on either side of the edge. Its `Max` matches MPAS-Ocean's `CFLNumberGlobal`. |
+| `VertCFLNumber` | cells, interfaces | $\Delta t \, \lvert w \rvert / \min(h_{k-1}, h_k)$, with $w$ the total vertical pseudo-velocity through the interface and $h_{k-1}$, $h_k$ the pseudo-thicknesses of the layers above and below it. Zero at the top and bottom interfaces. |
+| `CFLNumber` | cells, layers | The largest `HorzCFLNumber` over the edges of the cell in that layer plus the larger `VertCFLNumber` of the layer's top and bottom interfaces. |
+
+For example, to write the global maximum of each every hour:
+
+```yaml
+Omega:
+  Analysis:
+    GlobalStats:
+      Enable: true
+      Fields: [HorzCFLNumber, VertCFLNumber, CFLNumber]
+      SpatialStats: [Max]
+      SnapshotPeriod: [1Hour]
+      Filename: cfl.stats.$Y.nc
+```
+
+The maxima are also checked every time step by the
+[state validation](#omega-user-state-validation), which warns when one goes
+above a threshold.
+
 ### MOC
 
 Computes the Meridional Overturning Circulation (MOC) streamfunction using two

@@ -34,6 +34,8 @@ Omega:
     Validation:
       AbortOnOOB: false
       AbortOnNan: true
+      HorzCFLWarnThreshold: 1.0
+      VertCFLWarnThreshold: 1.0
   Advection:
     Coef3rdOrder: 0.25
     FluxThicknessType: Center

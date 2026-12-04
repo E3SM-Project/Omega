@@ -54,6 +54,9 @@ void Analysis::registerAllBaseAnalysisOperators() {
    AnalysisOpFactory::register2DRealVariants<TransectAccumulatorOp>(
        "TransectAccumulator");
 
+   // HorzCFLNumber, VertCFLNumber and CFLNumber, for Real 2D arrays only
+   registerCFLNumberOps();
+
 } // end registerAllBaseAnalysisOperators
 
 } // end namespace OMEGA

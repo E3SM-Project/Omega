@@ -12,6 +12,7 @@
 #include "IOStream.h"
 #include "TimeStepper.h"
 #include "analysisGroups/Groups.h"
+#include "operators/CFLNumberOps.h"
 
 namespace OMEGA {
 
@@ -211,6 +212,25 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
 
       // Check if this operator already exists by looking for its output Field
       if (!Field::exists(CurChainStr)) {
+
+         // CFL number operators start a chain, reading the model Fields they
+         // need themselves. CFLNumber combines the other two, so create
+         // those first unless another chain already has.
+         if (Upstream.empty()) {
+            std::vector<std::string> CFLInputs = cflNumberOpInputs(ChainNode);
+            if (!CFLInputs.empty()) {
+               if (ChainNode == CFLNumberOp::Name) {
+                  for (const auto &Part : CFLInputs) {
+                     if (!Field::exists(Part)) {
+                        registerAnalysisOp(Part, cflNumberOpInputs(Part),
+                                           OpConfig);
+                     }
+                  }
+               }
+               registerAnalysisOp(ChainNode, CFLInputs, OpConfig);
+               continue;
+            }
+         }
 
          // Spatial operators (SpatialMean, SpatialMax, etc.)
          if (ChainNode.substr(0, 7) == "Spatial") {
