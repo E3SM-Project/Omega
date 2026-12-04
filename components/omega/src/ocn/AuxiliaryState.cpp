@@ -544,7 +544,11 @@ void AuxiliaryState::computePseudoThicknessTracerAux(
 
    Pacer::start("AuxState:computePseudoThicknessTracerAux", 1);
 
-   computeMomVertAux(State, TracerArray, ThickTimeLevel);
+   // The specific volume derivatives are skipped: only the pressure gradient
+   // uses them, and the split-explicit stepper, the only caller, computes all
+   // the auxiliary state again before its next pressure gradient.
+   computeMomVertAux(State, TracerArray, ThickTimeLevel,
+                     /*SpecVolDerivs=*/false);
 
    Pacer::start("AuxState:edgeThicknessTracerAux", 2);
    parallelForOuter(
