@@ -257,7 +257,8 @@ void testAlarmPropagation() {
 //------------------------------------------------------------------------------
 // Helper: Create a test field for factory testing
 void createFactoryTestField(const std::string &FieldName, const HorzMesh *Mesh,
-                            const VertCoord *VCoord) {
+                            const VertCoord *VCoord,
+                            const std::string &Units = "units") {
 
    I4 NCells      = Mesh->NCellsSize;
    I4 NVertLayers = VCoord->NVertLayers;
@@ -265,8 +266,8 @@ void createFactoryTestField(const std::string &FieldName, const HorzMesh *Mesh,
    // Create a 2D test field
    std::vector<std::string> DimNames = {"NCells", "NVertLayers"};
    auto TestField =
-       Field::create(FieldName, "Test field for factory validation", "units",
-                     "", -1.0e30, 1.0e30, 2, DimNames);
+       Field::create(FieldName, "Test field for factory validation", Units, "",
+                     -1.0e30, 1.0e30, 2, DimNames);
 
    // Allocate and attach data with known values
    Array2DReal TestData(FieldName + "_data", NCells, NVertLayers);
@@ -482,6 +483,113 @@ void testFactoryInstantiateAll(const HorzMesh *Mesh, const VertCoord *VCoord) {
 // Test 5.5: Configuration Parsing and Validation
 //===----------------------------------------------------------------------===//
 
+// Test-only operator exposing every operand passed through the factory. Alias
+// the primary input: this tests parsing and dependencies, not numerical work.
+template <typename ArrayT> class ParserOperandsOp : public AnalysisOperator {
+ public:
+   ParserOperandsOp(const std::vector<std::string> &UpstreamNames, Config)
+       : AnalysisOperator("ParserOperands") {
+      InputNames   = UpstreamNames;
+      InstanceName = InputNames[0] + "_ParserOperands(";
+      for (std::size_t I = 1; I < InputNames.size(); ++I) {
+         if (I > 1)
+            InstanceName += ",";
+         InstanceName += InputNames[I];
+      }
+      InstanceName += ")";
+      OutputNames = {InstanceName};
+      auto Input  = Field::get(InputNames[0]);
+      std::vector<std::string> DimNames;
+      Input->getDimNames(DimNames);
+      auto Output =
+          Field::create(InstanceName, "Parser test output", "", "", -1.0e30,
+                        1.0e30, Input->getNumDims(), DimNames);
+      Output->template attachData<ArrayT>(
+          Input->template getDataArray<ArrayT>());
+   }
+
+   void compute(const TimeInstant &TimeStamp) override {
+      LastComputed  = TimeStamp;
+      FieldComputed = true;
+   }
+};
+
+// Verify nested field names, commas inside nested operands, multiple operands,
+// scalar arguments, dependency resolution, and reuse of the complete chain.
+void testParserOperands(const HorzMesh *Mesh, const VertCoord *VCoord) {
+   AnalysisOpFactory::register2DRealVariants<ParserOperandsOp>(
+       "ParserOperands");
+   auto Manager             = Analysis::getDefault();
+   const std::string Source = "ParserInput";
+   const std::string Other  = "ParserOther";
+   const std::string Pair   = "ParserPair(A,B)";
+   createFactoryTestField(Source, Mesh, VCoord, "1");
+   createFactoryTestField(Other, Mesh, VCoord, "1");
+   createFactoryTestField(Pair, Mesh, VCoord, "1");
+
+   const auto First  = Source + "_ScalarMultiply(2)";
+   const auto Nested = Other + "_BinaryMultiply(" + First + ")";
+   Manager->parseChainAndBuildOps(First);
+   Manager->parseChainAndBuildOps(Nested);
+   const auto Chain = Source + "_ParserOperands(" + Nested + "," + Pair + ")";
+   Manager->parseChainAndBuildOps(Chain);
+   Manager->buildOperatorDependencies();
+
+   bool NestedPassed = false;
+   bool MultiPassed  = false;
+   for (auto *Node : Manager->getOpNodes()) {
+      if (Node->Op->getName() == Nested) {
+         NestedPassed = Node->Op->getInputFieldNames() ==
+                        std::vector<std::string>{Other, First};
+      }
+      if (Node->Op->getName() == Chain) {
+         MultiPassed = Node->Op->getInputFieldNames() ==
+                       std::vector<std::string>{Source, Nested, Pair};
+         MultiPassed = MultiPassed && Node->Upstreams.size() == 1 &&
+                       Node->Upstreams[0]->Op->getName() == Nested;
+      }
+   }
+   reportTest("Parser: preserves nested field operands", NestedPassed);
+   reportTest("Parser: splits only top-level operand commas", MultiPassed);
+
+   auto NumNodes = Manager->getOpNodes().size();
+   Manager->parseChainAndBuildOps(Chain);
+   reportTest("Parser: reuses multi-operand chain",
+              Manager->getOpNodes().size() == NumNodes);
+
+   // PrefixSum's named argument also needs matching-parenthesis extraction.
+   const std::string BC = "ParserBC_ScalarMultiply(2)";
+   auto BCField         = Field::create(BC, "Parser boundary condition", "", "",
+                                        -1.0e30, 1.0e30, 1, {"NVertLayers"});
+   Array1DReal BCData(BC, VCoord->NVertLayers);
+   Kokkos::deep_copy(BCData, 0.0_Real);
+   BCField->attachData<Array1DReal>(BCData);
+   const auto Prefix = Source + "_PrefixSum(BC=" + BC + ")";
+   Manager->parseChainAndBuildOps(Prefix,
+                                  makeOpConfig(opParam("Dimension", 0)));
+   bool NamedPassed = false;
+   for (auto *Node : Manager->getOpNodes()) {
+      if (Node->Op->getName() == Prefix) {
+         NamedPassed = Node->Op->getInputFieldNames() ==
+                       std::vector<std::string>{Source, BC};
+      }
+   }
+   reportTest("Parser: preserves nested named argument", NamedPassed);
+
+   // An argument-free operator named in a chain must be recognized.
+   const auto Edge = Source + "_CellToEdge";
+   Manager->parseChainAndBuildOps(Edge);
+   bool EdgePassed = false;
+   for (auto *Node : Manager->getOpNodes()) {
+      if (Node->Op->getName() == Edge) {
+         EdgePassed =
+             Node->Op->getOperatorType() == "CellToEdge" &&
+             Node->Op->getInputFieldNames() == std::vector<std::string>{Source};
+      }
+   }
+   reportTest("Parser: builds CellToEdge from a chain", EdgePassed);
+}
+
 //------------------------------------------------------------------------------
 // Test 5.5.1: Verify operator chain parsing
 void testOperatorChainParsing() {
@@ -638,79 +746,28 @@ void testStreamOutput() {
 }
 
 //------------------------------------------------------------------------------
-// Test 5.6.4: Verify MOC operator chain with regional mask and transect BC
-void testMaskedMOCChainConstruction(const HorzMesh *Mesh,
-                                    const VertCoord *VCoord) {
+// Test 5.6.4: Build a line-family MOC group in its own Analysis, compute the
+// chain, and check that output names, dimensions and coordinates come from
+// the family's name.
+void testLineMOCChainConstruction(const HorzMesh *Mesh,
+                                  const VertCoord *VCoord) {
 
-   bool Passed = true;
+   bool Passed                 = true;
+   const std::string GroupName = "TestMOC";
+   const std::string Family    = "TestLine";
 
-   // Define test region and transect names
-   std::string RegionName           = "TestRegion";
-   std::string RegionMaskName       = "RegionMask" + RegionName;
-   std::string TransectName         = "TestTransect";
-   std::string TransectMaskName     = "TransectEdgeMask" + TransectName;
-   std::string TransectEdgeSignName = "TransectEdgeMaskSign" + TransectName;
+   // One family of three lines across all longitudes
+   Config FamilyConfig(Family);
+   FamilyConfig.add("MinLat", -30.0);
+   FamilyConfig.add("MaxLat", 30.0);
+   FamilyConfig.add("LatSpacing", 30.0);
+   Config LinesConfig("Lines");
+   LinesConfig.add(FamilyConfig);
 
-   // Get mesh dimensions
-   I4 NCells = Mesh->NCellsSize;
-   I4 NEdges = Mesh->NEdgesSize;
-
-   // Get decomposition for global IDs
-   auto Decomp  = Decomp::getDefault();
-   auto CellIDH = Decomp->CellIDH;
-   auto EdgeIDH = Decomp->EdgeIDH;
-   // Create synthetic region mask field (on cells)
-   std::vector<std::string> DimNamesCells = {"NCells"};
-   auto RegionMaskField                   = Field::create(
-       RegionMaskName, "Synthetic test region mask for MOC chain testing", "",
-       "", 0, 1, 1, DimNamesCells);
-
-   Array1DI4 RegionMaskData(RegionMaskName + "_data", NCells);
-   RegionMaskField->attachData<Array1DI4>(RegionMaskData);
-   // Fill region mask using global cell IDs
-   auto RegionMaskHost = Kokkos::create_mirror_view(RegionMaskData);
-   for (I4 I = 0; I < Mesh->NCellsOwned; ++I) {
-      I4 GlobalCellID = CellIDH(I);
-      // Mark first half of global cells as "in region"
-      RegionMaskHost(I) = (GlobalCellID <= Mesh->NCellsGlobal / 2) ? 1 : 0;
-   }
-   deepCopy(RegionMaskData, RegionMaskHost);
-   // Create synthetic transect mask field (on edges)
-   std::vector<std::string> DimNamesEdges = {"NEdges"};
-   auto TransectMaskField                 = Field::create(
-       TransectMaskName, "Synthetic test transect mask for MOC chain testing",
-       "", "", 0, 1, 1, DimNamesEdges);
-
-   Array1DI4 TransectMaskData(TransectMaskName + "_data", NEdges);
-   TransectMaskField->attachData<Array1DI4>(TransectMaskData);
-
-   auto TransectEdgeSignField =
-       Field::create(TransectEdgeSignName,
-                     "Synthetic test transect edge sign for MOC chain testing",
-                     "", "", -1, 1, 1, DimNamesEdges);
-
-   Array1DI4 TransectEdgeSignData(TransectEdgeSignName + "_data", NEdges);
-   TransectEdgeSignField->attachData<Array1DI4>(TransectEdgeSignData);
-
-   // Fill transect mask using global edge IDs
-   auto TransectMaskHost     = Kokkos::create_mirror_view(TransectMaskData);
-   auto TransectEdgeSignHost = Kokkos::create_mirror_view(TransectEdgeSignData);
-   for (I4 I = 0; I < Mesh->NEdgesOwned; ++I) {
-      I4 GlobalEdgeID = EdgeIDH(I);
-      // Mark first third of global edges as transect
-      TransectMaskHost(I) = (GlobalEdgeID <= Mesh->NEdgesGlobal / 3) ? 1 : 0;
-      TransectEdgeSignHost(I) =
-          TransectMaskHost(I) * Mesh->NEdgesGlobal % 2 == 0 ? 1 : -1;
-   }
-   deepCopy(TransectMaskData, TransectMaskHost);
-   deepCopy(TransectEdgeSignData, TransectEdgeSignHost);
-   // Create MOC configuration
    Config MOCConfig;
-   MOCConfig.add("NumBins", 180);
-   MOCConfig.add("MinLat", -90.0);
-   MOCConfig.add("MaxLat", 90.0);
-   MOCConfig.add("Regions", std::vector<std::string>{RegionName});
-   MOCConfig.add("Transects", std::vector<std::string>{TransectName});
+   MOCConfig.add("ElevationSpacing", std::vector<R8>{100.0, 500.0});
+   MOCConfig.add("SpacingBreakDepths", std::vector<R8>{500.0});
+   MOCConfig.add(LinesConfig);
    MOCConfig.add("SnapshotPeriod", std::vector<std::string>{"1Day"});
    MOCConfig.add("Filename", "testmoc");
 
@@ -723,48 +780,92 @@ void testMaskedMOCChainConstruction(const HorzMesh *Mesh,
    auto TestAnalysis = Analysis::create("TestAnalysis", DefEnv, Mesh, VCoord,
                                         OmegaClock, &TestConfig);
 
-   // Construct MOC object - this calls buildTransectBCChain and
-   // buildMOCChain
-   MOC TestMOC("TestMOC", MOCConfig, TestAnalysis);
+   MOC TestMOC(GroupName, MOCConfig, TestAnalysis);
 
    TestAnalysis->buildOperatorDependencies();
    TestAnalysis->setComputeAlarms();
    TestAnalysis->initializeAllOps();
 
-   // Get operators from TestAnalysis
    auto OpNodes = TestAnalysis->getOpNodes();
 
    if (OpNodes.empty()) {
       Passed = false;
       LOG_ERROR("  MOC chain construction created no operators");
    } else {
-
-      // Execute all operators in the chain
+      // Compute in dependency order (operators were registered upstream first)
       TimeInstant TestTime;
       for (const auto *Node : OpNodes) {
          Node->Op->compute(TestTime);
       }
 
-      // Verify output fields exist
-      if (Passed) {
-         for (const auto *Node : OpNodes) {
-            auto OutputNames = Node->Op->getOutputFieldNames();
-            for (const auto &OutputName : OutputNames) {
-               if (!Field::exists(OutputName)) {
-                  Passed = false;
-                  LOG_ERROR("  Output field {} does not exist", OutputName);
-               }
+      for (const auto *Node : OpNodes) {
+         for (const auto &OutputName : Node->Op->getOutputFieldNames()) {
+            if (!Field::exists(OutputName)) {
+               Passed = false;
+               LOG_ERROR("  Output field {} does not exist", OutputName);
             }
          }
       }
    }
 
-   // Clean up test fields
-   Field::destroy(RegionMaskName);
-   Field::destroy(TransectMaskName);
+   // The streamfunction's names and dimensions come from the family name
+   const std::string Raw  = GroupName + "Transport" + Family;
+   const std::string Stem = Raw + "_ScalarMultiply(1.0e-6)";
+   if (!Field::exists(Stem)) {
+      Passed = false;
+      LOG_ERROR("  Streamfunction field {} does not exist", Stem);
+   } else {
+      auto SF = Field::get(Stem);
+      std::string IOName;
+      SF->getMetadata("IOName", IOName);
+      if (IOName != "MOC_streamfunction_" + Family) {
+         Passed = false;
+         LOG_ERROR("  Unexpected IOName {}", IOName);
+      }
+      std::vector<std::string> Dims;
+      SF->getDimNames(Dims);
+      if (Dims.size() != 2 || Dims[0].find(Family) == std::string::npos ||
+          Dims[1].find(Family) == std::string::npos) {
+         Passed = false;
+         LOG_ERROR("  Streamfunction dimensions not built from family name");
+      }
+      auto Data = SF->getDataArray<Array2DR8>();
+      if (Data.extent_int(0) != 3) {
+         Passed = false;
+         LOG_ERROR("  Expected 3 lines, got {}", Data.extent_int(0));
+      }
+   }
 
-   reportTest("Integration: Masked MOC chain construction and execution",
-              Passed);
+   // Latitude and elevation coordinates exist, with the expected values
+   const std::string LatName = GroupName + "Latitude" + Family;
+   const std::string ZName   = GroupName + "Elevation" + Family;
+   if (!Field::exists(LatName) || !Field::exists(ZName)) {
+      Passed = false;
+      LOG_ERROR("  MOC coordinate fields missing");
+   } else {
+      auto Lat =
+          createHostMirrorCopy(Field::get(LatName)->getDataArray<Array1DR8>());
+      auto Z =
+          createHostMirrorCopy(Field::get(ZName)->getDataArray<Array1DR8>());
+      if (Lat.extent_int(0) != 3 || Lat(0) != -30.0 || Lat(1) != 0.0 ||
+          Lat(2) != 30.0) {
+         Passed = false;
+         LOG_ERROR("  Unexpected line latitudes");
+      }
+      // 0 first, then every 100 m to the 500 m break
+      bool ZPassed = Z.extent_int(0) >= 1 && Z(0) == 0.0;
+      for (I4 K = 1; K < Z.extent_int(0) && ZPassed; ++K) {
+         ZPassed = Z(K) < Z(K - 1);
+         if (Z(K) >= -500.0)
+            ZPassed = ZPassed && Z(K) == -100.0 * K;
+      }
+      if (!ZPassed) {
+         Passed = false;
+         LOG_ERROR("  Unexpected MOC elevations");
+      }
+   }
+
+   reportTest("Integration: Line MOC chain construction and execution", Passed);
 }
 
 //------------------------------------------------------------------------------
@@ -1272,8 +1373,20 @@ int main(int argc, char *argv[]) {
       testOutputFieldsCreated();
       testStreamOutput();
       testTimeMeanRestart(DefEnv, Mesh, VCoord, ModelClock);
-      testMaskedMOCChainConstruction(Mesh, VCoord);
+      testLineMOCChainConstruction(Mesh, VCoord);
       testSampledReductionUpstreamCompute(Mesh, VCoord, ModelClock);
+
+      // These add unscheduled nodes; run after tests of the configured graph.
+      testParserOperands(Mesh, VCoord);
+
+      // Fatal parser checks run separately because ABORT_ERROR terminates MPI.
+      // Pass a malformed expression after --parser-invalid and check the
+      // diagnostic, not just the nonzero exit status.
+      if (argc == 3 && std::string(argv[1]) == "--parser-invalid") {
+         Analysis::getDefault()->parseChainAndBuildOps(argv[2]);
+         reportTest("Parser: malformed expression unexpectedly accepted",
+                    false);
+      }
 
       if (NumFailed > 0) {
          ErrCode = 1;

@@ -1634,6 +1634,57 @@ void testTimeMeanOpSamplingPerDay(const MachEnv *Env, const HorzMesh *Mesh,
 }
 
 //------------------------------------------------------------------------------
+// Non-mesh samples that are always missing remain fill values. Always-valid
+// samples retain the ordinary count mean, and a new period resets the mask.
+template <typename ArrayT>
+void testTimeMeanPersistentFill(const MachEnv *Env, const HorzMesh *Mesh,
+                                const VertCoord *VCoord, Clock *ModelClock,
+                                const std::string &Type) {
+   using ScalarT          = typename ArrayT::non_const_value_type;
+   const std::string Name = "TimeMeanFill" + Type;
+   const std::string Dim  = "TimeMeanFillEntries";
+   Dimension::create(Dim, 2);
+   auto Input = Field::create(Name, "Persistent fill test", "m", "",
+                              ScalarT(-100), ScalarT(100), 1, {Dim});
+   ArrayT Data(Name, 2);
+   Input->template attachData<ArrayT>(Data);
+   R8 Seconds;
+   ModelClock->getTimeStep().get(Seconds, TimeUnits::Seconds);
+   const std::string Period =
+       std::to_string(static_cast<int>(3 * Seconds)) + "seconds";
+   auto Op = AnalysisOpFactory::createOp(
+       "TimeMean", {Name}, makeOpConfig(opParam("Period", Period)));
+   Op->initialize(Env, Mesh, VCoord, makeOpConfig());
+   const auto Start = ModelClock->getCurrentTime();
+   TimeInterval Window(3 * Seconds, TimeUnits::Seconds);
+   Alarm PeriodAlarm(Name + "Alarm", Window, Start);
+   Op->setPeriodAlarm(&PeriodAlarm);
+   bool Passed = true;
+   for (I4 PeriodIndex = 0; PeriodIndex < 2; ++PeriodIndex) {
+      for (I4 Step = 1; Step <= 3; ++Step) {
+         auto Host = createHostMirrorCopy(Data);
+         Host(0)   = static_cast<ScalarT>(Step);
+         Host(1)   = PeriodIndex == 0 ? FillValue<ScalarT>
+                                      : static_cast<ScalarT>(2 * Step);
+         deepCopy(Data, Host);
+         auto Now = Start + TimeInterval((3 * PeriodIndex + Step) * Seconds,
+                                         TimeUnits::Seconds);
+         PeriodAlarm.updateStatus(Now);
+         Op->compute(Now);
+      }
+      auto Result =
+          createHostMirrorCopy(Field::get(Op->getOutputFieldNames()[0])
+                                   ->getDataArray<Array1DReal>());
+      Passed = Passed && Result(0) == Real(2) &&
+               Result(1) == (PeriodIndex == 0 ? FillValueReal : Real(4));
+      PeriodAlarm.reset(Start + TimeInterval(3 * (PeriodIndex + 1) * Seconds,
+                                             TimeUnits::Seconds));
+   }
+   reportTest("TimeMeanOp: persistent fill and period reset " + Type, Passed);
+   Op.reset();
+   Field::destroy(Name);
+}
+
 // Test TimeMeanOp with all array types
 void testTimeMeanOp(const MachEnv *Env, const HorzMesh *Mesh,
                     const VertCoord *VCoord, Clock *ModelClock) {
@@ -1661,6 +1712,12 @@ void testTimeMeanOp(const MachEnv *Env, const HorzMesh *Mesh,
    testTimeMeanOpSamplingInterval(Env, Mesh, VCoord, ModelClock);
 
    testTimeMeanOpSamplingPerDay(Env, Mesh, VCoord, ModelClock);
+
+   testTimeMeanPersistentFill<Array1DI4>(Env, Mesh, VCoord, ModelClock, "I4");
+   testTimeMeanPersistentFill<Array1DI8>(Env, Mesh, VCoord, ModelClock, "I8");
+   testTimeMeanPersistentFill<Array1DR4>(Env, Mesh, VCoord, ModelClock, "R4");
+   testTimeMeanPersistentFill<Array1DR8>(Env, Mesh, VCoord, ModelClock, "R8");
+   Dimension::destroy("TimeMeanFillEntries");
 }
 
 //------------------------------------------------------------------------------
@@ -1766,6 +1823,21 @@ void testScalarMultiplyOpType(const std::string &TypeName, const MachEnv *Env,
       LOG_ERROR("  Expected: {}, Scalar: {}", static_cast<Real>(ExpectedValue),
                 Scalar);
    }
+
+   // A missing sample must remain recognizable after scaling, for every rank
+   // and scalar type. Keep the numeric scaling checks above independent.
+   auto Input = Field::get(FieldName)->template getDataArray<ArrayType>();
+   deepCopy(Input, FillValue<ScalarT>);
+   MultOp->compute(TestTime);
+   auto Missing =
+       createHostMirrorCopy(Field::get(MultOp->getOutputFieldNames()[0])
+                                ->template getDataArray<ArrayType>());
+   bool FillPassed = true;
+   for (std::size_t I = 0; I < Missing.size(); ++I) {
+      FillPassed = FillPassed && Missing.data()[I] == FillValue<ScalarT>;
+   }
+   reportTest("ScalarMultiplyOp: preserves fill values " + TypeName,
+              FillPassed);
 }
 
 //------------------------------------------------------------------------------
@@ -3422,6 +3494,400 @@ void testTransectAccumulatorOp(const MachEnv *Env, const HorzMesh *Mesh,
    checkOutputMetadata("TransectAccumulatorOp", OutputNames[0], "m3/s", "", "");
 }
 
+// Test all floating-point ranks, including the complete interface column.
+template <typename ArrayT>
+void testCellToEdgeVariant(const MachEnv *Env, const HorzMesh *Mesh,
+                           const VertCoord *VCoord, const std::string &Name) {
+   using ScalarT     = typename ArrayT::non_const_value_type;
+   constexpr I4 Rank = ArrayT::rank;
+   constexpr I4 HDim = Rank == 3 ? 1 : 0;
+   const I4 NK       = VCoord->NVertLayersP1;
+   Dimension::create("CellToEdgeTestComponent", 2);
+   std::vector<std::string> Dims = {"NCells"};
+   if constexpr (Rank == 2)
+      Dims = {"NCells", "NVertLayersP1"};
+   if constexpr (Rank == 3)
+      Dims = {"CellToEdgeTestComponent", "NCells", "NVertLayersP1"};
+   auto Input =
+       Field::create(Name, "Cell interpolation test", TestUnits, TestStdName,
+                     ScalarT(-1e20), ScalarT(1e20), Rank, Dims);
+   ArrayT Data;
+   if constexpr (Rank == 1)
+      Data = ArrayT(Name, Mesh->NCellsSize);
+   else if constexpr (Rank == 2)
+      Data = ArrayT(Name, Mesh->NCellsSize, NK);
+   else
+      Data = ArrayT(Name, 2, Mesh->NCellsSize, NK);
+   Input->template attachData<ArrayT>(Data);
+   auto Host   = createHostMirrorCopy(Data);
+   const I4 NI = Rank == 3 ? 2 : 1;
+   const I4 NL = Rank == 1 ? 1 : NK;
+   for (I4 I = 0; I < NI; ++I)
+      for (I4 C = 0; C < Mesh->NCellsSize; ++C)
+         for (I4 K = 0; K < NL; ++K) {
+            ScalarT Value = ScalarT(4 * I + C + 2 * K);
+            if constexpr (Rank == 1)
+               Host(C) = Value;
+            else if constexpr (Rank == 2)
+               Host(C, K) = Value;
+            else
+               Host(I, C, K) = Value;
+         }
+   deepCopy(Data, Host);
+
+   // Synthetic missing neighbors exercise boundaries even on a closed mesh.
+   // Restore device connectivity before returning; do not change its host copy.
+   HostArray2DI4 Saved("CellToEdgeSavedConnectivity",
+                       Mesh->CellsOnEdge.extent(0),
+                       Mesh->CellsOnEdge.extent(1));
+   deepCopy(Saved, Mesh->CellsOnEdge);
+   HostArray2DI4 Crossings("CellToEdgeTestConnectivity", Saved.layout());
+   deepCopy(Crossings, Saved);
+   if (Mesh->NEdgesOwned > 0)
+      Crossings(0, 0) = -1;
+   if (Mesh->NEdgesOwned > 1)
+      Crossings(1, 1) = Mesh->NCellsAll;
+   deepCopy(Mesh->CellsOnEdge, Crossings);
+
+   auto Op = AnalysisOpFactory::createOp("CellToEdge", {Name}, makeOpConfig());
+   Op->initialize(Env, Mesh, VCoord, makeOpConfig());
+   TimeInstant Now;
+   Op->compute(Now);
+   const auto OutputName = Op->getOutputFieldNames()[0];
+   auto Output           = Field::get(OutputName);
+   auto Result = createHostMirrorCopy(Output->template getDataArray<ArrayT>());
+   std::vector<std::string> OutDims;
+   Output->getDimNames(OutDims);
+   Dims[HDim] = "NEdges";
+   bool Passed =
+       OutDims == Dims &&
+       Result.extent(HDim) == Dimension::get("NEdges")->getLengthLocal() &&
+       Op->isCacheValid(Now);
+   for (I4 I = 0; I < NI; ++I)
+      for (I4 E = 0; E < Result.extent_int(HDim); ++E)
+         for (I4 K = 0; K < NL; ++K) {
+            ScalarT Expected = FillValue<ScalarT>;
+            if (E < Mesh->NEdgesOwned) {
+               const I4 C0 = Crossings(E, 0);
+               const I4 C1 = Crossings(E, 1);
+               if (C0 >= 0 && C1 >= 0 && C0 < Mesh->NCellsAll &&
+                   C1 < Mesh->NCellsAll)
+                  Expected =
+                      ScalarT(4 * I + 2 * K) + ScalarT(0.5) * ScalarT(C0 + C1);
+            }
+            ScalarT Actual;
+            if constexpr (Rank == 1)
+               Actual = Result(E);
+            else if constexpr (Rank == 2)
+               Actual = Result(E, K);
+            else
+               Actual = Result(I, E, K);
+            Passed = Passed && Actual == Expected;
+         }
+   reportTest("CellToEdge: means, dimensions and missing neighbors " + Name,
+              Passed);
+   checkOutputMetadata("CellToEdge", OutputName, TestUnits, TestStdName, "");
+
+   // Recomputing from missing inputs must clear earlier results.
+   deepCopy(Data, FillValue<ScalarT>);
+   Op->compute(Now);
+   Result = createHostMirrorCopy(Output->template getDataArray<ArrayT>());
+   bool MissingPassed = true;
+   for (std::size_t J = 0; J < Result.size(); ++J)
+      MissingPassed = MissingPassed && Result.data()[J] == FillValue<ScalarT>;
+   reportTest("CellToEdge: input fill propagation " + Name, MissingPassed);
+   deepCopy(Mesh->CellsOnEdge, Saved);
+   Op.reset();
+   Field::destroy(Name);
+}
+
+//------------------------------------------------------------------------------
+// Test CellToEdgeOp with all supported array types
+void testCellToEdgeOp(const MachEnv *Env, const HorzMesh *Mesh,
+                      const VertCoord *VCoord) {
+
+   // 1D arrays
+   testCellToEdgeVariant<Array1DR4>(Env, Mesh, VCoord, "CellEdge1R4");
+   testCellToEdgeVariant<Array1DR8>(Env, Mesh, VCoord, "CellEdge1R8");
+
+   // 2D arrays
+   testCellToEdgeVariant<Array2DR4>(Env, Mesh, VCoord, "CellEdge2R4");
+   testCellToEdgeVariant<Array2DR8>(Env, Mesh, VCoord, "CellEdge2R8");
+
+   // 3D arrays
+   testCellToEdgeVariant<Array3DR4>(Env, Mesh, VCoord, "CellEdge3R4");
+   testCellToEdgeVariant<Array3DR8>(Env, Mesh, VCoord, "CellEdge3R8");
+   Dimension::destroy("CellToEdgeTestComponent");
+}
+
+//------------------------------------------------------------------------------
+// Synthetic edges isolate crossing signs, equality, wrapping, and ownership.
+template <typename ArrayT>
+void testLineCrossingsVariant(const MachEnv *Env, const HorzMesh *Mesh,
+                              const VertCoord *VCoord,
+                              const std::string &TypeName) {
+   using ScalarT = typename ArrayT::non_const_value_type;
+   if (Mesh->NCellsAll < 4) {
+      reportTest("LineCrossings: synthetic mesh requires four local cells",
+                 false);
+      return;
+   }
+   const std::string LatName = "CrossingLat" + TypeName;
+   const std::string LonName = "CrossingLon" + TypeName;
+   ArrayT Lat(LatName, Mesh->NCellsSize), Lon(LonName, Mesh->NCellsSize);
+   auto LatField = Field::create(LatName, "Synthetic latitude", "radian", "",
+                                 ScalarT(-4), ScalarT(4), 1, {"NCells"});
+   auto LonField = Field::create(LonName, "Synthetic longitude", "radian", "",
+                                 ScalarT(-7), ScalarT(7), 1, {"NCells"});
+   LatField->template attachData<ArrayT>(Lat);
+   LonField->template attachData<ArrayT>(Lon);
+   auto LatH             = createHostMirrorCopy(Lat);
+   auto LonH             = createHostMirrorCopy(Lon);
+   const R8 ToRadians    = std::acos(R8(-1)) / 180;
+   const R8 LatDegrees[] = {-1, 1, 0, 1};
+   const R8 LonDegrees[] = {175, -175, 0, -175};
+   for (I4 C = 0; C < 4; ++C) {
+      LatH(C) = static_cast<ScalarT>(LatDegrees[C] * ToRadians);
+      LonH(C) = static_cast<ScalarT>(LonDegrees[C] * ToRadians);
+   }
+   deepCopy(Lat, LatH);
+   deepCopy(Lon, LonH);
+   HostArray2DI4 Saved("LineCrossingsSavedCells", Mesh->CellsOnEdge.extent(0),
+                       2);
+   deepCopy(Saved, Mesh->CellsOnEdge);
+   HostArray2DI4 Cells("LineCrossingsSyntheticCells", Saved.layout());
+   deepCopy(Cells, Saved);
+   const I4 Pairs[][2] = {{0, 1}, {1, 0}, {0, 2}, {2, 3}, {-1, 1}, {1, 3}};
+   for (I4 E = 0; E < Mesh->NEdgesOwned; ++E) {
+      Cells(E, 0) = Pairs[E % 6][0];
+      Cells(E, 1) = Pairs[E % 6][1];
+   }
+   deepCopy(Mesh->CellsOnEdge, Cells);
+
+   for (I4 Case = 0; Case < 3; ++Case) {
+      const std::string Family = TypeName + std::to_string(Case);
+      Config Options           = makeOpConfig(opParam("FamilyName", Family),
+                                              opParam("MinLat", Case == 2 ? 0. : -1.),
+                                              opParam("MaxLat", Case == 2 ? 0. : 1.));
+      if (Case != 2)
+         Options.add("LatSpacing", 1.);
+      if (Case == 1) {
+         Options.add("MinLon", 170.);
+         Options.add("MaxLon", -170.);
+      }
+      auto Op = AnalysisOpFactory::createOp("LineCrossings", {LatName, LonName},
+                                            Options);
+      Op->initialize(Env, Mesh, VCoord, Options);
+      TimeInstant Now;
+      Op->compute(Now);
+      auto Output  = Field::get(Op->getOutputFieldNames()[0]);
+      auto Offsets = createHostMirrorCopy(Output->getDataArray<Array1DI4>());
+      auto Meta    = Output->getAllMetadata();
+      auto Edges   = createHostMirrorCopy(
+          std::any_cast<Array1DI4>(Meta->at("CrossingEdges")));
+      auto Signs = createHostMirrorCopy(
+          std::any_cast<Array1DI4>(Meta->at("CrossingSigns")));
+      const auto Lines =
+          std::any_cast<std::vector<R8>>(Meta->at("LineLatitudes"));
+      bool Passed = Op->isCacheValid(Now) &&
+                    Offsets.extent(0) == (Case == 2 ? 2 : 4) && Offsets(0) == 0;
+      I4 Position = 0;
+      for (std::size_t L = 0; L < Lines.size(); ++L) {
+         Passed = Passed && Offsets(L) == Position;
+         for (I4 E = 0; E < Mesh->NEdgesOwned; ++E) {
+            const I4 Pattern  = E % 6;
+            const bool AtZero = Lines[L] == 0;
+            const bool AtOne  = Lines[L] == 1;
+            bool Crosses      = (AtZero && Pattern <= 2) ||
+                           (AtOne && (Pattern <= 1 || Pattern == 3));
+            if (Case == 1 && Pattern >= 2)
+               Crosses = false;
+            if (!Crosses)
+               continue;
+            if (Position >= Edges.extent_int(0)) {
+               Passed = false;
+            } else {
+               Passed = Passed && Edges(Position) == E &&
+                        Signs(Position) == (Pattern == 1 ? -1 : 1);
+            }
+            ++Position;
+         }
+      }
+      Passed = Passed && Position == Edges.extent_int(0) &&
+               Signs.extent(0) == Edges.extent(0) &&
+               Offsets(Lines.size()) == Position;
+      reportTest("LineCrossings: CSR selection " + Family, Passed);
+      checkOutputMetadata("LineCrossings", Op->getOutputFieldNames()[0], "1",
+                          "", "");
+      // Cached static crossings do not change when compute is repeated.
+      Op->compute(Now);
+      auto Again  = createHostMirrorCopy(Output->getDataArray<Array1DI4>());
+      bool Cached = true;
+      for (I4 L = 0; L < Again.extent_int(0); ++L)
+         Cached = Cached && Again(L) == Offsets(L);
+      reportTest("LineCrossings: static cache " + Family, Cached);
+   }
+   deepCopy(Mesh->CellsOnEdge, Saved);
+   Field::destroy(LatName);
+   Field::destroy(LonName);
+}
+
+void testLineCrossingsOp(const MachEnv *Env, const HorzMesh *Mesh,
+                         const VertCoord *VCoord) {
+   testLineCrossingsVariant<Array1DR4>(Env, Mesh, VCoord, "R4");
+   testLineCrossingsVariant<Array1DR8>(Env, Mesh, VCoord, "R8");
+}
+
+//------------------------------------------------------------------------------
+// Compare two tilted columns to the direct layer-fraction definition.
+template <typename ArrayT>
+void testLineTransportVariant(const MachEnv *Env, const HorzMesh *Mesh,
+                              const VertCoord *VCoord,
+                              const std::string &Type) {
+   using ScalarT = typename ArrayT::non_const_value_type;
+   if (VCoord->NVertLayers < 2 || Mesh->NEdgesOwned < 2) {
+      reportTest("LineTransport: needs two owned edges and two layers", false);
+      return;
+   }
+   const std::string Name = "TransportTest" + Type;
+   const std::string CN = Name + "Crossings", ZN = Name + "Interfaces";
+   Dimension::create("TransportTestOffsets", 3);
+   auto C = Field::create(CN, "Test CSR", "1", "", I4(0), I4(2), 1,
+                          {"TransportTestOffsets"});
+   Array1DI4 O(CN, 3), E(Name + "Edges", 2), S(Name + "Signs", 2);
+   C->attachData<Array1DI4>(O);
+   auto OH = createHostMirrorCopy(O), EH = createHostMirrorCopy(E);
+   auto SH = createHostMirrorCopy(S);
+   OH(0)   = 0;
+   OH(1) = OH(2) = 2;
+   EH(0)         = 0;
+   EH(1)         = 1;
+   SH(0)         = 1;
+   SH(1)         = -1;
+   deepCopy(O, OH);
+   deepCopy(E, EH);
+   deepCopy(S, SH);
+   C->addMetadata("LineLatitudes", std::vector<R8>{0, 1});
+   C->addMetadata("CrossingEdges", E);
+   C->addMetadata("CrossingSigns", S);
+   auto TF = Field::create(Name, "Transport", "m3 s-1", "", ScalarT(-100),
+                           ScalarT(100), 2, {"NEdges", "NVertLayers"});
+   auto ZF = Field::create(ZN, "Interfaces", "m", "", ScalarT(-100),
+                           ScalarT(100), 2, {"NEdges", "NVertLayersP1"});
+   ArrayT T(Name, Mesh->NEdgesSize, VCoord->NVertLayers);
+   ArrayT Z(ZN, Mesh->NEdgesSize, VCoord->NVertLayersP1);
+   TF->template attachData<ArrayT>(T);
+   ZF->template attachData<ArrayT>(Z);
+   auto TH = createHostMirrorCopy(T), ZH = createHostMirrorCopy(Z);
+   const R8 Flux[2][2]      = {{2, -2}, {4, -4}};
+   const R8 Interface[2][3] = {{0, -10, -30}, {0, -20, -40}};
+   for (I4 J = 0; J < 2; ++J) {
+      for (I4 K = 0; K < 2; ++K)
+         TH(J, K) = Flux[J][K];
+      for (I4 K = 0; K < 3; ++K)
+         ZH(J, K) = Interface[J][K];
+   }
+   deepCopy(T, TH);
+   deepCopy(Z, ZH);
+   HostArray1DI4 SavedMin("TransportSavedMin", Mesh->NEdgesSize);
+   HostArray1DI4 SavedMax("TransportSavedMax", Mesh->NEdgesSize);
+   deepCopy(SavedMin, VCoord->MinLayerEdgeBot);
+   deepCopy(SavedMax, VCoord->MaxLayerEdgeTop);
+   HostArray1DI4 Min("TransportMin", Mesh->NEdgesSize);
+   HostArray1DI4 Max("TransportMax", Mesh->NEdgesSize);
+   deepCopy(Min, SavedMin);
+   deepCopy(Max, SavedMax);
+   Min(0) = Min(1) = 0;
+   Max(0) = Max(1) = 1;
+   deepCopy(VCoord->MinLayerEdgeBot, Min);
+   deepCopy(VCoord->MaxLayerEdgeTop, Max);
+   const std::vector<R8> Elevations = {1, 0, -5, -10, -20, -30, -40, -41};
+   auto Options = makeOpConfig(opParam("Elevations", Elevations));
+   auto Op =
+       AnalysisOpFactory::createOp("LineTransport", {Name, CN, ZN}, Options);
+   Op->initialize(Env, Mesh, VCoord, Options);
+   TimeInstant Now;
+   Op->compute(Now);
+   auto Out        = Field::get(Op->getOutputFieldNames()[0]);
+   auto Result     = createHostMirrorCopy(Out->getDataArray<Array2DR8>());
+   const I4 NRanks = globalSum(I4(1), Env->getComm());
+   bool Passed     = Op->isCacheValid(Now);
+   for (std::size_t I = 0; I < Elevations.size(); ++I) {
+      R8 Expected = 0;
+      for (I4 J = 0; J < 2; ++J)
+         for (I4 K = 0; K < 2; ++K) {
+            const R8 Fraction = std::min(
+                R8(1),
+                std::max(R8(0), (Elevations[I] - Interface[J][K + 1]) /
+                                    (Interface[J][K] - Interface[J][K + 1])));
+            Expected -= (J == 0 ? 1 : -1) * Flux[J][K] * Fraction;
+         }
+      Expected *= NRanks;
+      if (I == 0 || I == Elevations.size() - 1)
+         Expected = FillValue<R8>;
+      const bool Matches =
+          Expected == FillValue<R8>
+              ? Result(0, I) == Expected
+              : std::abs(Result(0, I) - Expected) <=
+                    1e-12 * std::max(R8(1), std::abs(Expected));
+      Passed = Passed && Matches && Result(1, I) == FillValue<R8>;
+   }
+   reportTest("LineTransport: tilted layers, signs and masking " + Type,
+              Passed);
+   checkOutputMetadata("LineTransport", Op->getOutputFieldNames()[0], "m3 s-1",
+                       "", "");
+   Op->compute(Now);
+   auto Again  = createHostMirrorCopy(Out->getDataArray<Array2DR8>());
+   bool Repeat = true;
+   for (std::size_t I = 0; I < Elevations.size(); ++I)
+      Repeat = Repeat && Again(0, I) == Result(0, I);
+   reportTest("LineTransport: repeated computation " + Type, Repeat);
+
+   // Construct before the shared elevation field is populated, as happens
+   // before InitialState/RestartRead. Fill the same array later and verify
+   // that the operator uses it instead of a constructor-time copy.
+   const std::string TargetName = Name + "FixedElevations";
+   const std::string TargetDim  = TargetName + "Dim";
+   Dimension::create(TargetDim, static_cast<I4>(Elevations.size()));
+   auto TargetField = Field::create(TargetName, "Fixed test elevations", "m",
+                                    "", R8(-100), R8(100), 1, {TargetDim});
+   Array1DR8 TargetData(TargetName, Elevations.size());
+   TargetField->attachData<Array1DR8>(TargetData);
+   auto LateOptions = makeOpConfig(opParam("ElevationField", TargetName),
+                                   opParam("OutputName", Name + "LateBound"));
+   auto LateOp = AnalysisOpFactory::createOp("LineTransport", {Name, CN, ZN},
+                                             LateOptions);
+   LateOp->initialize(Env, Mesh, VCoord, LateOptions);
+   auto TargetHost = createHostMirrorCopy(TargetData);
+   for (std::size_t I = 0; I < Elevations.size(); ++I)
+      TargetHost(I) = Elevations[I];
+   deepCopy(TargetData, TargetHost);
+   LateOp->compute(Now);
+   auto LateResult = createHostMirrorCopy(
+       Field::get(LateOp->getOutputFieldNames()[0])->getDataArray<Array2DR8>());
+   bool LatePassed = true;
+   for (I4 L = 0; L < 2; ++L)
+      for (std::size_t I = 0; I < Elevations.size(); ++I)
+         LatePassed = LatePassed && LateResult(L, I) == Result(L, I);
+   reportTest("LineTransport: late-bound elevation field " + Type, LatePassed);
+   LateOp.reset();
+   Field::destroy(TargetName);
+   Dimension::destroy(TargetDim);
+   deepCopy(VCoord->MinLayerEdgeBot, SavedMin);
+   deepCopy(VCoord->MaxLayerEdgeTop, SavedMax);
+   Op.reset();
+   Field::destroy(Name);
+   Field::destroy(ZN);
+   Field::destroy(CN);
+}
+
+void testLineTransportOp(const MachEnv *Env, const HorzMesh *Mesh,
+                         const VertCoord *VCoord) {
+   testLineTransportVariant<Array2DR4>(Env, Mesh, VCoord, "R4");
+   testLineTransportVariant<Array2DR8>(Env, Mesh, VCoord, "R8");
+   Dimension::destroy("TransportTestOffsets");
+}
+
 //===----------------------------------------------------------------------===//
 // Initialization and finalization functions
 //===----------------------------------------------------------------------===//
@@ -3601,6 +4067,12 @@ int main(int argc, char *argv[]) {
       testInheritedMetadata(DefEnv, Mesh, VCoord, ModelClock);
 
       testDerivedUnits(DefEnv, Mesh, VCoord);
+
+      testCellToEdgeOp(DefEnv, Mesh, VCoord);
+
+      testLineCrossingsOp(DefEnv, Mesh, VCoord);
+
+      testLineTransportOp(DefEnv, Mesh, VCoord);
 
       if (NumFailed > 0) {
          Err = 1;

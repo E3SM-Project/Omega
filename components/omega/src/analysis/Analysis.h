@@ -48,6 +48,7 @@
 #include "VertCoord.h"
 #include "operators/Ops.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -113,12 +114,32 @@ class Analysis {
    /// after Analysis construction), and before the first computeAll().
    void applyRestartState();
 
+   /// Registers a task that needs the initialized model state (e.g. initial
+   /// geometry). Groups register these during construction, before the
+   /// initial state or restart is read.
+   void addStateInitTask(
+       std::function<void(bool)> Task ///< [in] task, given ReadRestart
+   );
+
+   /// Runs all registered state-initialization tasks. Must be called once by
+   /// the driver after the initial state or restart read and halo/host
+   /// updates, and before the first computeAll(). ReadRestart tells tasks
+   /// whether their state was restored from a restart file.
+   void finalizeInit(bool ReadRestart ///< [in] state was read from restart
+   );
+
    /// Parses an underscore-delimited operator chain string and instantiates
    /// all operators in the chain that do not yet exist as Fields. For
-   /// example, "Temperature_SpatialMean_TimeMean1day" parses into three
+   /// example, "Temperature_SpatialMean_TimeMean1day" parses into two
    /// operators. If intermediate operators already exist (shared by other
    /// chains), they are reused rather than duplicated. Optionally accepts
    /// a Config object containing parameters for operators in the chain.
+   /// Parenthesized field operands may themselves contain parentheses and
+   /// underscores. Multiple operands are separated by top-level commas, e.g.
+   /// "Transport_LineTransport(Crossings,GeomZInterface_CellToEdge)". Operands
+   /// must name existing Fields; they are not built recursively. Field names
+   /// are taken literally, including whitespace. Empty components, unbalanced
+   /// parentheses, and trailing text after an argument list are rejected.
    void parseChainAndBuildOps(
        const std::string
            &OpChainStr, ///< [in] underscore-delimited chain string
@@ -191,6 +212,9 @@ class Analysis {
    /// alarms are borrowed from IOStream instances and stored in
    /// OperatorNode::ComputeAlarms.
    std::vector<std::unique_ptr<Alarm>> AccumulationAlarms;
+
+   /// Tasks run by finalizeInit() once the model state is available
+   std::vector<std::function<void(bool)>> StateInitTasks;
 
    /// Pointer to the default Analysis instance for easy retrieval
    static Analysis *DefAnalysis;

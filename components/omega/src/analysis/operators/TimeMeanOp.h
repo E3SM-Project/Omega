@@ -93,6 +93,11 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
       auto InputField = Field::get(InputNames[0]);
       auto InputData  = InputField->template getDataArray<ArrayT>();
 
+      InputFill = FillValue<ScalarT>;
+      if (InputField->hasMetadata("_FillValue")) {
+         InputField->getMetadata("_FillValue", InputFill);
+      }
+
       // Get dimension info (number of dims and dimension names)
       auto NDims = InputField->getNumDims();
       std::vector<std::string> DimNames;
@@ -509,10 +514,12 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
          }
       } else {
          // Flat fallback for scalars, rank-1, and non-mesh outputs
+         const ScalarT Missing = InputFill;
          parallelFor(
              {ArraySize}, KOKKOS_LAMBDA(const int FlatIdx) {
+                const ScalarT Value = InputData.data()[FlatIdx];
                 LocOutputData.data()[FlatIdx] =
-                    static_cast<Real>(InputData.data()[FlatIdx]);
+                    Value == Missing ? FillValueReal : static_cast<Real>(Value);
              });
       }
    } // end accumInit
@@ -562,10 +569,28 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
          }
       } else {
          // Flat fallback for scalars, rank-1, and non-mesh outputs
+         const ScalarT Missing = InputFill;
+         I4 MixedSamples       = 0;
+         parallelReduce(
+             {ArraySize},
+             KOKKOS_LAMBDA(int I, I4 &Count) {
+                const bool WasMissing =
+                    LocOutputData.data()[I] == FillValueReal;
+                const bool IsMissing = InputData.data()[I] == Missing;
+                if (WasMissing != IsMissing)
+                   ++Count;
+             },
+             MixedSamples);
+         if (MixedSamples != 0) {
+            ABORT_ERROR("TimeMeanOp: Mixed valid/missing samples require a "
+                        "temporal missing-data policy for {}",
+                        InputNames[0]);
+         }
          parallelFor(
              {ArraySize}, KOKKOS_LAMBDA(const int FlatIdx) {
-                LocOutputData.data()[FlatIdx] +=
-                    static_cast<Real>(InputData.data()[FlatIdx]);
+                if (InputData.data()[FlatIdx] != Missing)
+                   LocOutputData.data()[FlatIdx] +=
+                       static_cast<Real>(InputData.data()[FlatIdx]);
              });
       }
    } // end accumAdd
@@ -615,7 +640,8 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
          // Flat fallback for scalars, rank-1, and non-mesh outputs
          parallelFor(
              {ArraySize}, KOKKOS_LAMBDA(const int FlatIdx) {
-                LocOutputData.data()[FlatIdx] *= InvNumAccum;
+                if (LocOutputData.data()[FlatIdx] != FillValueReal)
+                   LocOutputData.data()[FlatIdx] *= InvNumAccum;
              });
       }
    } // end finalize
@@ -666,6 +692,9 @@ template <typename ArrayT> class TimeMeanOp : public AnalysisOperator {
    /// Output data array matching input layout but with Real type, used to
    /// accumulate sum and store the final time-averaged mean
    OutputArrayT OutputData;
+
+   /// Missing marker for the flat non-columnar accumulation path.
+   ScalarT InputFill;
 
    /// Number of values accumulated in current averaging period
    I4 NumAccum;

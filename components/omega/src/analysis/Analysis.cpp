@@ -15,6 +15,46 @@
 
 namespace OMEGA {
 
+namespace {
+
+// Split only at the outermost level, rejecting unbalanced or empty parts.
+std::vector<std::string> splitAnalysisExpression(const std::string &Expression,
+                                                 char Delimiter) {
+   std::vector<std::string> Parts;
+   std::string Part;
+   I4 Depth = 0;
+   for (char C : Expression) {
+      if (C == '(') {
+         ++Depth;
+      } else if (C == ')') {
+         if (Depth == 0) {
+            ABORT_ERROR("Analysis: Mismatched parentheses in {}", Expression);
+         }
+         --Depth;
+      }
+      if (C == Delimiter && Depth == 0) {
+         if (Part.empty()) {
+            ABORT_ERROR("Analysis: Empty expression component in {}",
+                        Expression);
+         }
+         Parts.push_back(Part);
+         Part.clear();
+      } else {
+         Part += C;
+      }
+   }
+   if (Depth != 0) {
+      ABORT_ERROR("Analysis: Mismatched parentheses in {}", Expression);
+   }
+   if (Part.empty()) {
+      ABORT_ERROR("Analysis: Empty expression component in {}", Expression);
+   }
+   Parts.push_back(Part);
+   return Parts;
+}
+
+} // namespace
+
 // Create the static class members
 Analysis *Analysis::DefAnalysis = nullptr;
 std::map<std::string, std::unique_ptr<Analysis>> Analysis::AllAnalysisObjects;
@@ -173,34 +213,41 @@ Analysis::Analysis(const std::string &InName, const MachEnv *InEnv,
 void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
                                      const Config &OpConfig) {
 
-   // Split the chain string on underscore delimiters, but not within
-   // parentheses
-   std::vector<std::string> ChainVec;
-   std::string Part;
-   int Depth = 0;
-   for (char C : OpChainStr) {
-      if (C == '(') {
-         ++Depth;
-         Part += C;
-      } else if (C == ')') {
-         --Depth;
-         Part += C;
-      } else if (C == '_' && Depth == 0) {
-         ChainVec.push_back(Part);
-         Part.clear();
-      } else {
-         Part += C;
+   // Preserve underscores inside operands and validate the entire chain before
+   // constructing any operators.
+   auto ChainVec = splitAnalysisExpression(OpChainStr, '_');
+
+   // Find matching argument delimiters. Validate every token, even when its
+   // output Field already exists.
+   std::vector<std::vector<std::string>> ChainArgs;
+   for (const auto &ChainNode : ChainVec) {
+      std::vector<std::string> Args;
+      auto LParen = ChainNode.find('(');
+      if (LParen != std::string::npos) {
+         I4 Depth           = 0;
+         std::size_t RParen = LParen;
+         for (; RParen < ChainNode.size(); ++RParen) {
+            if (ChainNode[RParen] == '(')
+               ++Depth;
+            else if (ChainNode[RParen] == ')' && --Depth == 0)
+               break;
+         }
+         if (LParen == 0 || RParen != ChainNode.size() - 1) {
+            ABORT_ERROR("Analysis: Invalid argument syntax in {}", ChainNode);
+         }
+         Args = splitAnalysisExpression(
+             ChainNode.substr(LParen + 1, RParen - LParen - 1), ',');
       }
-   }
-   if (!Part.empty()) {
-      ChainVec.push_back(Part);
+      ChainArgs.push_back(Args);
    }
 
    // Build the chain left-to-right, checking at each step if the
    // operator already exists (via Field registry). If not, create it.
    std::string CurChainStr;
-   for (const auto &ChainNode : ChainVec) {
-      std::string Upstream = CurChainStr;
+   for (std::size_t NodeIndex = 0; NodeIndex < ChainVec.size(); ++NodeIndex) {
+      const auto &ChainNode = ChainVec[NodeIndex];
+      const auto &Args      = ChainArgs[NodeIndex];
+      std::string Upstream  = CurChainStr;
 
       // Build up the current chain string progressively
       if (CurChainStr.empty()) {
@@ -267,6 +314,12 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
             continue;
          }
 
+         // CellToEdge operator: mean of each edge's two cells
+         if (ChainNode == "CellToEdge") {
+            registerAnalysisOp(ChainNode, {Upstream}, OpConfig);
+            continue;
+         }
+
          // PrefixSum operator - plain or with optional BC argument
          // Syntax: "PrefixSum" or "PrefixSum(BC=SomeFieldName)"
          if (ChainNode == "PrefixSum") {
@@ -274,17 +327,13 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
             continue;
          }
          if (ChainNode.substr(0, 10) == "PrefixSum(") {
-            auto LParen = ChainNode.find('(');
-            auto RParen = ChainNode.find(')');
-            if (RParen == std::string::npos || RParen < LParen) {
-               ABORT_ERROR(
-                   "Analysis: Mismatched parentheses in PrefixSum token {}",
-                   ChainNode);
+            if (Args.size() != 1) {
+               ABORT_ERROR("Analysis: PrefixSum expects one argument in {}",
+                           ChainNode);
             }
-            std::string ArgStr =
-                ChainNode.substr(LParen + 1, RParen - LParen - 1);
+            const auto &ArgStr = Args[0];
             // Expected format: "BC=FieldName"
-            if (ArgStr.substr(0, 3) == "BC=") {
+            if (ArgStr.substr(0, 3) == "BC=" && ArgStr.size() > 3) {
                std::string BCFieldName = ArgStr.substr(3);
                registerAnalysisOp("PrefixSum", {Upstream, BCFieldName},
                                   OpConfig);
@@ -304,14 +353,16 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
          // Config.
          auto LParen = ChainNode.find('(');
          if (LParen != std::string::npos) {
-            auto RParen = ChainNode.find(')');
-            if (RParen == std::string::npos || RParen < LParen) {
-               ABORT_ERROR("Analysis: Mismatched parentheses in chain token {}",
+            std::string OpName = ChainNode.substr(0, LParen);
+            if ((OpName == "ScalarMultiply" || OpName == "ExtractRegion" ||
+                 OpName == "BinnedAccumulator" ||
+                 OpName == "TransectAccumulator" ||
+                 OpName == "BinaryMultiply") &&
+                Args.size() != 1) {
+               ABORT_ERROR("Analysis: {} expects one argument in {}", OpName,
                            ChainNode);
             }
-            std::string OpName = ChainNode.substr(0, LParen);
-            std::string ArgStr =
-                ChainNode.substr(LParen + 1, RParen - LParen - 1);
+            const auto &ArgStr = Args[0];
 
             // ScalarMultiply takes a scalar value, not a field name
             if (OpName == "ScalarMultiply") {
@@ -336,8 +387,11 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
                registerAnalysisOp(
                    OpName, {Upstream, MaskFieldName, SignFieldName}, OpConfig);
             } else {
-               // Other operators (like BinaryMultiply) take a field name
-               registerAnalysisOp(OpName, {Upstream, ArgStr}, OpConfig);
+               // General operands are references to existing Fields, not
+               // expressions to construct recursively. The factory checks them.
+               std::vector<std::string> Inputs = {Upstream};
+               Inputs.insert(Inputs.end(), Args.begin(), Args.end());
+               registerAnalysisOp(OpName, Inputs, OpConfig);
             }
             continue;
          }
@@ -604,6 +658,20 @@ void Analysis::applyRestartState() {
       }
    }
 } // end applyRestartState
+
+//------------------------------------------------------------------------------
+// Stores a task that requires the initialized model state.
+void Analysis::addStateInitTask(std::function<void(bool)> Task) {
+   StateInitTasks.push_back(std::move(Task));
+} // end addStateInitTask
+
+//------------------------------------------------------------------------------
+// Runs the registered state-initialization tasks in registration order.
+void Analysis::finalizeInit(bool ReadRestart) {
+   for (auto &Task : StateInitTasks) {
+      Task(ReadRestart);
+   }
+} // end finalizeInit
 
 //------------------------------------------------------------------------------
 // Returns a reference to the ModelClock pointer. This is used by

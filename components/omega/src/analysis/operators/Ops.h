@@ -26,9 +26,12 @@
 
 #include "operators/BinaryMultiplyOp.h"
 #include "operators/BinnedAccumulatorOp.h"
+#include "operators/CellToEdgeOp.h"
 #include "operators/CoordinateBinningOp.h"
 #include "operators/ExtractRegionOp.h"
 #include "operators/HorzMeanOp.h"
+#include "operators/LineCrossingsOp.h"
+#include "operators/LineTransportOp.h"
 #include "operators/PrefixSumOp.h"
 #include "operators/PseudoToGeometricOp.h"
 #include "operators/ScalarMultiplyOp.h"
