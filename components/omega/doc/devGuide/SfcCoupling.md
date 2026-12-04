@@ -78,7 +78,28 @@ and reset behavior are described in the
 on device (`AvgSfcTemperature`), invariant at all times. `copyToHost()`
 converts it to in-situ temperature in Kelvin (via TEOS-10, when in use)
 into the host mirror `AvgSfcTemperatureH`, once per coupling interval.
-All other averaged fields keep the same units and value on host and device.
+Likewise, the averaged salinity is Absolute Salinity on device
+(`AvgSfcSalinity`) and Practical Salinity in `AvgSfcSalinityH`. All other
+averaged fields keep the same units and value on host and device.
+
+### Salinity at the coupler
+
+Omega's salinity tracer is Absolute Salinity (g/kg), but E3SM's coupler and
+other components work only in Practical Salinity. Every salinity and salt
+flux is therefore converted where it crosses the coupler, and nowhere else,
+so standalone runs and Omega's output are unaffected:
+
+| Coupler field | Direction | Conversion |
+| --- | --- | --- |
+| `So_s` | Export | Per-cell TEOS-10 conversion, `Eos::SalinityConv.calcSpFromSa` (see [EOS](EOS.md)) |
+| `Fioo_frazils` | Export | Divided by `Psu2Gpkg` (uPS) |
+| `Fioi_salt` | Import | Multiplied by `Psu2Gpkg` (uPS) |
+
+The salt fluxes use the constant uPS rather than the per-cell conversion.
+Sea ice carries salt from the cell where it forms to the cell where it
+melts, so per-cell factors that differ between those cells would let the
+total salt in Omega drift. With one constant in both directions, the salt
+Omega gains and loses matches the salt sea ice exchanges.
 
 To keep this invariant, `OcnToCplFields`'s averaged device arrays are
 private: they can only be written via `updateAverages()` (called each

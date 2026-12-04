@@ -219,7 +219,9 @@ Real Sp = LocSalinityConv.calcSpFromSa(ICell, Sa);
 Real Sa = LocSalinityConv.calcSaFromSp(ICell, Sp);
 ```
 
-`SfcCoupling` uses `calcSpFromSa` for the salinity it exports to the coupler.
+`SfcCoupling` uses `calcSpFromSa` for the salinity it exports to the coupler
+(see [Surface Coupling](SfcCoupling.md) for the other salinity conversions
+there).
 
 At a fixed location and pressure, TEOS-10 relates the two salinities by an
 affine map: `Sa = uPS * (1 + SAAR) * Sp` in the open ocean, and a separate

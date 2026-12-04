@@ -210,6 +210,17 @@ int testImportFromCoupler(const CouplingLayout Layout) {
       return arraysEqual(Field, Expected);
    };
 
+   // The sea ice salt flux arrives in Practical terms and is converted to
+   // Absolute on import
+   auto checkSeaIceSaltFlux = [&]() {
+      const int FieldIdx = CouplingParams.ImportIdxMap.at("Fioi_salt");
+      HostArray1DReal Expected("ExpectedFioi_salt", NCells);
+      for (int Cell = 0; Cell < NCells; Cell++) {
+         Expected(Cell) = static_cast<Real>(FieldIdx + Cell) * Psu2Gpkg;
+      }
+      return arraysEqual(DefCoupling->CplToOcn.SeaIceSaltFluxH, Expected);
+   };
+
    auto checkSurfacePressure = [&]() {
       const int BPressIdx = CouplingParams.ImportIdxMap.at("Si_bpress");
       const int PslvIdx   = CouplingParams.ImportIdxMap.at("Sa_pslv");
@@ -235,7 +246,7 @@ int testImportFromCoupler(const CouplingLayout Layout) {
                         "Foxx_lwup") &&
        checkImportField(DefCoupling->CplToOcn.LongWaveHeatFluxDownH,
                         "Faxa_lwdn") &&
-       checkImportField(DefCoupling->CplToOcn.SeaIceSaltFluxH, "Fioi_salt") &&
+       checkSeaIceSaltFlux() &&
        checkImportField(DefCoupling->CplToOcn.SeaIceHeatFluxH, "Fioi_melth") &&
        checkImportField(DefCoupling->CplToOcn.SeaIceFreshWaterFluxH,
                         "Fioi_meltw") &&
