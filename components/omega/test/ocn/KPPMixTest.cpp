@@ -22,6 +22,7 @@
 #include "OceanTestCommon.h"
 #include "OmegaKokkos.h"
 #include "Pacer.h"
+#include "SurfaceFlux.h"
 #include "TimeMgr.h"
 #include "VertCoord.h"
 #include "mpi.h"
@@ -187,12 +188,12 @@ void testStabilityFunctions() {
        KOKKOS_LAMBDA(int ITest, int &ErrorCount) {
           const Real Transition = ITest == 0 ? KPP::ZetaM : KPP::ZetaS;
           const Real Epsilon    = 1.0e-6_Real;
-          const Real Above      = ITest == 0
-                                      ? KPP::kppPhiInvMomentum(Transition + Epsilon)
-                                      : KPP::kppPhiInvScalar(Transition + Epsilon);
-          const Real Below      = ITest == 0
-                                      ? KPP::kppPhiInvMomentum(Transition - Epsilon)
-                                      : KPP::kppPhiInvScalar(Transition - Epsilon);
+          const Real Above = ITest == 0
+                                 ? KPP::kppPhiInvMomentum(Transition + Epsilon)
+                                 : KPP::kppPhiInvScalar(Transition + Epsilon);
+          const Real Below = ITest == 0
+                                 ? KPP::kppPhiInvMomentum(Transition - Epsilon)
+                                 : KPP::kppPhiInvScalar(Transition - Epsilon);
           if (!isApprox(Above, Below, 2.0e-5_Real, 2.0e-5_Real))
              ++ErrorCount;
        },
@@ -517,6 +518,54 @@ void testClampOSBLDepth() {
    checkResult("OSBL depth clamping", NumErrors);
 }
 
+void testShortWaveTransmissionBelowDepth() {
+   int NumErrors = 0;
+
+   parallelReduce(
+       "KPPMixTest-ShortWaveTransmission", {4},
+       KOKKOS_LAMBDA(int ITest, int &ErrorCount) {
+          const Real NearIrFrac  = 0.58_Real;
+          const Real NearIrCoef  = 2.86_Real;
+          const Real RedFrac     = 0.21_Real;
+          const Real BlueFrac    = 0.21_Real;
+          const Real Kr          = 0.4_Real;
+          const Real Kb          = 0.05_Real;
+          const Real Depth       = 2.0_Real;
+          const Real ColumnDepth = ITest == 0   ? 1.0_Real
+                                   : ITest == 1 ? 2.0_Real
+                                                : 50.0_Real;
+
+          const Real Actual = sfcShortWaveTransmissionBelowDepth(
+              Depth, ColumnDepth, NearIrFrac, NearIrCoef, RedFrac, Kr, BlueFrac,
+              Kb);
+
+          Real Expected = 0.0_Real; // column no deeper than Depth
+          if (ITest >= 2) {
+             Expected = NearIrFrac * Kokkos::exp(-NearIrCoef * Depth) +
+                        RedFrac * Kokkos::exp(-Kr * Depth) +
+                        BlueFrac * Kokkos::exp(-Kb * Depth);
+          }
+          if (ITest == 3) {
+             // At zero depth the transmission equals the sum of the band
+             // fractions
+             const Real AtSurface = sfcShortWaveTransmission(
+                 0.0_Real, NearIrFrac, NearIrCoef, RedFrac, Kr, BlueFrac, Kb);
+             Expected = NearIrFrac + RedFrac + BlueFrac;
+             if (!isApprox(AtSurface, Expected, RTol, ATol))
+                ++ErrorCount;
+             return;
+          }
+
+          if (!isApprox(Actual, Expected, RTol, ATol))
+             ++ErrorCount;
+          if (Actual < 0.0_Real || Actual > 1.0_Real)
+             ++ErrorCount;
+       },
+       NumErrors);
+
+   checkResult("shortwave transmission below depth", NumErrors);
+}
+
 void testOSBLIndex() {
    int NumErrors = 0;
 
@@ -767,9 +816,9 @@ void testMatchBothInteriorCoefficients() {
    constexpr Real SmoothAtSigma = 0.5_Real;
    const Real TurbVel           = VonKar * 0.02_Real;
    const Real ExpectedDiffMid   = TestOSBLDepth * TurbVel * SimpleShape +
-                                SmoothAtSigma * ExpectedInteriorDiff;
-   const Real ExpectedViscMid = TestOSBLDepth * TurbVel * SimpleShape +
-                                SmoothAtSigma * ExpectedInteriorVisc;
+                                  SmoothAtSigma * ExpectedInteriorDiff;
+   const Real ExpectedViscMid   = TestOSBLDepth * TurbVel * SimpleShape +
+                                  SmoothAtSigma * ExpectedInteriorVisc;
    const Real MatchDiffShape = ExpectedInteriorDiff / (TestOSBLDepth * TurbVel);
    // The non-local shape is independent of MatchTechnique, so gamma still
    // follows the unmatched scalar shape and vanishes at the OSBL base.
@@ -1192,7 +1241,7 @@ void testOSBLDepth() {
           }
           const Real ZCenter = LayerThickness * (K + 0.5_Real);
           const Real Vt2     = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WindTurbulentScale / 0.25_Real;
+                               TestN * WindTurbulentScale / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -1223,8 +1272,8 @@ void testOSBLDepth() {
        Slope * Slope - 4.0_Real * Quadratic * (RiAbove - 0.25_Real);
    const Real ExpectedBLD =
        ZAbove + (-Slope + Kokkos::sqrt(Discriminant)) / (2.0_Real * Quadratic);
-   const Real ExpectedVt2 = 1.7_Real * UnresolvedShearConstant * 25.0_Real *
-                            TestN * WindTurbulentScale / 0.25_Real;
+   const Real ExpectedVt2    = 1.7_Real * UnresolvedShearConstant * 25.0_Real *
+                               TestN * WindTurbulentScale / 0.25_Real;
    const Real ExpectedDeltaB = 0.4_Real * ExpectedVt2 / (RiScaling * 25.0_Real);
 
    int NumErrors = 0;
@@ -1250,7 +1299,7 @@ void testOSBLDepth() {
                                          : 0.3_Real;
           const Real ZCenter  = LayerThickness * (K + 0.5_Real);
           const Real Vt2      = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WindTurbulentScale / 0.25_Real;
+                                TestN * WindTurbulentScale / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -1330,7 +1379,7 @@ void testOSBLDepth() {
           }
           const Real ZCenter = LayerThickness * (K + 0.5_Real);
           const Real Vt2     = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WindTurbulentScale / 0.25_Real;
+                               TestN * WindTurbulentScale / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -1388,7 +1437,7 @@ void testOSBLDepth() {
           const Real ZCenter  = LayerThickness * (K + 0.5_Real);
           const Real TargetRi = K == 0 ? 0.0_Real : 1.0_Real;
           const Real Vt2      = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WindTurbulentScale / 0.25_Real;
+                                TestN * WindTurbulentScale / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -1514,9 +1563,9 @@ void testBoundaryLayerNonuniformThickness() {
               0.10_Real * Vt2Layer2 * RhoSw / (RiScaling * Gravity * 6.5_Real);
           const Real DeltaRho3 = 0.40_Real * (Shear3 + Vt2Layer3) * RhoSw /
                                  (RiScaling * Gravity * 17.5_Real);
-          Density(ICell, 0) = RhoSw;
-          Density(ICell, 1) = RhoSw + DeltaRho1;
-          Density(ICell, 2) = RhoSw + DeltaRho2;
+          Density(ICell, 0)    = RhoSw;
+          Density(ICell, 1)    = RhoSw + DeltaRho1;
+          Density(ICell, 2)    = RhoSw + DeltaRho2;
 
           // At k=3, the 2.5 m surface layer contains the unequal 1 m and
           // 2 m layers. Construct rho(3) relative to that weighted mean.
@@ -1764,7 +1813,7 @@ void testSshOffsetInvariance() {
           }
           const Real ZCenter = LayerThickness * (K + 0.5_Real);
           const Real Vt2     = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WindTurbulentScale / 0.25_Real;
+                               TestN * WindTurbulentScale / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -1948,7 +1997,7 @@ void testBoundaryLayerLangmuir() {
           const Real PhiInv = Kokkos::sqrt(1.0_Real - 16.0_Real * Zeta);
           const Real WTurb  = VonKar * TestUStar * PhiInv;
           const Real Vt2    = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WTurb / 0.25_Real;
+                              TestN * WTurb / 0.25_Real;
           const Real TargetRi =
               K == 0 ? 0.0_Real : (K == 1 ? 0.1_Real : 0.26_Real);
           const Real DeltaRho =
@@ -2003,15 +2052,15 @@ void testBoundaryLayerLangmuir() {
    const Real Enhancement  = Kokkos::sqrt(3.0_Real);
    const Real DisabledZeta = KPP::SurfaceLayerExtent * ZDepth * VonKar *
                              TestB0 / (TestUStar * TestUStar * TestUStar);
-   const Real EnabledZeta = DisabledZeta * Enhancement;
+   const Real EnabledZeta  = DisabledZeta * Enhancement;
    const Real DisabledWTurb =
        VonKar * TestUStar * Kokkos::sqrt(1.0_Real - 16.0_Real * DisabledZeta);
    const Real EnabledWTurb =
        VonKar * TestUStar * Kokkos::sqrt(1.0_Real - 16.0_Real * EnabledZeta);
    const Real ExpectedDisabledVt2 = 1.7_Real * UnresolvedShearConstant *
                                     ZCenter * TestN * DisabledWTurb / 0.25_Real;
-   const Real ExpectedEnabledVt2 = 1.7_Real * UnresolvedShearConstant *
-                                   ZCenter * TestN * EnabledWTurb / 0.25_Real;
+   const Real ExpectedEnabledVt2  = 1.7_Real * UnresolvedShearConstant *
+                                    ZCenter * TestN * EnabledWTurb / 0.25_Real;
    const Real ExpectedEnabledRi =
        0.26_Real * ExpectedDisabledVt2 / ExpectedEnabledVt2;
 
@@ -2102,7 +2151,7 @@ void testBoundaryLayerSmoothing() {
           }
           const Real ZCenter = LayerThickness * (K + 0.5_Real);
           const Real Vt2     = 1.7_Real * UnresolvedShearConstant * ZCenter *
-                           TestN * WTurb / 0.25_Real;
+                               TestN * WTurb / 0.25_Real;
           const Real DeltaRho =
               TargetRi * Vt2 * RhoSw / (RiScaling * Gravity * ZCenter);
           Density(ICell, K) = RhoSw + DeltaRho;
@@ -2177,6 +2226,105 @@ void testBoundaryLayerSmoothing() {
    }
    KPPInstance->UseOSBLSmoothing = false;
    checkResult("boundary-layer horizontal smoothing", NumErrors);
+}
+
+void testSurfaceBuoyancyFluxShortwave() {
+   const HorzMesh *Mesh = HorzMesh::getDefault();
+   VertCoord *VCoord    = VertCoord::getDefault();
+   const I4 NVertLayers = VCoord->NVertLayers;
+   setCoefficientTestGeometry();
+
+   Eos::init();
+   Eos *TestEos       = Eos::getInstance();
+   TestEos->EosChoice = EosType::LinearEos;
+
+   const I4 NCells = Mesh->NCellsSize;
+   Array2DReal ConservTemp("KPPMixTest-SfcFrcCt", NCells, NVertLayers);
+   Array2DReal AbsSalinity("KPPMixTest-SfcFrcSa", NCells, NVertLayers);
+   Array2DReal PressureMid("KPPMixTest-SfcFrcP", NCells, NVertLayers);
+   Array2DReal SpecVol("KPPMixTest-SfcFrcSpecVol", NCells, NVertLayers);
+   deepCopy(ConservTemp, 10.0_Real);
+   deepCopy(AbsSalinity, 35.0_Real);
+   deepCopy(PressureMid, 1.0e5_Real);
+   deepCopy(SpecVol, 1.0_Real / RhoSw);
+
+   Array1DReal Zero("KPPMixTest-SfcFrcZero", NCells);
+   Array1DReal ShortWave("KPPMixTest-SfcFrcSW", NCells);
+   Array1DReal ExtRed("KPPMixTest-SfcFrcKr", NCells);
+   Array1DReal ExtBlue("KPPMixTest-SfcFrcKb", NCells);
+   Array1DReal UStar("KPPMixTest-SfcFrcUStar", NCells);
+   Array1DReal B0All("KPPMixTest-SfcFrcB0All", NCells);
+   Array1DReal B0Above("KPPMixTest-SfcFrcB0Above", NCells);
+   deepCopy(Zero, 0.0_Real);
+   const Real ShortWaveVal = 200.0_Real; // W/m^2
+   const Real KrVal        = 0.4_Real;
+   const Real KbVal        = 0.05_Real;
+   deepCopy(ShortWave, ShortWaveVal);
+   deepCopy(ExtRed, KrVal);
+   deepCopy(ExtBlue, KbVal);
+
+   const Real WaterDepth = LayerThickness * NVertLayers;
+   // First depth lies well within the column; the second lies below the
+   // seafloor, so all of the shortwave is absorbed within the column.
+   const Real Depths[2] = {2.5_Real, WaterDepth + 5.0_Real};
+
+   for (int IDepth = 0; IDepth < 2; ++IDepth) {
+      const Real SfcBuoyDepth = Depths[IDepth];
+
+      for (int Mode = 0; Mode < 2; ++Mode) {
+         KPPSurfaceForcingOnCell SurfaceForcing(Mesh, VCoord, TestEos);
+         SurfaceForcing.UseTracerForcing        = true;
+         SurfaceForcing.UsePenetratingShortwave = (Mode == 1);
+         SurfaceForcing.SurfaceBuoyancyDepth    = SfcBuoyDepth;
+         Array1DReal B0                         = (Mode == 1) ? B0Above : B0All;
+
+         OMEGA_SCOPE(LocSurfaceForcing, SurfaceForcing);
+         parallelFor(
+             "KPPMixTest-SurfaceForcing", {Mesh->NCellsOwned},
+             KOKKOS_LAMBDA(I4 ICell) {
+                LocSurfaceForcing(UStar, B0, ICell, ConservTemp, AbsSalinity,
+                                  PressureMid, SpecVol, Zero, Zero, Zero, Zero,
+                                  Zero, Zero, Zero, ShortWave, Zero, Zero, Zero,
+                                  Zero, Zero, Zero, Zero, ExtRed, ExtBlue);
+             });
+      }
+
+      const Real NearIr = 0.58_Real;
+      const Real NirK   = 2.86_Real;
+      const Real RedF   = 0.21_Real;
+      const Real BlueF  = 0.21_Real;
+      const Real Lin    = TestEos->getLinearDRhodT();
+      int NumErrors     = 0;
+      parallelReduce(
+          "KPPMixTest-CheckSurfaceForcing", {Mesh->NCellsOwned},
+          KOKKOS_LAMBDA(I4 ICell, int &ErrorCount) {
+             Real Trans = 0.0_Real;
+             if (WaterDepth > SfcBuoyDepth) {
+                Trans = NearIr * Kokkos::exp(-NirK * SfcBuoyDepth) +
+                        RedF * Kokkos::exp(-KrVal * SfcBuoyDepth) +
+                        BlueF * Kokkos::exp(-KbVal * SfcBuoyDepth);
+             }
+             const Real Alpha = -Lin / RhoSw;
+             // Buoyancy flux removed by excluding the shortwave that
+             // penetrates below the chosen depth
+             const Real Expected =
+                 Gravity * Alpha * HFluxFac * ShortWaveVal * Trans;
+             const Real Actual = B0All(ICell) - B0Above(ICell);
+             if (!isApprox(Actual, Expected, RTol, ATol))
+                ++ErrorCount;
+             // With all of the shortwave counted the flux must be unchanged
+             // from the no-penetration value, which is nonzero here
+             if (Kokkos::fabs(B0All(ICell)) <= 0.0_Real)
+                ++ErrorCount;
+          },
+          NumErrors);
+      checkResult(IDepth == 0 ? "surface buoyancy flux shortwave (deep column)"
+                              : "surface buoyancy flux shortwave (shallow "
+                                "column, all shortwave counts)",
+                  NumErrors);
+   }
+
+   Eos::destroyInstance();
 }
 
 void testEnabledFullCall() {
@@ -2366,6 +2514,7 @@ int main(int argc, char *argv[]) {
       testMatchShape();
       testNonLocalCs();
       testClampOSBLDepth();
+      testShortWaveTransmissionBelowDepth();
       testOSBLIndex();
    }
    if (TestGroup == "osbl" || TestGroup == "all") {
@@ -2389,6 +2538,7 @@ int main(int argc, char *argv[]) {
    }
    if (TestGroup == "integration" || TestGroup == "all") {
       testConfiguredValues();
+      testSurfaceBuoyancyFluxShortwave();
       testEnabledFullCall();
       testDisabledFullCall();
    }
