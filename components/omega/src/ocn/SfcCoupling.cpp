@@ -264,7 +264,10 @@ void SfcCoupling::importFromCoupler() {
       LongWaveHeatFluxDown_(Idx) = CplToOcnView_(LwdnIdx, Idx);
       SeaIceHeatFlux_(Idx)       = CplToOcnView_(MelthIdx, Idx);
       ShortWaveHeatFlux_(Idx)    = CplToOcnView_(SwnetIdx, Idx);
-      SeaIceSaltFlux_(Idx)       = CplToOcnView_(SaltIdx, Idx);
+      // E3SM's other components use Practical Salinity, so the salt mass
+      // they report is in Practical terms; convert it to the Absolute
+      // Salinity of Omega's tracer
+      SeaIceSaltFlux_(Idx) = CplToOcnView_(SaltIdx, Idx) * Psu2Gpkg;
 
       // Limit sea ice basal pressure (Pa) to 5 m of seawater equivalent
       const Real SeaIcePressure =
@@ -332,8 +335,10 @@ void SfcCoupling::exportToCoupler() {
       OcnToCplView_(ExtraEnergyIdx, Idx) = AvgExtraEnergy_(Idx);
       OcnToCplView_(MeltPotIdx, Idx)     = MeltPotentialFluxH_(Idx);
       OcnToCplView_(FrazilMIdx, Idx)     = AvgFrazilMassFluxH_(Idx);
-      OcnToCplView_(FrazilSIdx, Idx)     = AvgFrazilSaltFluxH_(Idx);
-      OcnToCplView_(FrazilHIdx, Idx)     = AvgFrazilEnergyFluxH_(Idx);
+      // Frazil salt is in Absolute Salinity terms in Omega; E3SM's other
+      // components expect Practical, as for So_s
+      OcnToCplView_(FrazilSIdx, Idx) = AvgFrazilSaltFluxH_(Idx) / Psu2Gpkg;
+      OcnToCplView_(FrazilHIdx, Idx) = AvgFrazilEnergyFluxH_(Idx);
    });
 
    OcnToCpl.resetFields(); // Reset fields to 0 for the next coupling interval
