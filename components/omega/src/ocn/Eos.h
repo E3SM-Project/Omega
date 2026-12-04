@@ -1027,6 +1027,10 @@ class Eos {
                        const Array2DReal &AbsSalinity,
                        const Array2DReal &Pressure);
 
+   /// Add the number of negative salinities in owned, active cells to
+   /// NNegSalinity, for StateValidation to report
+   void countNegSalinity(const Array2DReal &AbsSalinity);
+
    /// Compute depth-integrated specific volume for all cells
    void computeDepthMeanSpecificVolume(
        const Array2DReal &PseudoThickness ///< [in] pseudo thickness

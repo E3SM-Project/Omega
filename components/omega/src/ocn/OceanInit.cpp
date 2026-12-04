@@ -186,7 +186,8 @@ int ocnInit(MPI_Comm Comm ///< [in] ocean MPI communicator
    case TimeStepperStartType::Branch:
    case TimeStepperStartType::Continue: {
       ReqMeta["SimulationTime"] = SimTimeStr; // request current sim time
-      Err1            = IOStream::read("RestartRead", ModelClock, ReqMeta);
+      Err1 = IOStream::read("RestartRead", ModelClock, ReqMeta);
+      CHECK_ERROR_ABORT(Err1, "Error reading restart file");
       ReadRestart     = true;
       ContinueRestart = true;
 
@@ -319,7 +320,8 @@ int ocnInit1(MPI_Comm Comm,                 ///< [in] ocean MPI communicator
    case TimeStepperStartType::Branch:
    case TimeStepperStartType::Continue: {
       ReqMeta["SimulationTime"] = SimTimeStr; // request current sim time
-      Err1               = IOStream::read("RestartRead", ModelClock, ReqMeta);
+      Err1 = IOStream::read("RestartRead", ModelClock, ReqMeta);
+      CHECK_ERROR_ABORT(Err1, "Error reading restart file");
       CoupledReadRestart = true;
 
       // Reset the current time to the input time from restart file and
