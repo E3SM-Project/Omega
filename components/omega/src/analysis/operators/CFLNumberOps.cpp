@@ -244,13 +244,19 @@ std::vector<std::string> cflNumberOpInputs(const std::string &OpName) {
 
 //------------------------------------------------------------------------------
 // Registers the operators for the Real 2D keys the factory builds from their
-// primary input Field, on device and on both host and device
+// primary input Field, in every memory location it supports
 
 void registerCFLNumberOps() {
 
-   const std::vector<std::string> ArrayKeys = {
-       "Array2DR4_Device", "Array2DR4_Both", "Array2DR8_Device",
-       "Array2DR8_Both"};
+   // Build the keys from the factory's own list of array types, the same
+   // way registerAllArrayVariants does, keeping only the Real 2D ones
+   std::vector<std::string> ArrayKeys;
+#define OMEGA_CFL_ARRAY_KEY(DType, Rank, MemLoc, ArrayT)           \
+   if (Rank == 2 &&                                                \
+       (DType == ArrayDataType::R4 || DType == ArrayDataType::R8)) \
+      ArrayKeys.push_back(std::string(#ArrayT) + "_" + #MemLoc);
+   OMEGA_ANALYSIS_ARRAY_TYPES(OMEGA_CFL_ARRAY_KEY)
+#undef OMEGA_CFL_ARRAY_KEY
 
    for (const auto &Key : ArrayKeys) {
       AnalysisOpFactory::registerOperator(
