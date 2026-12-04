@@ -132,6 +132,14 @@ compute the derivatives with `RungeKutta4`, and 2 of the 5 with
 `SplitExplicitRK2`. Which method to call is thus a decision for each call site,
 not one the `Eos` class should make for it.
 
+How `computeSpecVolAndDerivs` evaluates the equation of state depends on the
+build. CPU builds compute the specific volume and its derivatives in a single
+kernel. GPU builds (`OMEGA_TARGET_DEVICE`) instead call `computeSpecVol` and
+then `computeSpecVolDerivs`, which fills only the three derivative arrays. On
+Frontier, with TEOS-10, the two kernels together take less than half as long
+as the single one, while on CPUs the single kernel is the faster. The
+derivatives come from the same point-wise functions either way.
+
 There is no displaced counterpart to `computeSpecVolAndDerivs`. The pressure
 gradient needs the derivatives at the in-situ pressure of the layer, whereas
 `computeSpecVolDisp` exists to evaluate the specific volume at the pressure of
