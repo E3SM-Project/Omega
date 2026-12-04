@@ -26,6 +26,7 @@
 
 #include "operators/BinaryMultiplyOp.h"
 #include "operators/BinnedAccumulatorOp.h"
+#include "operators/CFLNumberOps.h"
 #include "operators/CoordinateBinningOp.h"
 #include "operators/ExtractRegionOp.h"
 #include "operators/HorzMeanOp.h"

@@ -37,6 +37,7 @@
 
 #include <cmath>
 #include <limits>
+#include <type_traits>
 
 using namespace OMEGA;
 
@@ -143,7 +144,8 @@ static void restoreValidState(OceanState *State, AuxiliaryState *AuxState) {
 static int testValidState(OceanState *State, AuxiliaryState *AuxState,
                           VertCoord *VCoord) {
    LOG_INFO("StateValidationTest: Testing validation on valid state");
-   validateOceanState(State, AuxState, VCoord, 0);
+   TimeInterval TimeStep(1., TimeUnits::Seconds);
+   validateOceanState(State, AuxState, VCoord, 0, TimeStep);
    LOG_INFO("StateValidationTest: Valid state validation PASS");
    return 0;
 }
@@ -304,6 +306,122 @@ static int testOOBSalinity(OceanState *State, AuxiliaryState *AuxState,
 }
 
 //------------------------------------------------------------------------------
+// CFL numbers: put a spike in the normal velocity and in the total vertical
+// pseudo-velocity on task 0, on top of a small background, and check that
+// findMaxCFLNumbers finds each spike's value and location. Then run
+// validateOceanState with a time step long enough that both CFL warnings
+// fire, to exercise the collective warning path.
+
+static bool checkCFLMax(const std::string &Name, const CFLMax &Max,
+                        const double Expected[3]) {
+   const Real Tol  = std::is_same_v<Real, R4> ? 1.0e-5 : 1.0e-12;
+   const bool Pass = std::abs(Max.Value - Expected[0]) <= Tol * Expected[0] &&
+                     Max.GlobalID == static_cast<I4>(Expected[1]) &&
+                     Max.VertIndex == static_cast<I4>(Expected[2]);
+   if (Pass) {
+      LOG_INFO("StateValidationTest: {} CFL maximum PASS", Name);
+   } else {
+      LOG_ERROR("StateValidationTest: {} CFL maximum {} at {} index {}, "
+                "expected {} at {} index {}",
+                Name, Max.Value, Max.GlobalID, Max.VertIndex, Expected[0],
+                static_cast<I4>(Expected[1]), static_cast<I4>(Expected[2]));
+   }
+   return Pass;
+}
+
+static int testCFLNumbers(OceanState *State, AuxiliaryState *AuxState,
+                          VertCoord *VCoord) {
+   restoreValidState(State, AuxState);
+
+   const HorzMesh *Mesh = HorzMesh::getDefault();
+   VertAdv *VAdv        = VertAdv::getDefault();
+   const Decomp *Dcmp   = Decomp::getDefault();
+   MachEnv *Env         = MachEnv::getDefault();
+   const bool IsTask0   = Env->getMyTask() == 0;
+
+   const R8 Dt = 100.;
+   TimeInterval TimeStep(Dt, TimeUnits::Seconds);
+
+   // Background: 0.01 m/s everywhere, far below the spikes
+   const Real BackgroundVel = 0.01;
+   Array2DReal NormalVel    = State->getNormalVelocity(0);
+   deepCopy(NormalVel, BackgroundVel);
+   deepCopy(VAdv->TotalVerticalPseudoVelocity, static_cast<Real>(1.0e-6));
+
+   // Expected value, global ID and vertical index of each spike, set on task
+   // 0 and broadcast
+   double ExpectedHorz[3] = {0, 0, 0};
+   double ExpectedVert[3] = {0, 0, 0};
+
+   if (IsTask0) {
+      // Horizontal: a negative velocity, to check the absolute value, in the
+      // first active layer of the first owned edge with one
+      auto NormalVelH = createHostMirrorCopy(NormalVel);
+      for (I4 IEdge = 0; IEdge < Mesh->NEdgesOwned; ++IEdge) {
+         I4 KSpike = -1;
+         for (I4 K = 0; K < VCoord->NVertLayers; ++K) {
+            if (VCoord->EdgeMaskH(IEdge, K) > 0) {
+               KSpike = K;
+               break;
+            }
+         }
+         if (KSpike >= 0) {
+            const Real SpikeVel       = -2.0;
+            NormalVelH(IEdge, KSpike) = SpikeVel;
+            ExpectedHorz[0]           = Dt * 2.0 / Mesh->DcEdgeH(IEdge);
+            ExpectedHorz[1]           = Dcmp->EdgeIDH(IEdge);
+            ExpectedHorz[2]           = KSpike;
+            break;
+         }
+      }
+      deepCopy(NormalVel, NormalVelH);
+
+      // Vertical: at the first interior interface of the first owned cell
+      // with two active layers, where the layer above is the thinner one
+      Array2DReal Thick = State->getPseudoThickness(0);
+      auto ThickH       = createHostMirrorCopy(Thick);
+      auto VertVelH = createHostMirrorCopy(VAdv->TotalVerticalPseudoVelocity);
+      for (I4 ICell = 0; ICell < Mesh->NCellsOwned; ++ICell) {
+         const I4 KMin = VCoord->MinLayerCellH(ICell);
+         if (VCoord->MaxLayerCellH(ICell) > KMin) {
+            const I4 KSpike         = KMin + 1;
+            ThickH(ICell, KMin)     = 50.0;
+            VertVelH(ICell, KSpike) = -0.01;
+            ExpectedVert[0]         = Dt * 0.01 / 50.0;
+            ExpectedVert[1]         = Dcmp->CellIDH(ICell);
+            ExpectedVert[2]         = KSpike;
+            break;
+         }
+      }
+      deepCopy(Thick, ThickH);
+      deepCopy(VAdv->TotalVerticalPseudoVelocity, VertVelH);
+   }
+   MPI_Bcast(ExpectedHorz, 3, MPI_DOUBLE, 0, Env->getComm());
+   MPI_Bcast(ExpectedVert, 3, MPI_DOUBLE, 0, Env->getComm());
+
+   int Err = 0;
+   if (ExpectedHorz[0] == 0 || ExpectedVert[0] == 0) {
+      LOG_ERROR("StateValidationTest: task 0 has no active edge layer or "
+                "interior interface for the CFL test");
+      return 1;
+   }
+
+   const CFLMaxima Maxima =
+       findMaxCFLNumbers(State, Mesh, VAdv, VCoord, 0, TimeStep);
+   if (!checkCFLMax("horizontal", Maxima.Horz, ExpectedHorz))
+      ++Err;
+   if (!checkCFLMax("vertical", Maxima.Vert, ExpectedVert))
+      ++Err;
+
+   // Both spikes are far above 1 with this time step, so both warnings fire
+   TimeInterval LongStep(1.0e6, TimeUnits::Seconds);
+   validateOceanState(State, AuxState, VCoord, 0, LongStep);
+
+   restoreValidState(State, AuxState);
+   return Err;
+}
+
+//------------------------------------------------------------------------------
 // Run all state validation tests
 
 int testStateValidation() {
@@ -357,6 +475,9 @@ int testStateValidation() {
    // Salinity tracer
    Err += testNaNSalinity(DefState, DefAuxState, VCoord);
    Err += testOOBSalinity(DefState, DefAuxState, VCoord);
+
+   // CFL numbers
+   Err += testCFLNumbers(DefState, DefAuxState, VCoord);
 
    AuxiliaryState::clear();
    return Err;

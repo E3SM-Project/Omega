@@ -62,6 +62,7 @@ userGuide/Forcing
 userGuide/Frazil
 userGuide/SfcCoupling
 userGuide/Analysis
+userGuide/StateValidation
 ```
 
 ```{toctree}
@@ -117,6 +118,7 @@ devGuide/Forcing
 devGuide/Frazil
 devGuide/SfcCoupling
 devGuide/Analysis
+devGuide/StateValidation
 ```
 
 ```{toctree}

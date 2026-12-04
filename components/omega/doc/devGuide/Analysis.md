@@ -212,6 +212,32 @@ field(s).
 | `ScalarMultiply` | 1 | 1 | same as input | `_ScalarMultiply(<value>)` | `Scalar` (string, parsed to Real) | Multiplies field by scalar constant. Can be used for unit conversions (e.g., ×1e-6 for Sverdrups). |
 | `TransectAccumulator` | 3 (data field, mask field, sign field) | 1 | 1D vertical profile | `_TransectAccumulator(<transect>)` | `TransectName` (string) | Accumulates transport across transect edges. Only supports 2D Real arrays for the data field. Uses MPI reduction for global totals. |
 
+(omega-dev-analysis-cfl)=
+### CFL number operators
+
+`HorzCFLNumber`, `VertCFLNumber` and `CFLNumber` (in
+`operators/CFLNumberOps.{h,cpp}`) compute the advective CFL numbers described
+in the [User's Guide](#omega-user-analysis-cfl). They differ from the
+operators above in two ways:
+
+- They start a chain instead of transforming the Field before them, so their
+  names can be listed as `Fields` in `GlobalStats`. When the first token of a
+  chain is not an existing Field, `parseChainAndBuildOps` asks
+  `cflNumberOpInputs()` whether it names a CFL number operator and, if so,
+  which Fields it reads: `NormalVelocity` for `HorzCFLNumber`, and
+  `TotalVerticalPseudoVelocity` and `PseudoThickness` for `VertCFLNumber`.
+  `CFLNumber` reads the outputs of the other two, which the parser creates
+  first if no other chain has, so the usual dependency resolution orders and
+  schedules all three.
+- They always work on `Array2DReal`, so they are plain classes rather than
+  templates, and `registerCFLNumberOps()` registers them for the Real 2D
+  factory keys only.
+
+Each reads the time step from the default `TimeStepper`. The pointwise
+formulas are inline functions in `ocn/CFLNumber.h`, shared with the CFL
+warnings in [state validation](#omega-dev-state-validation) so that the two
+cannot drift apart.
+
 (omega-dev-analysis-sampling-gate)=
 ### Sampling gate for temporal reductions
 
