@@ -156,6 +156,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#built-in-operators">Built-in operators</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#sampling-gate-for-temporal-reductions">Sampling gate for temporal reductions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#spatial-weights">Spatial weights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mass-weighted-time-means">Mass-weighted time means</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#binned-sums">Binned sums</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#output-metadata">Output metadata</a></li>
 </ul>
@@ -484,8 +485,8 @@ field(s).</p>
 <td><p>1</p></td>
 <td><p>same rank and dimensions as the input (<code class="docutils literal notranslate"><span class="pre">Real</span></code>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">_TimeMean&lt;period&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Period</span></code> (string, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;1Day&quot;</span></code>); <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code> (string, optional)</p></td>
-<td><p>Time average of the input field over a configurable period (e.g. <code class="docutils literal notranslate"><span class="pre">1Day</span></code>). By default accumulates every time step; the optional <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code> instead gates accumulation to a coarser cadence (see below). Finalizes the mean when the period alarm rings. Output name embeds the period, e.g. <code class="docutils literal notranslate"><span class="pre">_TimeMean1Day</span></code>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Period</span></code> (string, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;1Day&quot;</span></code>); <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code> (string, optional); <code class="docutils literal notranslate"><span class="pre">Weighting</span></code> (<code class="docutils literal notranslate"><span class="pre">Mass</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>, optional, default <code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
+<td><p>Time average of the input field over a configurable period (e.g. <code class="docutils literal notranslate"><span class="pre">1Day</span></code>). By default accumulates every time step; the optional <code class="docutils literal notranslate"><span class="pre">SamplingInterval</span></code> instead gates accumulation to a coarser cadence (see below). With <code class="docutils literal notranslate"><span class="pre">Weighting:</span> <span class="pre">Mass</span></code>, fields on layers are weighted by mass (see <a class="reference internal" href="#omega-dev-analysis-weighted-time-means">Mass-weighted time means</a>). Finalizes the mean when the period alarm rings. Output name embeds the period, e.g. <code class="docutils literal notranslate"><span class="pre">_TimeMean1Day</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BinaryMultiply</span></code></p></td>
 <td><p>2</p></td>
@@ -641,7 +642,50 @@ so they are recomputed each time), and then <code class="docutils literal notran
 <code class="docutils literal notranslate"><span class="pre">weightedSquaredDeviation()</span></code> with the input array and <code class="docutils literal notranslate"><span class="pre">weightSum()</span></code> for the
 normalization. The sums accumulate each owned entity’s terms in a fixed
 order and reduce them with <code class="docutils literal notranslate"><span class="pre">globalSum</span></code>, so they are as reproducible as
-Omega’s other global sums.</p>
+Omega’s other global sums. An operator that uses the weights entity by
+entity rather than in a global sum calls <code class="docutils literal notranslate"><span class="pre">updateWeights()</span></code> instead of
+<code class="docutils literal notranslate"><span class="pre">update()</span></code>, which skips the global sum of the weights.</p>
+</section>
+<section id="mass-weighted-time-means">
+<span id="omega-dev-analysis-weighted-time-means"></span><h3>Mass-weighted time means<a class="headerlink" href="#mass-weighted-time-means" title="Permalink to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">Weighting:</span> <span class="pre">Mass</span></code> (the default in <code class="docutils literal notranslate"><span class="pre">MonthlyAverages</span></code>), <code class="docutils literal notranslate"><span class="pre">TimeMeanOp</span></code>
+accumulates both <span class="math notranslate nohighlight">\(w \phi\)</span> and <span class="math notranslate nohighlight">\(w\)</span> over the period at each active layer and
+writes out their ratio, so the output is <span class="math notranslate nohighlight">\(\overline{w \phi} / \overline{w}\)</span>.
+The area of an entity is fixed, so this is the mean weighted by the layer
+pseudo-thickness. Each field declares how its time mean is weighted with
+<code class="docutils literal notranslate"><span class="pre">Field::setTimeMeanWeight()</span></code>, where the field is created:</p>
+<ul class="simple">
+<li><p>By default (an empty weight), a rank-2 or rank-3 field whose last two
+dimensions are <code class="docutils literal notranslate"><span class="pre">NCells</span></code>, <code class="docutils literal notranslate"><span class="pre">NEdges</span></code> or <code class="docutils literal notranslate"><span class="pre">NVertices</span></code> and <code class="docutils literal notranslate"><span class="pre">NVertLayers</span></code> is
+weighted by the mass weights of <code class="docutils literal notranslate"><span class="pre">SpatialWeights</span></code>, refreshed with
+<code class="docutils literal notranslate"><span class="pre">updateWeights()</span></code> at each sample. On edges that is the mean pseudo-thickness
+of the two cells, <code class="docutils literal notranslate"><span class="pre">MeanPseudoThickEdge</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Field::NoTimeMeanWeight</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;None&quot;</span></code>) marks a field that is already per unit
+area, so its time mean is not weighted: the pseudo-thicknesses
+(<code class="docutils literal notranslate"><span class="pre">PseudoThickness</span></code>, <code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge</span></code>, <code class="docutils literal notranslate"><span class="pre">MeanPseudoThickEdge</span></code>, …),
+their tendency, and the tendencies, fluxes and Laplacian of
+thickness-weighted tracers (<code class="docutils literal notranslate"><span class="pre">TracerTend</span></code>, the FCT budget arrays,
+<code class="docutils literal notranslate"><span class="pre">Del2TracerCell</span></code>).</p></li>
+<li><p>Any other value names a layer-thickness Field on the same entities to weight
+by. <code class="docutils literal notranslate"><span class="pre">NormalVelocity</span></code>, <code class="docutils literal notranslate"><span class="pre">NormalBaroclinicVelocity</span></code>, <code class="docutils literal notranslate"><span class="pre">NormalTransportVelocity</span></code>
+and <code class="docutils literal notranslate"><span class="pre">EddyVelocity</span></code> name <code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge</span></code>, the thickness their
+transport through an edge uses, so the mean velocity times the mean
+<code class="docutils literal notranslate"><span class="pre">FluxPseudoThickEdge</span></code> is the mean transport, with centered or upwind flux
+thickness. The named Field is read at each sample, so it must be current
+when the analysis is computed, as the auxiliary variables are at the end of
+each time step.</p></li>
+</ul>
+<p>A new field on layers that is per unit area (a thickness, a thickness flux or
+the tendency of a thickness-weighted quantity) should be marked with
+<code class="docutils literal notranslate"><span class="pre">NoTimeMeanWeight</span></code>, and a new normal velocity that is paired with a flux
+thickness should name that thickness; otherwise its mass-weighted mean will
+be wrong. Horizontal fields, interface fields (<code class="docutils literal notranslate"><span class="pre">NVertLayersP1</span></code>), fields that
+are not on the mesh and rank-4 fields are never weighted. The <code class="docutils literal notranslate"><span class="pre">SpatialMean</span></code>
+and <code class="docutils literal notranslate"><span class="pre">SpatialStdDev</span></code> operators ignore the declared weight and always use
+<code class="docutils literal notranslate"><span class="pre">SpatialWeights</span></code>.</p>
+<p>Where the sum of the weights is zero the output is the fill value. A weighted
+mean appends <code class="docutils literal notranslate"><span class="pre">(comment:</span> <span class="pre">weighted</span> <span class="pre">by</span> <span class="pre">&lt;weight&gt;)</span></code> to its <code class="docutils literal notranslate"><span class="pre">time:</span> <span class="pre">mean</span></code> cell
+method, naming <code class="docutils literal notranslate"><span class="pre">pseudo-thickness</span></code> or the weight Field.</p>
 </section>
 <section id="binned-sums">
 <span id="omega-dev-analysis-binned-sums"></span><h3>Binned sums<a class="headerlink" href="#binned-sums" title="Permalink to this heading"></a></h3>
@@ -900,6 +944,12 @@ holds the running sum mid-period.</p></li>
 Field (not metadata) is required because Field-level metadata is written
 but not read back on restart.</p></li>
 </ol>
+<p>A mass-weighted mean also persists <code class="docutils literal notranslate"><span class="pre">&lt;Out&gt;_WeightSum</span></code>, the running sum of the
+weights over each entity and layer. A restart file without it leaves the
+array at its fill value, which <code class="docutils literal notranslate"><span class="pre">hasRestartWeightSum()</span></code> detects. In the middle
+of a period the partial sum is then unweighted and cannot be continued, so
+<code class="docutils literal notranslate"><span class="pre">applyRestartState()</span></code> aborts rather than writing a mean over part of the
+period.</p>
 <p>The restart Fields are created at the end of the <code class="docutils literal notranslate"><span class="pre">TimeMeanOp</span></code> constructor via
 the operator-private, non-virtual <code class="docutils literal notranslate"><span class="pre">createRestartFields()</span></code>; there is no
 base-class hook for it. Both Fields use <code class="docutils literal notranslate"><span class="pre">OptionalRead</span> <span class="pre">=</span> <span class="pre">true</span></code> for backward
@@ -1068,7 +1118,12 @@ scheduling, and compute loop unchanged.</p>
 registered in <code class="docutils literal notranslate"><span class="pre">test/CMakeLists.txt</span></code> and run with eight MPI ranks.
 <code class="docutils literal notranslate"><span class="pre">AnalysisOperatorTest.cpp</span></code> verifies the accuracy of the operators, while
 <code class="docutils literal notranslate"><span class="pre">AnalysisSystemTest.cpp</span></code> tests the individual components of the Analysis
-framework.</p>
+framework. The mass-weighted time means are checked in
+<code class="docutils literal notranslate"><span class="pre">AnalysisOperatorTest.cpp</span></code> against means computed on the host while the
+pseudo-thickness changes from sample to sample, including the recovery of
+the mean transport from the mean velocity and flux thickness, and across an
+in-memory restart, including the detection of a restart file without the
+sum of the weights.</p>
 </section>
 </section>
 
