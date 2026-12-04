@@ -471,7 +471,8 @@ int main(int argc, char *argv[]) {
       // rather than read from the mesh file. The mesh computes it in Real, so
       // the tolerance (relative to the maximum value, 2 * Omega) depends on the
       // build precision. The check includes halo elements, which are also
-      // computed.
+      // computed. The checks are written as !(error <= FTol) so that a NaN
+      // counts as a failure.
       R8 FTol = (sizeof(Real) == 4 ? 1.e-6 : 1.e-12) * 2.0 *
                 static_cast<R8>(OMEGA::Omega);
 
@@ -482,7 +483,7 @@ int main(int argc, char *argv[]) {
       for (int Cell = 0; Cell < Mesh->NCellsAll; Cell++) {
          R8 F = coriolis(Mesh->LatCellH(Cell));
 
-         if (Math::abs(F - Mesh->FCellH(Cell)) > FTol) {
+         if (!(Math::abs(F - Mesh->FCellH(Cell)) <= FTol)) {
             Count++;
          }
       }
@@ -498,7 +499,7 @@ int main(int argc, char *argv[]) {
 
          R8 F = coriolis(Mesh->LatVertexH(Vertex));
 
-         if (Math::abs(F - Mesh->FVertexH(Vertex)) > FTol) {
+         if (!(Math::abs(F - Mesh->FVertexH(Vertex)) <= FTol)) {
             Count++;
          }
       }
@@ -513,7 +514,7 @@ int main(int argc, char *argv[]) {
       for (int Edge = 0; Edge < Mesh->NEdgesAll; Edge++) {
          R8 F = coriolis(Mesh->LatEdgeH(Edge));
 
-         if (Math::abs(F - Mesh->FEdgeH(Edge)) > FTol) {
+         if (!(Math::abs(F - Mesh->FEdgeH(Edge)) <= FTol)) {
             Count++;
          }
       }
