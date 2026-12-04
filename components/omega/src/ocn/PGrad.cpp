@@ -11,6 +11,7 @@
 #include "Field.h"
 #include "HorzMesh.h"
 #include "OmegaKokkos.h"
+#include "Pacer.h"
 #include "VertCoord.h"
 
 namespace OMEGA {
@@ -582,6 +583,7 @@ void PressureGrad::computePressureGrad(
    if (PressureGradChoice == PressureGradType::Centered) {
 
       // computes centered geopotential and pressure gradient tendency
+      Pacer::start("PGrad:centered", 3);
       parallelForOuter(
           "pgrad-centered", {NEdgesAll},
           KOKKOS_LAMBDA(I4 IEdge, const TeamMember &Team) {
@@ -597,22 +599,28 @@ void PressureGrad::computePressureGrad(
                                      LocSelfAttractionLoading, SpecVol);
                  });
           });
+      Pacer::stop("PGrad:centered", 3);
 
    } else {
 
       // The per-cell reconstruction slopes are formed once and reused across
       // each cell's edges; the per-edge work is polynomial arithmetic on them
+      Pacer::start("PGrad:reconSlopes", 3);
       computeReconSlopes(ConservTemp, AbsSalinity, PressureMid);
+      Pacer::stop("PGrad:reconSlopes", 3);
 
       // The column scan is a prefix sum with edge-dependent coefficients, so
       // it cannot live inside the per-vertical-chunk functor below
+      Pacer::start("PGrad:columnScan", 3);
       computeColumnScan(PressureMid, PressureInterface, GeomZInterface,
                         ConservTemp, AbsSalinity, EqState);
+      Pacer::stop("PGrad:columnScan", 3);
 
       OMEGA_SCOPE(LocDeltaZFixedP, DeltaZFixedP);
       OMEGA_SCOPE(LocDeltaZMoment, DeltaZMoment);
 
       // computes finite-volume geopotential and pressure gradient tendency
+      Pacer::start("PGrad:finiteVolume", 3);
       parallelForOuter(
           "pgrad-finitevolume", {NEdgesAll},
           KOKKOS_LAMBDA(I4 IEdge, const TeamMember &Team) {
@@ -628,6 +636,7 @@ void PressureGrad::computePressureGrad(
                                          LocSelfAttractionLoading);
                  });
           });
+      Pacer::stop("PGrad:finiteVolume", 3);
    }
 } // end compute pressure gradient
 
