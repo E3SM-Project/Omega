@@ -190,13 +190,14 @@ class Decomp {
    Decomp(const Decomp &) = delete;
    Decomp(Decomp &&)      = delete;
 
- public:
    // Variables
+ private:
+   std::string MeshFileName; ///< The name of the file with mesh info
+   PartMethod Method;        ///< The method used for partitioning
+
    // Since these are used frequently, we make them public to reduce the
    // number of retrievals required.
-
-   std::string MeshFileName; ///< The name of the file with mesh info
-
+ public:
    // Sizes and global IDs
    // Note that all sizes are actual counts (1-based) so that loop extents
    // should always use the 0:NCellsXX-1 form.
@@ -325,6 +326,12 @@ class Decomp {
 
    /// Retrieve a decomposition by name.
    static Decomp *get(std::string name);
+
+   /// Get mesh file name
+   std::string getMeshFileName() const;
+
+   /// Get partitioning method
+   PartMethod getPartMethod() const;
 
    /// Query functions
 
