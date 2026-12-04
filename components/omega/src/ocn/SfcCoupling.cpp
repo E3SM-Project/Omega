@@ -263,7 +263,10 @@ void SfcCoupling::importFromCoupler() {
       LongWaveHeatFluxDown_(Idx) = CplToOcnView_(LwdnIdx, Idx);
       SeaIceHeatFlux_(Idx)       = CplToOcnView_(MelthIdx, Idx);
       ShortWaveHeatFlux_(Idx)    = CplToOcnView_(SwnetIdx, Idx);
-      SeaIceSaltFlux_(Idx)       = CplToOcnView_(SaltIdx, Idx);
+      // E3SM's other components use Practical Salinity, so the salt mass
+      // they report is in Practical terms; convert it to the Absolute
+      // Salinity of Omega's tracer
+      SeaIceSaltFlux_(Idx) = CplToOcnView_(SaltIdx, Idx) * Psu2Gpkg;
 
       // Limit sea ice basal pressure (Pa) to 5 m of seawater equivalent
       const Real SeaIcePressure =
@@ -331,8 +334,10 @@ void SfcCoupling::exportToCoupler() {
       OcnToCplView_(ExtraEnergyIdx, Idx) = AvgExtraEnergy_(Idx);
       OcnToCplView_(MeltPotIdx, Idx)     = MeltPotentialFluxH_(Idx);
       OcnToCplView_(FrazilMIdx, Idx)     = AvgFrazilMassFluxH_(Idx);
-      OcnToCplView_(FrazilSIdx, Idx)     = AvgFrazilSaltFluxH_(Idx);
-      OcnToCplView_(FrazilHIdx, Idx)     = AvgFrazilEnergyFluxH_(Idx);
+      // Frazil salt is in Absolute Salinity terms in Omega; E3SM's other
+      // components expect Practical, as for So_s
+      OcnToCplView_(FrazilSIdx, Idx) = AvgFrazilSaltFluxH_(Idx) / Psu2Gpkg;
+      OcnToCplView_(FrazilHIdx, Idx) = AvgFrazilEnergyFluxH_(Idx);
    });
 
    OcnToCpl.resetFields(); // Reset fields to 0 for the next coupling interval
@@ -592,7 +597,7 @@ void OcnToCplFields::updateFields(const OceanState *State,
 }
 
 // Conversion from conservative [C] to in-situ [K] temperature is done on
-// the device, as well as conversion from practical to absolute salinity.
+// the device, as well as conversion from absolute to practical salinity.
 // This allows the expensive unit conversions to be called on device, once
 // per coupling interval. Conversion is written to scratch buffers, to
 // keep units consistent in time. Special care is paid to guard external
@@ -606,8 +611,10 @@ void OcnToCplFields::copyToHost() {
    // A local Teos10Eos is constructed here rather than reusing Eos's
    // instance: calcPtFromCt() needs no config-derived state (fixed
    // polynomial coefficients only), so this avoids exposing Eos internals.
-   EosType LocEosChoice = Eos::getInstance()->EosChoice;
+   Eos *DefEos          = Eos::getInstance();
+   EosType LocEosChoice = DefEos->EosChoice;
    Teos10Eos LocTeos10(VertCoord::getDefault());
+   OMEGA_SCOPE(LocSalinityConv, DefEos->SalinityConv);
    OMEGA_SCOPE(LocAvgSfcTemp, AvgSfcTemperature);
    OMEGA_SCOPE(LocAvgSfcSalinity, AvgSfcSalinity);
    OMEGA_SCOPE(LocInSituTemp, InSituTempScratch);
@@ -618,8 +625,8 @@ void OcnToCplFields::copyToHost() {
    // PtFromCt(mean(Sa), mean(Ct)), not mean(PtFromCt(Sa, Ct)); these are not
    // generally equivalent because the conversion is nonlinear. A true time
    // average of the converted quantity would require converting each timestep
-   // before accumulating it. The same consideration applies to any future
-   // nonlinear absolute-to-practical salinity conversion.
+   // before accumulating it. The absolute-to-practical salinity conversion is
+   // affine in each cell, so converting the mean is exact for salinity.
    parallelFor(
        {(int)AvgSfcTemperature.extent(0)}, KOKKOS_LAMBDA(int Cell) {
           const Real Ct         = LocAvgSfcTemp(Cell);
@@ -628,7 +635,7 @@ void OcnToCplFields::copyToHost() {
                                       ? LocTeos10.calcPtFromCt(Sa, Ct)
                                       : Ct;
           LocInSituTemp(Cell)   = Pt + TkFrz; // C to K temperature conversion
-          LocPracSalinity(Cell) = Sa / Psu2Gpkg; // abs to prac sal. conversion
+          LocPracSalinity(Cell) = LocSalinityConv.calcSpFromSa(Cell, Sa);
        });
 
    deepCopy(AvgSfcTemperatureH, InSituTempScratch);

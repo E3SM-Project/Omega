@@ -210,6 +210,17 @@ int testImportFromCoupler(const CouplingLayout Layout) {
       return arraysEqual(Field, Expected);
    };
 
+   // The sea ice salt flux arrives in Practical terms and is converted to
+   // Absolute on import
+   auto checkSeaIceSaltFlux = [&]() {
+      const int FieldIdx = CouplingParams.ImportIdxMap.at("Fioi_salt");
+      HostArray1DReal Expected("ExpectedFioi_salt", NCells);
+      for (int Cell = 0; Cell < NCells; Cell++) {
+         Expected(Cell) = static_cast<Real>(FieldIdx + Cell) * Psu2Gpkg;
+      }
+      return arraysEqual(DefCoupling->CplToOcn.SeaIceSaltFluxH, Expected);
+   };
+
    auto checkSurfacePressure = [&]() {
       const int BPressIdx = CouplingParams.ImportIdxMap.at("Si_bpress");
       const int PslvIdx   = CouplingParams.ImportIdxMap.at("Sa_pslv");
@@ -235,7 +246,7 @@ int testImportFromCoupler(const CouplingLayout Layout) {
                         "Foxx_lwup") &&
        checkImportField(DefCoupling->CplToOcn.LongWaveHeatFluxDownH,
                         "Faxa_lwdn") &&
-       checkImportField(DefCoupling->CplToOcn.SeaIceSaltFluxH, "Fioi_salt") &&
+       checkSeaIceSaltFlux() &&
        checkImportField(DefCoupling->CplToOcn.SeaIceHeatFluxH, "Fioi_melth") &&
        checkImportField(DefCoupling->CplToOcn.SeaIceFreshWaterFluxH,
                         "Fioi_meltw") &&
@@ -435,6 +446,13 @@ int testUpdateExportFields(const I4 NSteps) {
    HostArray1DReal ExpectedSalin =
        makeCellVarryingArray("ExpectedSalin", NCells, SalinBase + StepOffset);
 
+   // copyToHost() converts absolute to practical salinity with the per-cell
+   // TEOS-10 conversion from Eos, which EosTest checks against GSW-C
+   const SalinityConversion &SalinityConv = Eos::getInstance()->SalinityConv;
+   HostArray1DReal SpSlopeH = createHostMirrorCopy(SalinityConv.SpFromSaSlope);
+   HostArray1DReal SpOffsetH =
+       createHostMirrorCopy(SalinityConv.SpFromSaOffset);
+
    I4 TempErr  = 0;
    I4 SalinErr = 0;
 
@@ -443,7 +461,9 @@ int testUpdateExportFields(const I4 NSteps) {
          TempErr++;
       }
 
-      if (!isApprox(AvgSalinH(Cell), ExpectedSalin(Cell) / Psu2Gpkg, RTol)) {
+      const Real ExpectedSp =
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell);
+      if (!isApprox(AvgSalinH(Cell), ExpectedSp, RTol)) {
          SalinErr++;
       }
    }
@@ -508,6 +528,15 @@ int testExportToCoupler(const CouplingLayout Layout) {
    HostArray1DReal ExpectedSsh =
        makeCellVarryingArray("ExpectedSsh", NCells, Real(SshIdx));
 
+   // Expected practical salinity from the per-cell TEOS-10 conversion. The
+   // device may fuse the multiply-add, so compare within roundoff rather than
+   // exactly.
+   const SalinityConversion &SalinityConv = Eos::getInstance()->SalinityConv;
+   HostArray1DReal SpSlopeH = createHostMirrorCopy(SalinityConv.SpFromSaSlope);
+   HostArray1DReal SpOffsetH =
+       createHostMirrorCopy(SalinityConv.SpFromSaOffset);
+   const Real SpRTol = sizeof(Real) == 4 ? 1e-6 : 1e-14;
+
    // Seed the averages through the public API: at NAccumSteps == 0,
    // Welford's update reduces to AvgSfc* := mocked value, so one call sets
    // the averages to exactly ExpectedTemp/ExpectedSalin.
@@ -546,8 +575,11 @@ int testExportToCoupler(const CouplingLayout Layout) {
           ExpectedTemp(Cell) + TkFrz) {
          PackErr++;
       }
-      if (OcnToCplData[flatIdx(Layout, Cell, SalinIdx, NCells, NExports)] !=
-          ExpectedSalin(Cell) / Psu2Gpkg) {
+      const Real ExpectedSp =
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell);
+      if (!isApprox(
+              OcnToCplData[flatIdx(Layout, Cell, SalinIdx, NCells, NExports)],
+              ExpectedSp, SpRTol)) {
          PackErr++;
       }
       if (OcnToCplData[flatIdx(Layout, Cell, SshIdx, NCells, NExports)] !=
@@ -574,6 +606,13 @@ int testExportToCoupler(const CouplingLayout Layout) {
    HostArray1DReal ZeroTempArray("ZeroTempArray", NCells);
    deepCopy(ZeroTempArray, TkFrz);
 
+   // AvgSfcSalinityH holds Practical Salinity, so a reset (Sa = 0) mirrors to
+   // the conversion's offset, which is nonzero in the Baltic Sea
+   HostArray1DReal ZeroSalinArray("ZeroSalinArray", NCells);
+   for (int Cell = 0; Cell < NCells; Cell++) {
+      ZeroSalinArray(Cell) = SpOffsetH(Cell);
+   }
+
    // Refresh OcnToCpl's own host mirrors post-reset, rather than creating
    // separate test-only mirrors
    DefCoupling->OcnToCpl.copyToHost();
@@ -581,7 +620,7 @@ int testExportToCoupler(const CouplingLayout Layout) {
    int ResetErr = 0;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcTemperatureH, ZeroTempArray))
       ResetErr++;
-   if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcSalinityH, ZeroArray))
+   if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcSalinityH, ZeroSalinArray))
       ResetErr++;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcVelocityZonalH, ZeroArray))
       ResetErr++;
