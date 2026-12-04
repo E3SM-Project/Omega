@@ -1048,6 +1048,12 @@ class Eos {
                                 const Array2DReal &AbsSalinity,
                                 const Array2DReal &Pressure);
 
+   /// Add the number of active owned cells and layers with negative
+   /// salinity to NNegSalinity, which state validation reports. Called by
+   /// computeSpecVol and computeSpecVolAndDerivs. Public because of CUDA
+   /// requirements.
+   void countNegSalinity(const Array2DReal &AbsSalinity);
+
    /// Compute squared Brunt-Vaisala frequency for all cells/layers
    void computeBruntVaisalaFreqSq(const Array2DReal &ConservTemp,
                                   const Array2DReal &AbsSalinity,
