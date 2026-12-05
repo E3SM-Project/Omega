@@ -1143,10 +1143,14 @@ int testRiverRunoffSpreading() {
    }
    HostArray2DReal ZInterfaceH = createHostMirrorCopy(VCoord->GeomZInterface);
 
-   // Use the top layer's thickness as the e-folding depth, so that a
-   // substantial share of the runoff goes below the top layer
-   const Real ZSurface         = ZInterfaceH(ICellTest, KTop);
-   const Real AttenuationDepth = ZSurface - ZInterfaceH(ICellTest, KTop + 1);
+   // Use half the column depth as the e-folding depth, so that e^-2 of the
+   // decay is left at the sea floor and renormalization matters
+   const Real ZSurface = ZInterfaceH(ICellTest, KTop);
+   const Real AttenuationDepth =
+       0.5_Real * (ZSurface - ZInterfaceH(ICellTest, KBot + 1));
+   const Real SeaFloorTrans = std::exp(
+       -(ZSurface - ZInterfaceH(ICellTest, KBot + 1)) / AttenuationDepth);
+   const Real Absorbed = 1.0_Real - SeaFloorTrans;
 
    RiverRunoffProfile Spread;
    Spread.Enabled                                 = true;
@@ -1185,15 +1189,12 @@ int testRiverRunoffSpreading() {
    Real TopFrac              = 0.0_Real;
    bool LayersPass           = true;
    for (I4 K = KTop; K <= KBot; ++K) {
-      // Transmission through the top and bottom interfaces of layer K, with
-      // whatever reaches the bottom of the column put in the bottom layer
+      // Decay across layer K, renormalized by its total over the column
       const Real TransTop =
           std::exp(-(ZSurface - ZInterfaceH(ICellTest, K)) / AttenuationDepth);
-      const Real TransBot =
-          K == KBot ? 0.0_Real
-                    : std::exp(-(ZSurface - ZInterfaceH(ICellTest, K + 1)) /
-                               AttenuationDepth);
-      const Real Frac = TransTop - TransBot;
+      const Real TransBot = std::exp(
+          -(ZSurface - ZInterfaceH(ICellTest, K + 1)) / AttenuationDepth);
+      const Real Frac = (TransTop - TransBot) / Absorbed;
       if (K == KTop)
          TopFrac = Frac;
 
@@ -1218,7 +1219,7 @@ int testRiverRunoffSpreading() {
                    TempTend, Frac * TotalTempTend, TempTendBase[K]);
       }
    }
-   if (!(TopFrac > 0.1_Real && TopFrac < 0.9_Real)) {
+   if (!(TopFrac > 0.0_Real && TopFrac < 0.9_Real)) {
       LayersPass = false;
       LOG_ERROR("TendenciesTest: river runoff top-layer fraction {} does not "
                 "test spreading",

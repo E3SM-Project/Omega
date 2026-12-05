@@ -8,7 +8,7 @@ pathways in Omega, currently this includes:
 - Surface thickness and tracer flux forcing (actively coupled or data-forced)
 - Surface tracer restoring (soon to be ported as a field originating from the coupler)
 - Penetrating shortwave radiation
-- River runoff spreading
+- Vertical spreading of river runoff
 
 ## Surface stress forcing design
 
@@ -216,15 +216,17 @@ When penetration is enabled, `Tendencies` sets
 the same shortwave energy from being applied once through the penetrating
 kernel and again in the surface tracer forcing kernel.
 
-## River runoff spreading design
+## Vertical spreading of river runoff design
 
 The design is described in {ref}`omega-design-river-runoff-spreading`.
 
 - `RiverRunoffProfile` in `ocn/SurfaceFlux.h` holds the
   `Tendencies.RiverRunoffSpreading` options. Its `fraction()` method gives the
-  share of a cell's river runoff deposited in a layer, from `GeomZInterface`.
-  When spreading is disabled, the fraction is exactly 1 in the top active
-  layer and 0 below, so results are bit-for-bit with no spreading.
+  share of a cell's river runoff deposited in a layer, from `GeomZInterface`:
+  the exponential decay across the layer divided by its total over the
+  column, so the shares sum to 1 even in shallow columns. When spreading is
+  disabled, the fraction is exactly 1 in the top active layer and 0 below, so
+  results are bit-for-bit with no spreading.
 - `Tendencies` copies the profile into `SfcThicknessForcingOnCell` and
   `SfcTracerForcingOnCell`. Their per-cell operators add the top layer's
   share of river runoff, through the `RiverRunoffFrac` argument of
