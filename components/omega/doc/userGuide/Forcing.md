@@ -94,7 +94,7 @@ by the equivalent `ocn_comp_mct.F`.
 
 ### Notes
 
-- Coupled fluxes are applied only at the surface layer (top active layer) for each cell, except river runoff when it is spread over depth (see [River runoff spreading](#river-runoff-spreading)).
+- Coupled fluxes are applied only at the surface layer (top active layer) for each cell, except river runoff when it is spread vertically (see [Vertical spreading of river runoff](#vertical-spreading-of-river-runoff)).
 - Pseudo-thickness tendency is computed from the (six) freshwater mass fluxes and the salt mass flux
   `SeaIceSaltFlux`, converted to a pseudo-thickness change.
 - Temperature tendency is computed from direct heat flux plus
@@ -115,12 +115,14 @@ by the equivalent `ocn_comp_mct.F`.
   conversion factor from mass to pseudo-thickness.
 - No iceberg fluxes are included for now.
 
-## River runoff spreading
+## Vertical spreading of river runoff
 
-River runoff can be spread over the top of the water column, as in MPAS-Ocean,
-rather than entering only the top active layer. Concentrating runoff in the top
-layer can stratify shallow river mouths more than is realistic and shut off
-vertical mixing there. Spreading is enabled with:
+River runoff can be spread vertically over the top of the water column, as in
+MPAS-Ocean, rather than entering only the top active layer. Concentrating
+runoff in the top layer can stratify shallow river mouths more than is
+realistic and shut off vertical mixing there. (This is separate from the
+horizontal spreading of runoff near river mouths, which the coupler's runoff
+maps do.) Vertical spreading is enabled with:
 
 ```yaml
 Omega:
@@ -132,11 +134,11 @@ Omega:
       AttenuationDepth: 10.0
 ```
 
-The fraction of `RiverRunoffFlux` passing down through an interface at depth
-$d$ below the top of the column is $e^{-d/L}$, where $L$ is `AttenuationDepth`
-in meters. Each layer receives the difference between the fractions at its
-top and bottom interfaces, and whatever would pass below the deepest active
-layer is put in that layer, so each column receives all of its runoff. Both the
+Each layer receives a share of `RiverRunoffFlux` in proportion to the decay
+of $e^{-d/L}$ across it, where $d$ is depth below the top of the column and $L$
+is `AttenuationDepth` in meters. The shares are renormalized so that each
+column receives all of its runoff, even where it is shallow compared with
+$L$; unlike in MPAS-Ocean, the remainder is not put in the bottom layer. Both the
 pseudo-thickness tendency and the enthalpy of the runoff are spread this way;
 the runoff carries the enthalpy of the top layer into every layer it reaches.
 Other freshwater fluxes still enter the top layer.

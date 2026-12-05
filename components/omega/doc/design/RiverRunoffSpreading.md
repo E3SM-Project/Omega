@@ -14,25 +14,31 @@ Omega adds all coupled surface freshwater to the top active layer of each
 cell, in both the pseudo-thickness forcing and the surface tracer forcing.
 River runoff that enters only the top layer can stratify a river mouth more
 than is realistic and shut off vertical mixing there. MPAS-Ocean instead
-spreads river runoff over depth with an exponential profile
+spreads river runoff vertically with an exponential profile
 (`config_flux_attenuation_coefficient_runoff`, 10 m in E3SM), putting
 whatever remains below the deepest active layer into that layer.
 
-This design adds the same option to Omega. It changes only the vertical
-distribution of the river runoff's mass and enthalpy: the column totals,
-and so the energy and water exchanged with the coupler, are unchanged.
-Other freshwater fluxes (rain, snow, evaporation, sea-ice melt and ice
-runoff) still enter the top layer.
+This design adds vertical spreading of river runoff to Omega, with the same
+exponential profile, but renormalized over each column rather than putting
+the remainder in the bottom layer. It is separate from the horizontal
+spreading of runoff onto ocean cells near river mouths, which E3SM does
+through its runoff maps before the flux reaches the ocean. It changes only
+the vertical distribution of the river runoff's mass and enthalpy: the
+column totals, and so the energy and water exchanged with the coupler, are
+unchanged. Other freshwater fluxes (rain, snow, evaporation, sea-ice melt
+and ice runoff) still enter the top layer.
 
 ## 2 Requirements
 
-### 2.1 Requirement: Match MPAS-Ocean
+### 2.1 Requirement: Exponential profile, renormalized
 
-River runoff's mass and its enthalpy are spread over the active layers of
-each cell with the same exponential profile MPAS-Ocean uses, with the
-e-folding depth set by a config option. The fraction that would fall below
-the deepest active layer goes into that layer, so each column receives all
-of its runoff.
+River runoff's mass and its enthalpy are spread vertically over the active
+layers of each cell with the shape of the exponential profile MPAS-Ocean
+uses, with the e-folding depth set by a config option. Each column receives
+all of its runoff, in proportion to the profile, even where the column is
+shallow compared with the e-folding depth. The remainder is not put in the
+bottom layer, which in a shallow column can be most of the runoff in a thin
+layer.
 
 ### 2.2 Requirement: Conservation
 
@@ -53,32 +59,39 @@ top layer, as in MPAS-Ocean.
 
 ### 2.5 Requirement: Bit-for-bit when disabled
 
-With spreading disabled, which is the default in standalone runs, results
-are bit-for-bit with the current code.
+With vertical spreading disabled, which is the default in standalone runs,
+results are bit-for-bit with the current code.
 
 ## 3 Algorithmic Formulation
 
 With $z_s$ the height of the top interface of the top active layer
 $k_{top}$, $z_k$ the height of the top interface of layer $k$, and $L$ the
-e-folding depth, the fraction of the runoff passing through interface $k$ is
+e-folding depth, the exponential decay at interface $k$ is
 
 $$
 T_k = \exp\left(-\frac{z_s - z_k}{L}\right),
 $$
 
-so $T_{k_{top}} = 1$. The fraction deposited in layer $k$ is
+so $T_{k_{top}} = 1$, and $T_{k_{bot}+1}$ is its value at the sea floor.
+The fraction deposited in layer $k$ is
 
 $$
-f_k = \begin{cases}
-T_k - T_{k+1}, & k_{top} \le k < k_{bot} \\
-T_{k_{bot}}, & k = k_{bot}
-\end{cases}
+f_k = \frac{T_k - T_{k+1}}{1 - T_{k_{bot}+1}},
+\qquad k_{top} \le k \le k_{bot},
 $$
 
-which sums to 1 over the column. Heights come from `GeomZInterface`, as for
-penetrating shortwave radiation. As in MPAS-Ocean, the exponent is limited
-to $-100$ so that the exponential cannot underflow. With spreading disabled,
-$f_{k_{top}} = 1$ and $f_k = 0$ below.
+which sums to 1 over the column. This is the renormalization that
+E3SM-Ocean-Discussion/E3SM#190 adds to MPAS-Ocean's surface-flux and
+subglacial-runoff profiles, applied here to river runoff. Where
+the decay is complete within the column, $T_{k_{bot}+1}$ is below
+round-off and the fractions are just the differences of $T$. If the column
+is too thin for any decay ($1 - T_{k_{bot}+1} = 0$), all the runoff enters
+the top layer.
+
+Heights come from `GeomZInterface`, as for penetrating shortwave radiation.
+As in MPAS-Ocean, the exponent is limited to $-100$ so that the exponential
+cannot underflow. With spreading disabled, $T_k = 0$ below the top of the
+column, so $f_{k_{top}} = 1$ and $f_k = 0$ below, exactly.
 
 Given the river runoff mass flux $F_r$ (kg m⁻² s⁻¹), layer $k$ receives
 
@@ -164,8 +177,10 @@ it into `SfcThicknessForcingOnCell` and `SfcTracerForcingOnCell`.
 ### 5.1 Test: Tendencies CTest
 
 In `TendenciesTest`, set a river runoff flux in one cell and enable
-spreading. Check that the pseudo-thickness tendency in each layer matches
-$f_k F_r / \rho_{sw}$ computed on the host from `GeomZInterface`, that the
+spreading with an e-folding depth of half the column, so that
+$T_{k_{bot}+1}$ is far from zero. Check that the pseudo-thickness tendency
+in each layer matches $f_k F_r / \rho_{sw}$ computed on the host from
+`GeomZInterface`, that the
 column sums of the pseudo-thickness and temperature tendencies match the
 unspread values, and that `SurfaceTracerFluxCell` holds only the top-layer
 part. The existing surface forcing tests, run with spreading disabled, pass

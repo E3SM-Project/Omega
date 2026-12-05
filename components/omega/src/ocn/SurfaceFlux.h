@@ -66,35 +66,44 @@ KOKKOS_INLINE_FUNCTION Real sfcFreshWaterFlux(
 }
 
 /// Vertical profile over which river runoff enters the ocean. When enabled,
-/// the runoff passing down through an interface decays exponentially with
-/// its depth below the top of the column, as in MPAS-Ocean, and whatever
-/// would pass below the deepest active layer is put in that layer. When
-/// disabled, all river runoff enters the top active layer.
+/// river runoff is spread vertically over the active layers of each cell
+/// with the shape of an exponential decay with depth below the top of the
+/// column, renormalized so that the column receives all of the runoff even
+/// when it is shallow compared with the e-folding depth. When disabled, all
+/// river runoff enters the top active layer.
 struct RiverRunoffProfile {
    bool Enabled          = false;
    Real AttenuationDepth = 10.0_Real; ///< e-folding depth [m]
 
-   /// Fraction of a cell's river runoff passing down through the top
-   /// interface of layer K, given the top (KTop) and bottom (KBot) active
-   /// layers of the cell
-   KOKKOS_INLINE_FUNCTION Real
-   transmission(I4 ICell, I4 K, I4 KTop, I4 KBot,
-                const Array2DReal &GeomZInterface) const {
+   /// Exponential decay, before renormalization, at the top interface of
+   /// layer K, given the top active layer (KTop) of the cell. K may be one
+   /// below the bottom active layer, for the sea floor. It is 1 at the top
+   /// of the column and 0 below it when spreading is disabled.
+   KOKKOS_INLINE_FUNCTION Real transmission(
+       I4 ICell, I4 K, I4 KTop, const Array2DReal &GeomZInterface) const {
       if (K <= KTop)
          return 1.0_Real;
-      if (!Enabled || K > KBot)
+      if (!Enabled)
          return 0.0_Real;
       const Real Depth = GeomZInterface(ICell, KTop) - GeomZInterface(ICell, K);
       return Math::exp(Math::max(-Depth / AttenuationDepth, -100.0_Real));
    }
 
-   /// Fraction of a cell's river runoff deposited in layer K; the fractions
-   /// over the active layers sum to 1
+   /// Fraction of a cell's river runoff deposited in layer K, given the top
+   /// (KTop) and bottom (KBot) active layers of the cell. The decay across
+   /// each layer is divided by its total over the column, so the fractions
+   /// over the active layers sum to 1. When spreading is disabled, or the
+   /// column is too thin for any decay, the top layer gets exactly 1.
    KOKKOS_INLINE_FUNCTION Real
    fraction(I4 ICell, I4 K, I4 KTop, I4 KBot,
             const Array2DReal &GeomZInterface) const {
-      return transmission(ICell, K, KTop, KBot, GeomZInterface) -
-             transmission(ICell, K + 1, KTop, KBot, GeomZInterface);
+      const Real Absorbed =
+          1.0_Real - transmission(ICell, KBot + 1, KTop, GeomZInterface);
+      if (Absorbed <= 0.0_Real)
+         return K == KTop ? 1.0_Real : 0.0_Real;
+      return (transmission(ICell, K, KTop, GeomZInterface) -
+              transmission(ICell, K + 1, KTop, GeomZInterface)) /
+             Absorbed;
    }
 };
 
