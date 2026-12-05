@@ -60,7 +60,7 @@ constexpr int NVertLayers = 60;
 
 int testSfcTracerForcing();
 int testSfcThicknessForcing();
-int testRiverRunoffSpreading();
+int testRiverRunoffVerticalSpreading();
 int testKPPNonLocalVerticalMixGate();
 
 int initState() {
@@ -345,7 +345,7 @@ int testTendencies() {
    Err += ThicknessForcingErr;
 
    // Test river runoff spread over depth in thickness and tracer forcing
-   const int RunoffSpreadingErr = testRiverRunoffSpreading();
+   const int RunoffSpreadingErr = testRiverRunoffVerticalSpreading();
    Err += RunoffSpreadingErr;
 
    // Verify frazil tendencies are plumbed into pseudo-thickness and tracer
@@ -1023,7 +1023,7 @@ int testSfcThicknessForcing() {
    return Err;
 }
 
-int testRiverRunoffSpreading() {
+int testRiverRunoffVerticalSpreading() {
    int Err = 0;
 
    auto *Mesh          = HorzMesh::getDefault();

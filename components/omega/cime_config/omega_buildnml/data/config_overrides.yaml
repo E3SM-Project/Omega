@@ -23,7 +23,7 @@ coupled:
     FrazilTendencyEnable: true
     PenetratingShortwaveTendency:
       Enable: true
-    RiverRunoffSpreading:
+    RiverRunoffVerticalSpreading:
       Enable: true
 
   Submeso:
