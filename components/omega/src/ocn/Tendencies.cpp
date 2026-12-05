@@ -382,6 +382,31 @@ void Tendencies::readConfig(Config *OmegaConfig ///< [in] Omega config
    this->SfcTracerForcing.IncludeShortWaveHeatFlux =
        !this->PenetratingShortwave.Enabled;
 
+   Config RunoffConfig("RiverRunoffVerticalSpreading");
+   Err += TendConfig.get(RunoffConfig);
+   CHECK_ERROR_ABORT(Err,
+                     "Tendencies: RiverRunoffVerticalSpreading group not found "
+                     "in TendConfig");
+
+   RiverRunoffProfile RiverRunoff;
+   Err += RunoffConfig.get("Enable", RiverRunoff.Enabled);
+   CHECK_ERROR_ABORT(
+       Err, "Tendencies: RiverRunoffVerticalSpreading Enable not found "
+            "in RiverRunoffVerticalSpreading config");
+   Err += RunoffConfig.get("AttenuationDepth", RiverRunoff.AttenuationDepth);
+   CHECK_ERROR_ABORT(Err, "Tendencies: AttenuationDepth not found in "
+                          "RiverRunoffVerticalSpreading config");
+
+   if (RiverRunoff.Enabled && !(RiverRunoff.AttenuationDepth > 0.0_Real)) {
+      ABORT_ERROR(
+          "Tendencies: RiverRunoffVerticalSpreading AttenuationDepth must be "
+          "positive (got {})",
+          RiverRunoff.AttenuationDepth);
+   }
+
+   this->SfcThicknessForcing.RiverRunoff = RiverRunoff;
+   this->SfcTracerForcing.RiverRunoff    = RiverRunoff;
+
    if (this->TracerDiffusion.Enabled) {
       Err += TendConfig.get("EddyDiff2", this->TracerDiffusion.EddyDiff2);
       CHECK_ERROR_ABORT(Err, "Tendencies: EddyDiff2 not found in TendConfig");
@@ -871,14 +896,25 @@ void Tendencies::computePseudoThicknessTendenciesOnly(
           ForcingState->TracerForcing.RiverRunoffFluxCell;
       const auto &SeaIceSaltFlux =
           ForcingState->TracerForcing.SeaIceSaltFluxCell;
+      const auto &GeomZInterface = VCoord->GeomZInterface;
 
       parallelFor(
           {Mesh->NCellsAll}, KOKKOS_LAMBDA(int ICell) {
-             LocSfcThicknessForcing(LocPseudoThicknessTend, ICell, SnowFlux,
-                                    RainFlux, EvaporationFlux,
-                                    SeaIceFreshWaterFlux, IceRunoffFlux,
-                                    RiverRunoffFlux, SeaIceSaltFlux);
+             LocSfcThicknessForcing(
+                 LocPseudoThicknessTend, ICell, GeomZInterface, SnowFlux,
+                 RainFlux, EvaporationFlux, SeaIceFreshWaterFlux, IceRunoffFlux,
+                 RiverRunoffFlux, SeaIceSaltFlux);
           });
+
+      if (LocSfcThicknessForcing.RiverRunoff.Enabled) {
+         parallelForOuter(
+             {Mesh->NCellsAll},
+             KOKKOS_LAMBDA(int ICell, const TeamMember &Team) {
+                LocSfcThicknessForcing.spreadRiverRunoff(
+                    Team, LocPseudoThicknessTend, ICell, GeomZInterface,
+                    RiverRunoffFlux);
+             });
+      }
       Pacer::stop("Tend:sfcThicknessForcing", 2);
    }
 
@@ -1371,16 +1407,28 @@ void Tendencies::computeTracerTendenciesOnly(
       const auto &PressureMid = VCoord->PressureMid;
       const auto &SurfaceTracerFlux =
           ForcingState->TracerForcing.SurfaceTracerFluxCell;
+      const auto &GeomZInterface = VCoord->GeomZInterface;
 
       parallelFor(
           {Mesh->NCellsOwned}, KOKKOS_LAMBDA(int ICell) {
              LocSfcTracerForcing(
                  LocTracerTend, SurfaceTracerFlux, LocExtraEnergy, ICell,
-                 TracerArray, LatentHeatFluxEvap, SensibleHeatFlux,
-                 LongWaveHeatFluxUp, LongWaveHeatFluxDown, SeaIceHeatFlux,
-                 ShortWaveHeatFlux, SnowFlux, RainFlux, IceRunoffFlux,
-                 RiverRunoffFlux, EvaporationFlux, SeaIceSaltFlux);
+                 TracerArray, GeomZInterface, LatentHeatFluxEvap,
+                 SensibleHeatFlux, LongWaveHeatFluxUp, LongWaveHeatFluxDown,
+                 SeaIceHeatFlux, ShortWaveHeatFlux, SnowFlux, RainFlux,
+                 IceRunoffFlux, RiverRunoffFlux, EvaporationFlux,
+                 SeaIceSaltFlux);
           });
+
+      if (LocSfcTracerForcing.RiverRunoff.Enabled) {
+         parallelForOuter(
+             {Mesh->NCellsOwned},
+             KOKKOS_LAMBDA(int ICell, const TeamMember &Team) {
+                LocSfcTracerForcing.spreadRiverRunoff(
+                    Team, LocTracerTend, ICell, TracerArray, GeomZInterface,
+                    RiverRunoffFlux);
+             });
+      }
       Pacer::stop("Tend:sfcTracerForcing", 2);
    }
 

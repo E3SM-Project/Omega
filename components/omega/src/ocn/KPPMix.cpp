@@ -63,7 +63,7 @@ KPPSurfaceForcingOnCell::KPPSurfaceForcingOnCell(const HorzMesh *Mesh,
     : LinearDRhodT(EosInst->getLinearDRhodT()),
       LinearDRhodS(EosInst->getLinearDRhodS()),
       NVertLayers(VCoord->NVertLayers), MinLayerCell(VCoord->MinLayerCell),
-      EosChoice(EosInst->EosChoice) {}
+      MaxLayerCell(VCoord->MaxLayerCell), EosChoice(EosInst->EosChoice) {}
 
 /// Constructor for KPPMix
 KPPMix::KPPMix(const std::string &InName, const HorzMesh *InMesh,
@@ -245,7 +245,9 @@ void KPPMix::init() {
 void KPPMix::update(const Array3DReal &TracerArray, I4 TempTracerIndex,
                     I4 SaltTracerIndex, const Array2DReal &NormalVelocity,
                     Eos *EqState, const Forcing *ForcingState,
-                    bool UseTracerForcing, const Array2DReal &InteriorVertDiff,
+                    bool UseTracerForcing,
+                    const RiverRunoffProfile &RiverRunoff,
+                    const Array2DReal &InteriorVertDiff,
                     const Array2DReal &InteriorVertVisc) {
 
    OMEGA_REQUIRE(EqState, "KPPMix::update: null Eos pointer");
@@ -304,11 +306,13 @@ void KPPMix::update(const Array3DReal &TracerArray, I4 TempTracerIndex,
    const auto &TracerForcing = ForcingState->TracerForcing;
    KPPSurfaceForcingOnCell SurfaceForcing(Mesh, VCoord, EqState);
    SurfaceForcing.UseTracerForcing = UseTracerForcing;
+   SurfaceForcing.RiverRunoff      = RiverRunoff;
 
    OMEGA_SCOPE(LocSurfaceForcing, SurfaceForcing);
    OMEGA_SCOPE(LocFrictionVelocity, SurfaceFrictionVelocity);
    OMEGA_SCOPE(LocBuoyancyFlux, SurfaceBuoyancyFlux);
    OMEGA_SCOPE(LocSpecVol, EqState->SpecVol);
+   OMEGA_SCOPE(LocGeomZInterface, VCoord->GeomZInterface);
    OMEGA_SCOPE(ZonalStress, SfcStress.ZonalStressCell);
    OMEGA_SCOPE(MeridStress, SfcStress.MeridStressCell);
    OMEGA_SCOPE(LatentHeatFluxEvap, TracerForcing.LatentHeatFluxEvapCell);
@@ -373,13 +377,14 @@ void KPPMix::update(const Array3DReal &TracerArray, I4 TempTracerIndex,
    // edge-based implicit momentum mixing.
    parallelFor(
        "KPP-SurfaceForcing", {Mesh->NCellsOwned}, KOKKOS_LAMBDA(I4 ICell) {
-          LocSurfaceForcing(
-              LocFrictionVelocity, LocBuoyancyFlux, ICell, ConservTemp,
-              AbsSalinity, LocPressureMid, LocSpecVol, ZonalStress, MeridStress,
-              LatentHeatFluxEvap, SensibleHeatFlux, LongWaveHeatFluxUp,
-              LongWaveHeatFluxDown, SeaIceHeatFlux, ShortWaveHeatFlux, SnowFlux,
-              RainFlux, EvaporationFlux, SeaIceFreshWaterFlux, IceRunoffFlux,
-              RiverRunoffFlux, SeaIceSaltFlux);
+          LocSurfaceForcing(LocFrictionVelocity, LocBuoyancyFlux, ICell,
+                            ConservTemp, AbsSalinity, LocPressureMid,
+                            LocSpecVol, LocGeomZInterface, ZonalStress,
+                            MeridStress, LatentHeatFluxEvap, SensibleHeatFlux,
+                            LongWaveHeatFluxUp, LongWaveHeatFluxDown,
+                            SeaIceHeatFlux, ShortWaveHeatFlux, SnowFlux,
+                            RainFlux, EvaporationFlux, SeaIceFreshWaterFlux,
+                            IceRunoffFlux, RiverRunoffFlux, SeaIceSaltFlux);
        });
 
    Halo *MeshHalo = Halo::getDefault();
@@ -398,7 +403,8 @@ void KPPMix::update(const Array3DReal &TracerArray, I4 TempTracerIndex,
 void KPPMix::computeKPPFields(const OceanState *State,
                               const Array3DReal &TracerArray,
                               int ThickTimeLevel, int VelTimeLevel,
-                              bool UseTracerForcing) {
+                              bool UseTracerForcing,
+                              const RiverRunoffProfile &RiverRunoff) {
 
    Eos *EqState = Eos::getInstance();
    if (!EqState || !Enabled)
@@ -438,7 +444,7 @@ void KPPMix::computeKPPFields(const OceanState *State,
 
    Array2DReal NormalVelEdge = State->getNormalVelocity(VelTimeLevel);
    update(TracerArray, TempIdx, SaltIdx, NormalVelEdge, EqState, ForcingState,
-          UseTracerForcing, InteriorVertDiff, InteriorVertVisc);
+          UseTracerForcing, RiverRunoff, InteriorVertDiff, InteriorVertVisc);
 
    Pacer::stop("KPP:computeKPPFields", 1);
 }
