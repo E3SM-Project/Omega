@@ -11,6 +11,7 @@
 #include "Field.h"
 #include "HorzMesh.h"
 #include "OmegaKokkos.h"
+#include "Pacer.h"
 #include "VertCoord.h"
 
 namespace OMEGA {
@@ -334,6 +335,12 @@ void PressureGrad::computeColumnScan(
    const I4 NQuad               = FiniteVolumePGrad.QuadraturePoints;
    const Real InvGravity        = 1.0_Real / Gravity;
 
+   // The closed form of the integrals over an edge layer holds for the linear
+   // reconstruction, and agrees with the quadrature only for two or more
+   // points (see linearLayerIntegrals)
+   const bool ClosedForm = NQuad >= 2 && FiniteVolumePGrad.VertRecon ==
+                                             PressureGradVertRecon::Linear;
+
    OMEGA_SCOPE(LocReconSlopeCt, ReconSlopeCt);
    OMEGA_SCOPE(LocReconSlopeSa, ReconSlopeSa);
    OMEGA_SCOPE(LocDeltaZIncr, DeltaZIncr);
@@ -359,6 +366,8 @@ void PressureGrad::computeColumnScan(
           Real Nodes[MaxPGradQuadPoints];
           Real Weights[MaxPGradQuadPoints];
           gaussLegendreRule(NQuad, Nodes, Weights);
+          // the outermost node, which bounds every quadrature point
+          const Real NodeMax = Nodes[NQuad - 1];
 
           // Pass one: the two integrals of the matched-pressure integrand
           // over each edge layer, from the same quadrature points.
@@ -381,43 +390,80 @@ void PressureGrad::computeColumnScan(
                  Real Incr   = 0.0_Real;
                  Real Moment = 0.0_Real;
 
-                 for (int IQuad = 0; IQuad < NQuad; ++IQuad) {
+                 // Where each column's own layer K covers every quadrature
+                 // point, as it does wherever the layers are not tilted by
+                 // much across the edge, the integrand is linear and both
+                 // integrals have a closed form. Elsewhere each column
+                 // supplies its temperature and salinity at each point from
+                 // whichever of its layers contains it.
+                 const Real PressLo = EdgeMid - EdgeHalf * NodeMax;
+                 const Real PressHi = EdgeMid + EdgeHalf * NodeMax;
+                 if (ClosedForm &&
+                     layerHoldsPressures(
+                         PressureInterface, ICell0, LocMinLayerCell(ICell0),
+                         LocMaxLayerCell(ICell0), K, PressLo, PressHi) &&
+                     layerHoldsPressures(
+                         PressureInterface, ICell1, LocMinLayerCell(ICell1),
+                         LocMaxLayerCell(ICell1), K, PressLo, PressHi)) {
 
-                    const Real Press  = EdgeMid + EdgeHalf * Nodes[IQuad];
-                    const Real Weight = EdgeHalf * Weights[IQuad];
+                    const Real SlopeCt0 = LocReconSlopeCt(ICell0, K);
+                    const Real SlopeSa0 = LocReconSlopeSa(ICell0, K);
+                    const Real SlopeCt1 = LocReconSlopeCt(ICell1, K);
+                    const Real SlopeSa1 = LocReconSlopeSa(ICell1, K);
 
-                    // each column supplies its own temperature and salinity
-                    // from whichever of its own layers contains this
-                    // pressure, which under tilt is generally not layer K
-                    const I4 KFound0 = findLayerForPress(
-                        PressureInterface, ICell0, LocMinLayerCell(ICell0),
-                        LocMaxLayerCell(ICell0), Press, K);
-                    const I4 KFound1 = findLayerForPress(
-                        PressureInterface, ICell1, LocMinLayerCell(ICell1),
-                        LocMaxLayerCell(ICell1), Press, K);
+                    linearLayerIntegrals(
+                        EdgeEos,
+                        linearReconEval(ConservTemp(ICell0, K), SlopeCt0,
+                                        PressureMid(ICell0, K), EdgeMid),
+                        linearReconEval(AbsSalinity(ICell0, K), SlopeSa0,
+                                        PressureMid(ICell0, K), EdgeMid),
+                        linearReconEval(ConservTemp(ICell1, K), SlopeCt1,
+                                        PressureMid(ICell1, K), EdgeMid),
+                        linearReconEval(AbsSalinity(ICell1, K), SlopeSa1,
+                                        PressureMid(ICell1, K), EdgeMid),
+                        SlopeCt0, SlopeSa0, SlopeCt1, SlopeSa1, EdgeHalf, Incr,
+                        Moment);
 
-                    const Real Temp0 =
-                        linearReconEval(ConservTemp(ICell0, KFound0),
-                                        LocReconSlopeCt(ICell0, KFound0),
-                                        PressureMid(ICell0, KFound0), Press);
-                    const Real Salt0 =
-                        linearReconEval(AbsSalinity(ICell0, KFound0),
-                                        LocReconSlopeSa(ICell0, KFound0),
-                                        PressureMid(ICell0, KFound0), Press);
-                    const Real Temp1 =
-                        linearReconEval(ConservTemp(ICell1, KFound1),
-                                        LocReconSlopeCt(ICell1, KFound1),
-                                        PressureMid(ICell1, KFound1), Press);
-                    const Real Salt1 =
-                        linearReconEval(AbsSalinity(ICell1, KFound1),
-                                        LocReconSlopeSa(ICell1, KFound1),
-                                        PressureMid(ICell1, KFound1), Press);
+                 } else {
 
-                    const Real SpecVolDiff = matchedPressSpecVolDiff(
-                        EdgeEos, Temp0, Salt0, Temp1, Salt1);
+                    for (int IQuad = 0; IQuad < NQuad; ++IQuad) {
 
-                    Incr += Weight * SpecVolDiff;
-                    Moment += Weight * (Press - EdgeTop) * SpecVolDiff;
+                       const Real Press  = EdgeMid + EdgeHalf * Nodes[IQuad];
+                       const Real Weight = EdgeHalf * Weights[IQuad];
+
+                       // each column supplies its own temperature and salinity
+                       // from whichever of its own layers contains this
+                       // pressure, which under tilt is generally not layer K
+                       const I4 KFound0 = findLayerForPress(
+                           PressureInterface, ICell0, LocMinLayerCell(ICell0),
+                           LocMaxLayerCell(ICell0), Press, K);
+                       const I4 KFound1 = findLayerForPress(
+                           PressureInterface, ICell1, LocMinLayerCell(ICell1),
+                           LocMaxLayerCell(ICell1), Press, K);
+
+                       const Real Temp0 =
+                           linearReconEval(ConservTemp(ICell0, KFound0),
+                                           LocReconSlopeCt(ICell0, KFound0),
+                                           PressureMid(ICell0, KFound0), Press);
+                       const Real Salt0 =
+                           linearReconEval(AbsSalinity(ICell0, KFound0),
+                                           LocReconSlopeSa(ICell0, KFound0),
+                                           PressureMid(ICell0, KFound0), Press);
+                       const Real Temp1 =
+                           linearReconEval(ConservTemp(ICell1, KFound1),
+                                           LocReconSlopeCt(ICell1, KFound1),
+                                           PressureMid(ICell1, KFound1), Press);
+                       const Real Salt1 =
+                           linearReconEval(AbsSalinity(ICell1, KFound1),
+                                           LocReconSlopeSa(ICell1, KFound1),
+                                           PressureMid(ICell1, KFound1), Press);
+
+                       const Real SpecVolDiff = matchedPressSpecVolDiff(
+                           EdgeEos, Temp0, Salt0, Temp1, Salt1);
+
+                       Incr += Weight * SpecVolDiff;
+                       Moment += Weight * (Press - EdgeTop) * SpecVolDiff;
+                    }
                  }
 
                  LocDeltaZIncr(IEdge, K)   = InvGravity * Incr;
@@ -582,6 +628,7 @@ void PressureGrad::computePressureGrad(
    if (PressureGradChoice == PressureGradType::Centered) {
 
       // computes centered geopotential and pressure gradient tendency
+      Pacer::start("PGrad:centered", 3);
       parallelForOuter(
           "pgrad-centered", {NEdgesAll},
           KOKKOS_LAMBDA(I4 IEdge, const TeamMember &Team) {
@@ -597,22 +644,28 @@ void PressureGrad::computePressureGrad(
                                      LocSelfAttractionLoading, SpecVol);
                  });
           });
+      Pacer::stop("PGrad:centered", 3);
 
    } else {
 
       // The per-cell reconstruction slopes are formed once and reused across
       // each cell's edges; the per-edge work is polynomial arithmetic on them
+      Pacer::start("PGrad:reconSlopes", 3);
       computeReconSlopes(ConservTemp, AbsSalinity, PressureMid);
+      Pacer::stop("PGrad:reconSlopes", 3);
 
       // The column scan is a prefix sum with edge-dependent coefficients, so
       // it cannot live inside the per-vertical-chunk functor below
+      Pacer::start("PGrad:columnScan", 3);
       computeColumnScan(PressureMid, PressureInterface, GeomZInterface,
                         ConservTemp, AbsSalinity, EqState);
+      Pacer::stop("PGrad:columnScan", 3);
 
       OMEGA_SCOPE(LocDeltaZFixedP, DeltaZFixedP);
       OMEGA_SCOPE(LocDeltaZMoment, DeltaZMoment);
 
       // computes finite-volume geopotential and pressure gradient tendency
+      Pacer::start("PGrad:finiteVolume", 3);
       parallelForOuter(
           "pgrad-finitevolume", {NEdgesAll},
           KOKKOS_LAMBDA(I4 IEdge, const TeamMember &Team) {
@@ -628,6 +681,7 @@ void PressureGrad::computePressureGrad(
                                          LocSelfAttractionLoading);
                  });
           });
+      Pacer::stop("PGrad:finiteVolume", 3);
    }
 } // end compute pressure gradient
 

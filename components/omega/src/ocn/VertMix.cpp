@@ -784,8 +784,12 @@ void VertMix::VertMixImplicit(OceanState *State, AuxiliaryState *AuxState,
       Pacer::stop("VertMix:computeKineticAuxForBottomDrag", 2);
    }
 
-   // Update Pressure, SpecVol
-   AuxState->computeMomVertAux(State, TracerArray, TimeLevel);
+   // Update Pressure, SpecVol. The specific volume derivatives are skipped:
+   // only the pressure gradient uses them, and every time stepper computes
+   // all the auxiliary state again after vertical mixing, before the next
+   // pressure gradient.
+   AuxState->computeMomVertAux(State, TracerArray, TimeLevel,
+                               /*SpecVolDerivs=*/false);
 
    // Compute Brunt-Vaisala frequency squared
    EqState->computeBruntVaisalaFreqSq(ConservTemp, AbsSalinity,

@@ -1610,6 +1610,85 @@ void checkValueGswcPtFromCt() {
 // calculation
 // --> last checks the specific volume derivatives for each of the three EOS
 // options over the whole mesh
+/// Test that Eos::computeSpecVolDerivs gives the derivatives that
+/// Eos::computeSpecVolAndDerivs does, for each EOS type, and leaves SpecVol
+/// alone. GPU builds use computeSpecVolDerivs inside computeSpecVolAndDerivs,
+/// so on CPUs this is what covers it; the derivatives come from the same
+/// point-wise functions, so they should agree to round-off.
+void testSpecVolDerivsOnly() {
+   const auto Mesh     = HorzMesh::getDefault();
+   const auto VCoord   = VertCoord::getDefault();
+   VCoord->NVertLayers = NVertLayers;
+   I4 NCellsSize       = Mesh->NCellsSize;
+   Eos *TestEos        = Eos::getInstance();
+
+   Array2DReal SArray = Array2DReal("SArray", NCellsSize, NVertLayers);
+   Array2DReal TArray = Array2DReal("TArray", NCellsSize, NVertLayers);
+   Array2DReal PArray = Array2DReal("PArray", NCellsSize, NVertLayers);
+   parallelFor(
+       "populateDerivsOnlyArrays", {Mesh->NCellsAll, NVertLayers},
+       KOKKOS_LAMBDA(I4 ICell, I4 K) {
+          SArray(ICell, K) = Sa + 0.1_Real * K;
+          TArray(ICell, K) = Ct - 0.15_Real * K;
+          PArray(ICell, K) = 1.0e6_Real + 1.5e6_Real * K;
+       });
+
+   Array2DReal ExpDCt("ExpDCt", NCellsSize, NVertLayers);
+   Array2DReal ExpDSa("ExpDSa", NCellsSize, NVertLayers);
+   Array2DReal ExpDP("ExpDP", NCellsSize, NVertLayers);
+   const Real Sentinel    = -999.0_Real;
+   const Real DerivsRTol  = 1.0e-14_Real;
+   const EosType Types[3] = {EosType::Teos10Eos, EosType::LinearEos,
+                             EosType::ConstantEos};
+
+   for (const EosType Type : Types) {
+      TestEos->EosChoice = Type;
+
+      TestEos->computeSpecVolAndDerivs(TArray, SArray, PArray);
+      deepCopy(ExpDCt, TestEos->SpecVolDCt);
+      deepCopy(ExpDSa, TestEos->SpecVolDSa);
+      deepCopy(ExpDP, TestEos->SpecVolDP);
+
+      deepCopy(TestEos->SpecVol, Sentinel);
+      deepCopy(TestEos->SpecVolDCt, 0.0);
+      deepCopy(TestEos->SpecVolDSa, 0.0);
+      deepCopy(TestEos->SpecVolDP, 0.0);
+      TestEos->computeSpecVolDerivs(TArray, SArray, PArray);
+
+      Array2DReal SpecVol      = TestEos->SpecVol;
+      Array2DReal SpecVolDCt   = TestEos->SpecVolDCt;
+      Array2DReal SpecVolDSa   = TestEos->SpecVolDSa;
+      Array2DReal SpecVolDP    = TestEos->SpecVolDP;
+      const auto &MinLayerCell = VCoord->MinLayerCell;
+      const auto &MaxLayerCell = VCoord->MaxLayerCell;
+
+      int NumMismatches = 0;
+      parallelReduce(
+          "CheckSpecVolDerivsOnly", {Mesh->NCellsAll, NVertLayers},
+          KOKKOS_LAMBDA(int ICell, int K, int &Count) {
+             if (K < MinLayerCell(ICell) || K > MaxLayerCell(ICell))
+                return;
+             if (SpecVol(ICell, K) != Sentinel or
+                 !isApprox(SpecVolDCt(ICell, K), ExpDCt(ICell, K),
+                           DerivsRTol) or
+                 !isApprox(SpecVolDSa(ICell, K), ExpDSa(ICell, K),
+                           DerivsRTol) or
+                 !isApprox(SpecVolDP(ICell, K), ExpDP(ICell, K), DerivsRTol)) {
+                Count++;
+             }
+          },
+          NumMismatches);
+
+      if (NumMismatches != 0) {
+         ABORT_ERROR("EosTest: computeSpecVolDerivs FAIL for EOS type {} "
+                     "with {} bad values",
+                     static_cast<int>(Type), NumMismatches);
+      }
+   }
+
+   return;
+}
+
 void eosTest(const std::string &MeshFile = "OmegaMesh.nc") {
    initEosTest(MeshFile);
    const auto &Mesh = HorzMesh::getDefault();
@@ -1636,6 +1715,7 @@ void eosTest(const std::string &MeshFile = "OmegaMesh.nc") {
    testEosTeos10Derivs();
    testEosLinearDerivs();
    testEosConstantDerivs();
+   testSpecVolDerivsOnly();
 
    finalizeEosTest();
 

@@ -176,6 +176,12 @@ void Eos::computeSpecVol(const Array2DReal &ConservTemp,
           });
    }
 
+   countNegSalinity(AbsSalinity);
+}
+
+/// Add the active owned cells and layers with negative salinity to
+/// NNegSalinity
+void Eos::countNegSalinity(const Array2DReal &AbsSalinity) {
    // Owned cells only, so halo cells are not counted on multiple ranks
    OMEGA_SCOPE(MinLayerCell, VCoord->MinLayerCell);
    OMEGA_SCOPE(MaxLayerCell, VCoord->MaxLayerCell);
@@ -265,6 +271,16 @@ void Eos::computeSpecVolDisp(const Array2DReal &ConservTemp,
 void Eos::computeSpecVolAndDerivs(const Array2DReal &ConservTemp,
                                   const Array2DReal &AbsSalinity,
                                   const Array2DReal &Pressure) {
+
+#ifdef OMEGA_TARGET_DEVICE
+   // On GPUs, the single kernel below that computes the specific volume and
+   // its derivatives together runs about twice as long as the plain specific
+   // volume kernel and a derivatives-only kernel together (Frontier, TEOS-10),
+   // so GPU builds run those two instead. On CPUs the single kernel is the
+   // faster. computeSpecVol counts the negative salinity.
+   computeSpecVol(ConservTemp, AbsSalinity, Pressure);
+   computeSpecVolDerivs(ConservTemp, AbsSalinity, Pressure);
+#else
    OMEGA_SCOPE(LocSpecVol, SpecVol);       /// Local views for computation
    OMEGA_SCOPE(LocSpecVolDCt, SpecVolDCt); /// Temperature derivative
    OMEGA_SCOPE(LocSpecVolDSa, SpecVolDSa); /// Salinity derivative
@@ -300,6 +316,47 @@ void Eos::computeSpecVolAndDerivs(const Array2DReal &ConservTemp,
              LocComputeSpecVolConstant.calcSpecVolAndDerivsOnCells(
                  LocSpecVol, LocSpecVolDCt, LocSpecVolDSa, LocSpecVolDP, Team,
                  ICell, ConservTemp, AbsSalinity);
+          });
+   }
+
+   countNegSalinity(AbsSalinity);
+#endif
+}
+
+/// Compute only the first derivatives of specific volume for all cells/layers
+void Eos::computeSpecVolDerivs(const Array2DReal &ConservTemp,
+                               const Array2DReal &AbsSalinity,
+                               const Array2DReal &Pressure) {
+   OMEGA_SCOPE(LocSpecVolDCt, SpecVolDCt); /// Temperature derivative
+   OMEGA_SCOPE(LocSpecVolDSa, SpecVolDSa); /// Salinity derivative
+   OMEGA_SCOPE(LocSpecVolDP, SpecVolDP);   /// Pressure derivative
+   OMEGA_SCOPE(LocComputeSpecVolLinear, ComputeSpecVolLinear);
+   OMEGA_SCOPE(LocComputeSpecVolTeos10, ComputeSpecVolTeos10);
+   OMEGA_SCOPE(LocComputeSpecVolConstant, ComputeSpecVolConstant);
+
+   /// Dispatch to the correct EOS calculation
+   if (EosChoice == EosType::LinearEos) {
+      parallelForOuter(
+          "eos-derivs-only-linear", {Mesh->NCellsAll},
+          KOKKOS_LAMBDA(I4 ICell, const TeamMember &Team) {
+             LocComputeSpecVolLinear.calcSpecVolDerivsOnCells(
+                 LocSpecVolDCt, LocSpecVolDSa, LocSpecVolDP, Team, ICell,
+                 ConservTemp, AbsSalinity);
+          });
+   } else if (EosChoice == EosType::Teos10Eos) {
+      parallelForOuter(
+          "eos-derivs-only-teos10", {Mesh->NCellsAll},
+          KOKKOS_LAMBDA(I4 ICell, const TeamMember &Team) {
+             LocComputeSpecVolTeos10.calcSpecVolDerivsOnCells(
+                 LocSpecVolDCt, LocSpecVolDSa, LocSpecVolDP, Team, ICell,
+                 ConservTemp, AbsSalinity, Pressure);
+          });
+   } else if (EosChoice == EosType::ConstantEos) {
+      parallelForOuter(
+          "eos-derivs-only-constant", {Mesh->NCellsAll},
+          KOKKOS_LAMBDA(I4 ICell, const TeamMember &Team) {
+             LocComputeSpecVolConstant.calcSpecVolDerivsOnCells(
+                 LocSpecVolDCt, LocSpecVolDSa, LocSpecVolDP, Team, ICell);
           });
    }
 }
