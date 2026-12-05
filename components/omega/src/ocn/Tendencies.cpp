@@ -382,23 +382,26 @@ void Tendencies::readConfig(Config *OmegaConfig ///< [in] Omega config
    this->SfcTracerForcing.IncludeShortWaveHeatFlux =
        !this->PenetratingShortwave.Enabled;
 
-   Config RunoffConfig("RiverRunoffSpreading");
+   Config RunoffConfig("RiverRunoffVerticalSpreading");
    Err += TendConfig.get(RunoffConfig);
-   CHECK_ERROR_ABORT(Err, "Tendencies: RiverRunoffSpreading group not found "
-                          "in TendConfig");
+   CHECK_ERROR_ABORT(Err,
+                     "Tendencies: RiverRunoffVerticalSpreading group not found "
+                     "in TendConfig");
 
    RiverRunoffProfile RiverRunoff;
    Err += RunoffConfig.get("Enable", RiverRunoff.Enabled);
-   CHECK_ERROR_ABORT(Err, "Tendencies: RiverRunoffSpreading Enable not found "
-                          "in RiverRunoffSpreading config");
+   CHECK_ERROR_ABORT(
+       Err, "Tendencies: RiverRunoffVerticalSpreading Enable not found "
+            "in RiverRunoffVerticalSpreading config");
    Err += RunoffConfig.get("AttenuationDepth", RiverRunoff.AttenuationDepth);
    CHECK_ERROR_ABORT(Err, "Tendencies: AttenuationDepth not found in "
-                          "RiverRunoffSpreading config");
+                          "RiverRunoffVerticalSpreading config");
 
    if (RiverRunoff.Enabled && !(RiverRunoff.AttenuationDepth > 0.0_Real)) {
-      ABORT_ERROR("Tendencies: RiverRunoffSpreading AttenuationDepth must be "
-                  "positive (got {})",
-                  RiverRunoff.AttenuationDepth);
+      ABORT_ERROR(
+          "Tendencies: RiverRunoffVerticalSpreading AttenuationDepth must be "
+          "positive (got {})",
+          RiverRunoff.AttenuationDepth);
    }
 
    this->SfcThicknessForcing.RiverRunoff = RiverRunoff;

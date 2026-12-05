@@ -129,7 +129,7 @@ Omega:
   Tendencies:
     SfcThicknessForcingTendencyEnable: true
     SfcTracerForcingTendencyEnable: true
-    RiverRunoffSpreading:
+    RiverRunoffVerticalSpreading:
       Enable: true
       AttenuationDepth: 10.0
 ```

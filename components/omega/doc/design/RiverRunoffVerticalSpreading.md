@@ -1,5 +1,5 @@
-(omega-design-river-runoff-spreading)=
-# River Runoff Spreading
+(omega-design-river-runoff-vertical-spreading)=
+# Vertical Spreading of River Runoff
 
 **Table of Contents**
 1. [Overview](#1-overview)
@@ -124,7 +124,7 @@ Omega:
   Tendencies:
     SfcThicknessForcingTendencyEnable: false
     SfcTracerForcingTendencyEnable: false
-    RiverRunoffSpreading:
+    RiverRunoffVerticalSpreading:
       Enable: false
       AttenuationDepth: 10.0   # m
 ```

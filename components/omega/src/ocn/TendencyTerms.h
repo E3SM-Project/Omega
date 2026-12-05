@@ -510,7 +510,8 @@ class BottomDragOnEdge {
 class SfcThicknessForcingOnCell {
  public:
    bool Enabled = false;
-   /// Vertical profile of river runoff, set from RiverRunoffSpreading config
+   /// Vertical profile of river runoff, set from RiverRunoffVerticalSpreading
+   /// config
    RiverRunoffProfile RiverRunoff;
 
    SfcThicknessForcingOnCell(const HorzMesh *Mesh, const VertCoord *VCoord);
@@ -570,7 +571,8 @@ class SfcTracerForcingOnCell {
  public:
    bool Enabled                  = false;
    bool IncludeShortWaveHeatFlux = true;
-   /// Vertical profile of river runoff, set from RiverRunoffSpreading config
+   /// Vertical profile of river runoff, set from RiverRunoffVerticalSpreading
+   /// config
    RiverRunoffProfile RiverRunoff;
 
    SfcTracerForcingOnCell(const HorzMesh *Mesh, const VertCoord *VCoord,
