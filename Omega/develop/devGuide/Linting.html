@@ -254,22 +254,27 @@ to fix the code in a later commit), run:</p>
 </section>
 <section id="linting-c-code">
 <h2>Linting C++ Code<a class="headerlink" href="#linting-c-code" title="Permalink to this heading"></a></h2>
-<p>The tools used to lint C++ code are from
-<a class="reference external" href="https://github.com/Takishima/cmake-pre-commit-hooks">cmake-pre-commit-hooks</a>
-and include <a class="reference external" href="https://clang.llvm.org/docs/ClangFormat.html">clang-format</a>,
-<a class="reference external" href="https://clang.llvm.org/extra/clang-tidy/">clang-tidy</a>,
-<a class="reference external" href="https://cppcheck.sourceforge.io/">cppcheck</a>, and
-<a class="reference external" href="https://github.com/include-what-you-use/include-what-you-use">include-what-you-use</a>.
-(Currently <code class="docutils literal notranslate"><span class="pre">clang-tidy</span></code>, <code class="docutils literal notranslate"><span class="pre">cppcheck</span></code> and <code class="docutils literal notranslate"><span class="pre">include-what-you-use</span></code> are disabled
-but they will be enabled shortly.)</p>
-<p>You can run these tools individually if you need to:</p>
+<p>C++ code is formatted with
+<a class="reference external" href="https://clang.llvm.org/docs/ClangFormat.html">clang-format</a> using the style in
+<code class="docutils literal notranslate"><span class="pre">components/omega/.clang-format</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">pre-commit</span></code> hook installs its own copy of <code class="docutils literal notranslate"><span class="pre">clang-format</span></code> at the version
+pinned in <code class="docutils literal notranslate"><span class="pre">.pre-commit-config.yaml</span></code>, so the result does not depend on which
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> is on your path. Different major versions of <code class="docutils literal notranslate"><span class="pre">clang-format</span></code>
+format some code differently. If your editor formats on save, point it at the
+<code class="docutils literal notranslate"><span class="pre">clang-format</span></code> in the development environment (see <a class="reference internal" href="DevEnv.html#omega-dev-env"><span class="std std-ref">Development Environment</span></a>),
+which is pinned to the same LLVM release (in VS Code, for example, set
+<code class="docutils literal notranslate"><span class="pre">C_Cpp.clang_format_path</span></code>).</p>
+<p>You can run the formatter on its own with:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pre-commit<span class="w"> </span>run<span class="w"> </span>clang-format<span class="w"> </span>--all-files
-pre-commit<span class="w"> </span>run<span class="w"> </span>clang-tidy<span class="w"> </span>--all-files
-pre-commit<span class="w"> </span>run<span class="w"> </span>cppcheck<span class="w"> </span>--all-files
-pre-commit<span class="w"> </span>run<span class="w"> </span>include-what-you-use<span class="w"> </span>--all-files
 </pre></div>
 </div>
-<p>You can specify one more more files instead of <code class="docutils literal notranslate"><span class="pre">--all-files</span></code>.</p>
+<p>You can specify one or more files instead of <code class="docutils literal notranslate"><span class="pre">--all-files</span></code>.</p>
+<p>When the pinned version changes, the code is reformatted in a single commit
+that is listed in <code class="docutils literal notranslate"><span class="pre">.git-blame-ignore-revs</span></code> at the top of the repository. To
+have <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">blame</span></code> skip such commits, run this once in your clone:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>config<span class="w"> </span>blame.ignoreRevsFile<span class="w"> </span>.git-blame-ignore-revs
+</pre></div>
+</div>
 </section>
 <section id="linting-python-code">
 <h2>Linting Python Code<a class="headerlink" href="#linting-python-code" title="Permalink to this heading"></a></h2>
