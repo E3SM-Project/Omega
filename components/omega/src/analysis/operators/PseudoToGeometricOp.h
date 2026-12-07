@@ -355,7 +355,7 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    /// interpolation of SpecVol.
    struct HorizInterpFunctor {
       Array2DReal SpecVolData;
-      IndexSpace IndexSpaceType;
+      IndexSpace IndexSpaceType{};
       Array2DI4 CellsOnEdge;
       Array2DI4 CellsOnVertex;
       I4 VertexDegree;
@@ -402,7 +402,7 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    I4 NVertSize;
 
    /// Type of horizontal index space (cell, edge, or vertex)
-   IndexSpace IndexSpaceType;
+   IndexSpace IndexSpaceType{};
 
    /// Connectivity: cells adjacent to each edge (for edge-based fields)
    Array2DI4 CellsOnEdge;

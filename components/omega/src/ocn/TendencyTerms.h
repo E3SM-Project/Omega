@@ -323,7 +323,7 @@ class VelocityDiffusionOnEdge {
  public:
    bool Enabled = false;
 
-   Real ViscDel2;
+   Real ViscDel2{};
 
    /// constructor declaration
    VelocityDiffusionOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
@@ -376,8 +376,8 @@ class VelocityHyperDiffOnEdge {
  public:
    bool Enabled = false;
 
-   Real ViscDel4;
-   Real DivFactor;
+   Real ViscDel4{};
+   Real DivFactor{};
 
    /// Constructor declaration
    VelocityHyperDiffOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
@@ -1093,7 +1093,7 @@ class TracerDiffOnCell {
  public:
    bool Enabled = false;
 
-   Real EddyDiff2;
+   Real EddyDiff2{};
 
    TracerDiffOnCell(const HorzMesh *Mesh, const VertCoord *VCoord);
 
@@ -1192,7 +1192,7 @@ class TracerHyperDiffOnCell {
  public:
    bool Enabled = false;
 
-   Real EddyDiff4;
+   Real EddyDiff4{};
 
    TracerHyperDiffOnCell(const HorzMesh *Mesh, const VertCoord *VCoord);
 
@@ -1327,7 +1327,7 @@ class PenetratingShortwaveOnCell {
 /// Surface tracer restoring term
 class SurfaceTracerRestoringOnCell {
  public:
-   bool Enabled;
+   bool Enabled{};
    Real PistonVelocity  = 1.585e-5; ///< piston velocity
    I4 NTracersToRestore = 0;        ///< number of tracers to restore
    Array1DI4 TracerIdsToRestore;    ///< tracer IDs to restore

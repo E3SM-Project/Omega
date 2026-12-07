@@ -197,7 +197,7 @@ class GradRichardsonNum {
    Array1DReal DcEdge;
    Array1DReal DvEdge;
    I4 NVertLayers;
-   I4 NCellsAll;
+   I4 NCellsAll{};
 };
 
 /// Class for Gradient Richardson Number calculation

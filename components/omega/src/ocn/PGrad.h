@@ -39,7 +39,7 @@ enum class PressureGradVertRecon {
 // Centered pressure gradient functor
 class PressureGradCentered {
  public:
-   bool Enabled;
+   bool Enabled{};
 
    // constructor declaration
    PressureGradCentered(const HorzMesh *Mesh,   ///< [in] Horizontal mesh
@@ -106,7 +106,7 @@ class PressureGradCentered {
 // Finite-volume pressure gradient functor
 class PressureGradFiniteVolume {
  public:
-   bool Enabled;
+   bool Enabled{};
 
    // Options cached from the PressureGrad config group by the PressureGrad
    // constructor, which is also where they are validated. Only HorzOrder 2
@@ -232,7 +232,7 @@ class BarotropicPressureGradOnEdge {
 class PressureGrad {
  public:
    // Flag to indicate if pressure gradient term is enabled
-   bool Enabled;
+   bool Enabled{};
 
    // Initialize the default instance
    static void init();

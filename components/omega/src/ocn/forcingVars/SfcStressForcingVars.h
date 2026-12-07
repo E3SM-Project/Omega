@@ -15,7 +15,7 @@ class SfcStressForcingVars {
    Array1DReal NormalStressEdge;
    Array1DReal ZonalStressCell;
    Array1DReal MeridStressCell;
-   InterpCellToEdgeOption InterpChoice;
+   InterpCellToEdgeOption InterpChoice{};
 
    SfcStressForcingVars(const std::string &Suffix, const HorzMesh *Mesh);
 

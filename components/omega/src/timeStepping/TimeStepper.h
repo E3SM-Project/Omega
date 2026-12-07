@@ -461,21 +461,21 @@ class TimeStepper {
    mutable I8 StepCount = 0;
 
    /// Prescribe state configuration
-   PrescribeStateType PrescribeThicknessMode;
-   PrescribeStateType PrescribeVelocityMode;
+   PrescribeStateType PrescribeThicknessMode{};
+   PrescribeStateType PrescribeVelocityMode{};
 
    // Pointers to objects needed by every time stepper
-   Tendencies *Tend;         /// Ptr to tendency terms
-   AuxiliaryState *AuxState; /// Ptr to auxiliary state data
-   HorzMesh *Mesh;           /// Ptr to horizontal mesh info
-   VertCoord *VCoord;        /// Ptr to vertical coordinate
-   Halo *MeshHalo;           /// Ptr to defined halos
+   Tendencies *Tend{};         /// Ptr to tendency terms
+   AuxiliaryState *AuxState{}; /// Ptr to auxiliary state data
+   HorzMesh *Mesh{};           /// Ptr to horizontal mesh info
+   VertCoord *VCoord{};        /// Ptr to vertical coordinate
+   Halo *MeshHalo{};           /// Ptr to defined halos
 
    // Flag that indicates prepareFirstStep has been called
    bool PrepareFirstStepCalled = false;
 
    // Time step projection factor of the first time stepper stage
-   Real FirstProjFactor;
+   Real FirstProjFactor{};
 
    /// Reset frazil fluxes accumulated across the current outer ocean step.
    void resetFrazilFluxes() const;

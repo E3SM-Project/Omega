@@ -999,7 +999,7 @@ class Eos {
    /// Destroy instance (frees Kokkos views)
    static void destroyInstance();
 
-   EosType EosChoice;              ///< Current EOS type in use
+   EosType EosChoice{};            ///< Current EOS type in use
    Array2DReal SpecVol;            ///< Specific volume field at level centers
    Array2DReal SpecVolDisplaced;   ///< Displaced specific volume field
    Array2DReal BruntVaisalaFreqSq; ///< Squared Brunt-Vaisala frequency field

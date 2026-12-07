@@ -18,7 +18,7 @@ class PseudoThicknessAuxVars {
    Array2DReal MeanPseudoThickEdge;
    Array2DReal ProvPseudoThickness;
 
-   FluxThickEdgeOption FluxThickEdgeChoice;
+   FluxThickEdgeOption FluxThickEdgeChoice{};
 
    PseudoThicknessAuxVars(const std::string &AuxStateSuffix,
                           const HorzMesh *Mesh, const VertCoord *VCoord);

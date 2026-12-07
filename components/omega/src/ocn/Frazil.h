@@ -32,7 +32,7 @@ class FixedPropertyFrazilFormation {
  public:
    FixedPropertyFrazilFormation();
 
-   Real LayerMassFracMax; ///< layer mass fraction limit (set in config)
+   Real LayerMassFracMax{}; ///< layer mass fraction limit (set in config)
    Real FrazilIceSalinity = IceRefSal; // Global constant
    Real LatFrazil         = LatIce;    // Global constant
 
@@ -91,7 +91,7 @@ class FixedPropertyFrazilMelt {
  public:
    FixedPropertyFrazilMelt();
 
-   Real LayerMassFracMax;   ///< layer mass fraction limit (set in config)
+   Real LayerMassFracMax{}; ///< layer mass fraction limit (set in config)
    Real LatFrazil = LatIce; // Global constant
 
    KOKKOS_FUNCTION void operator()(const Real AbsSalinity,
@@ -146,7 +146,7 @@ class FrazilMelt {
    FrazilMelt();
 
    // layer mass fraction limit parameter (set in config)
-   Real LayerMassFracMax;
+   Real LayerMassFracMax{};
 
    //   The functor for FrazilMelt takes as inputs:
    //   the local ocean layer state (AbsSalinity, ConservTemp, Pressure in Pa,
@@ -262,8 +262,9 @@ class FrazilFormation {
    FrazilFormation();
 
    /// Parameters for FrazilFormation (set by yaml file)
-   Real Phi;              ///< liquid mass fraction of new frazil (0 < Phi < 1)
-   Real LayerMassFracMax; ///< layer mass fraction limit for thickness tendency
+   Real Phi{}; ///< liquid mass fraction of new frazil (0 < Phi < 1)
+   Real
+       LayerMassFracMax{}; ///< layer mass fraction limit for thickness tendency
 
    //   The functor for FrazilFormation takes as inputs:
    //   the local ocean layer state (AbsSalinity, ConservTemp, Pressure in Pa,

@@ -274,9 +274,9 @@ class AnalysisOperator {
       return false;
    } // end shouldSample
 
-   const HorzMesh *Mesh;    ///< Horizontal mesh for spatial operations
-   const VertCoord *VCoord; ///< Vertical coordinate for vertical ops
-   MPI_Comm Comm;           ///< MPI communicator for parallel reductions
+   const HorzMesh *Mesh{};    ///< Horizontal mesh for spatial operations
+   const VertCoord *VCoord{}; ///< Vertical coordinate for vertical ops
+   MPI_Comm Comm;             ///< MPI communicator for parallel reductions
 
    std::string OperatorTypeName;        ///< Operator type (e.g., "SpatialMean")
    std::string InstanceName;            ///< Unique instance name
@@ -284,7 +284,7 @@ class AnalysisOperator {
    std::vector<std::string> OutputNames; ///< Produced output field names
 
    TimeInstant LastComputed; ///< Timestamp of last compute for caching
-   bool FieldComputed;       ///< Flag indicating whether output is valid
+   bool FieldComputed{};     ///< Flag indicating whether output is valid
 
    /// Normalized sampling interval between accumulated samples within a
    /// reduction period. Only meaningful when HasSamplingInterval is true.
