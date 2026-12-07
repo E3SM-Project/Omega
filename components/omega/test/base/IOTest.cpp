@@ -517,31 +517,31 @@ int main(int argc, char *argv[]) {
       // Read non-distributed variables
       Err = IO::readNDVar(&NewI4Scalar, IO::IOTypeI4, "ScalarI4", InFileID,
                           VarIDScalarI4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar I4 NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar I4 NDVar");
 
       Err = IO::readNDVar(&NewI8Scalar, IO::IOTypeI8, "ScalarI8", InFileID,
                           VarIDScalarI8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar I8 NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar I8 NDVar");
 
       Err = IO::readNDVar(&NewR4Scalar, IO::IOTypeR4, "ScalarR4", InFileID,
                           VarIDScalarR4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar R4 NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar R4 NDVar");
 
       Err = IO::readNDVar(&NewR8Scalar, IO::IOTypeR8, "ScalarR8", InFileID,
                           VarIDScalarR8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar R8 NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read scalar R8 NDVar");
 
       Err = IO::readNDVar(NewI4Vert.data(), IO::IOTypeI4, "I4Vert", InFileID,
                           VarIDI4Vert);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 vertical NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 vertical NDVar");
 
       Err = IO::readNDVar(NewI8Vert.data(), IO::IOTypeI8, "I8Vert", InFileID,
                           VarIDI8Vert);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 vertical NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 vertical NDVar");
 
       Err = IO::readNDVar(NewR4Vert.data(), IO::IOTypeR4, "R4Vert", InFileID,
                           VarIDR4Vert);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertical NDVar")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertical NDVar");
 
       // Read non-distributed variables into buffers whose type differs from
       // the type of the variable stored in the file. Mesh and initial state
@@ -560,63 +560,63 @@ int main(int argc, char *argv[]) {
 
       Err = IO::readNDVar(NewR4FromR8.data(), IO::IOTypeR4, "R8Vert", InFileID,
                           VarIDR8Vert);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 vertical NDVar as R4")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 vertical NDVar as R4");
 
       Err = IO::readNDVar(NewR8FromR4.data(), IO::IOTypeR8, "R4Vert", InFileID,
                           VarIDR4Vert);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertical NDVar as R8")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertical NDVar as R8");
 
       // Read R8 data as two time slices
       Err = IO::readNDVar(NewR8Vert.data(), IO::IOTypeR8, "R8Time", InFileID,
                           VarIDR8Time, 0, &DimLengths);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 NDVar time slice 0")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 NDVar time slice 0");
       Err = IO::readNDVar(NewR8Time.data(), IO::IOTypeR8, "R8Time", InFileID,
                           VarIDR8Time, 1, &DimLengths);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 NDVar time slice 1")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 NDVar time slice 1");
 
       // Read distributed arrays
       Err = IO::readArray(NewI4Cell.data(), NCellsSize * NVertLayers, "CellI4",
                           InFileID, DecompCellI4, VarIDCellI4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 cell array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 cell array");
       Err = IO::readArray(NewI8Cell.data(), NCellsSize * NVertLayers, "CellI8",
                           InFileID, DecompCellI8, VarIDCellI8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 cell array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 cell array");
       Err = IO::readArray(NewR4Cell.data(), NCellsSize * NVertLayers, "CellR4",
                           InFileID, DecompCellR4, VarIDCellR4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 cell array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 cell array");
       // Read R8 Cell data as two time slices
       Err = IO::readArray(NewR8Cell.data(), NCellsSize * NVertLayers, "TimeR8",
                           InFileID, DecompCellR8, VarIDTimeR8, 0);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 cell array, time 0")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 cell array, time 0");
       Err = IO::readArray(NewR8Tim2.data(), NCellsSize * NVertLayers, "TimeR8",
                           InFileID, DecompCellR8, VarIDTimeR8, 1);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 cell array, time 1")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 cell array, time 1");
 
       Err = IO::readArray(NewI4Edge.data(), NEdgesSize * NVertLayers, "EdgeI4",
                           InFileID, DecompEdgeI4, VarIDEdgeI4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 edge array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 edge array");
       Err = IO::readArray(NewI8Edge.data(), NEdgesSize * NVertLayers, "EdgeI8",
                           InFileID, DecompEdgeI8, VarIDEdgeI8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 edge array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 edge array");
       Err = IO::readArray(NewR4Edge.data(), NEdgesSize * NVertLayers, "EdgeR4",
                           InFileID, DecompEdgeR4, VarIDEdgeR4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 edge array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 edge array");
       Err = IO::readArray(NewR8Edge.data(), NEdgesSize * NVertLayers, "EdgeR8",
                           InFileID, DecompEdgeR8, VarIDEdgeR8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 edge array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 edge array");
 
       Err = IO::readArray(NewI4Vrtx.data(), NVerticesSize * NVertLayers,
                           "VrtxI4", InFileID, DecompVrtxI4, VarIDVrtxI4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 vertex array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I4 vertex array");
       Err = IO::readArray(NewI8Vrtx.data(), NVerticesSize * NVertLayers,
                           "VrtxI8", InFileID, DecompVrtxI8, VarIDVrtxI8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 vertex array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read I8 vertex array");
       Err = IO::readArray(NewR4Vrtx.data(), NVerticesSize * NVertLayers,
                           "VrtxR4", InFileID, DecompVrtxR4, VarIDVrtxR4);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertex array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R4 vertex array");
       Err = IO::readArray(NewR8Vrtx.data(), NVerticesSize * NVertLayers,
                           "VrtxR8", InFileID, DecompVrtxR8, VarIDVrtxR8);
-      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 vertex array")
+      CHECK_ERROR_ABORT(Err, "IOTest: Failed to read R8 vertex array");
 
       // Check that variables match the reference cases that were written
       // Only check the owned values for distributed arrays - these would need
