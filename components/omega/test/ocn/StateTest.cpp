@@ -267,8 +267,8 @@ int main(int argc, char *argv[]) {
          for (int Layer = 0; Layer < NVertLayers; Layer++) {
             R8 val = PseudoThickHDef(Cell, Layer);
             if (val != 0.0)
-               ++Count1;                     // check for all-zero array
-            if (val < 0.0 and val > 300.0) { // out of range
+               ++Count1;                    // check for all-zero array
+            if (val < 0.0 or val > 300.0) { // out of range
                Count2++;
             }
          }
