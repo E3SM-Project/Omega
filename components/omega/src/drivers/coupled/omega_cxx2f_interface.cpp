@@ -107,7 +107,7 @@ void omega_ocn_init1(
 
    // initialize Kokkos
    if (Kokkos::is_finalized()) {
-      ABORT_ERROR("Kokkos was finalized before Omega initialization")
+      ABORT_ERROR("Kokkos was finalized before Omega initialization");
    }
    if (!Kokkos::is_initialized()) {
       Kokkos::initialize();
@@ -255,7 +255,7 @@ void omega_ocn_finalize() {
    // Perform this check before calling ocnFinalize so that Kokkos-backed
    // objects can be safely destroyed.
    if (Kokkos::is_finalized()) {
-      ABORT_ERROR("Kokkos was finalized before Omega finalization")
+      ABORT_ERROR("Kokkos was finalized before Omega finalization");
    }
 
    Pacer::start("Finalize", 0);
