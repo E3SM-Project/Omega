@@ -242,12 +242,15 @@ int main(int argc, char *argv[]) {
 
       // Test retrieval of the default state
       OceanState *DefState = OceanState::getDefault();
-      int NVertLayers      = DefState->NVertLayers;
-      int NCellsAll        = DefState->NCellsAll;
-      int NEdgesAll        = DefState->NEdgesAll;
-      int CurTime          = 0;
-      int NewTime          = 1;
-      if (DefState and NVertLayers > 0) {
+      if (!DefState) {
+         ABORT_ERROR("State: Default state retrieval FAIL");
+      }
+      int NVertLayers = DefState->NVertLayers;
+      int NCellsAll   = DefState->NCellsAll;
+      int NEdgesAll   = DefState->NEdgesAll;
+      int CurTime     = 0;
+      int NewTime     = 1;
+      if (NVertLayers > 0) {
          LOG_INFO("State: Default state retrieval PASS");
       } else {
          RetVal += 1;
