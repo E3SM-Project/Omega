@@ -248,7 +248,7 @@ MachEnv::MachEnv(const std::string Name, // [in] name of environment
 ) {
    // Check for valid master task input
    OMEGA_REQUIRE(
-       (InMasterTask >= 0 || InMasterTask < NewSize),
+       (InMasterTask >= 0 and InMasterTask < NewSize),
        "MachEnv constructor: Invalid MasterTask {}: must be [0,NewSize-1]",
        InMasterTask);
 

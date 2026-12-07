@@ -181,16 +181,18 @@ to use to map to the number of IO tasks. The Rearr can be set to
 when the IO system was initialized, but can also be set explicitly to
 ``OMEGA::IO::RearrBox`` or ``OMEGA::IO::RearrSubset``. The box rearranger
 is generally preferred (see [UserGuide](#omega-user-IO)). The GlobalIndx
-array describes the global location (as a zero-based offset) of each
-local array entry. This can be computed from the Omega Default Decomp
+array (a ``std::vector<I8>``) describes the global location (as a
+zero-based offset) of each local array entry. The offsets are 64-bit
+because the global size of an array with vertical or tracer dimensions
+can exceed the range of a 32-bit integer on large meshes. This can be computed from the Omega Default Decomp
 arrays. For example, an array dimensioned (NCellsAll,NVertLayers) would
 have an offset computed using:
 ```c++
-   std::vector<int> OffsetCell(NCellsAll*NVertLayers,-1);
+   std::vector<I8> OffsetCell(NCellsAll*NVertLayers,-1);
    int Add = 0;
-   for (int Cell; Cell = 0; Cell < NCellsOwned){
-      for (int k; k = 0; k < NVertLayers){
-         OffsetCell[Add] = (CellIDH(Cell)-1)*NVertLayers + k;
+   for (int Cell = 0; Cell < NCellsOwned; ++Cell){
+      for (int k = 0; k < NVertLayers; ++k){
+         OffsetCell[Add] = static_cast<I8>(CellIDH(Cell)-1)*NVertLayers + k;
          Add++;
       }
    }

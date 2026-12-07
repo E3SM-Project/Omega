@@ -187,9 +187,11 @@ class IOStream {
    );
 
    /// Computes the parallel decomposition (offsets) for a field.
-   /// Needed for parallel I/O
+   /// Needed for parallel I/O. The I/O type is the type of the buffer in
+   /// memory, which PIO converts to or from the type in the file.
    void computeDecomp(
        std::shared_ptr<Field> FieldPtr, ///< [in] field
+       IO::IODataType MyIOType,         ///< [in] I/O type of the data buffer
        int &DecompID, ///< [out] ID assigned to the defined decomposition
        I4 &LocalSize, ///< [out] size of the local array for this field
        std::vector<int> &DimLengths // [out] local dim lengths

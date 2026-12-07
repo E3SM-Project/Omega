@@ -1727,6 +1727,57 @@ void testDDPartialSums() {
 }
 
 //------------------------------------------------------------------------------
+// Tests that the R8 masked sum is a double-double sum, on the host and the
+// device, by comparing both with a reference double-double sum
+void testMaskedSumDD() {
+
+   MachEnv *DefEnv = MachEnv::getDefault();
+   MPI_Comm Comm   = DefEnv->getComm();
+   int MyTask      = DefEnv->getMyTask();
+
+   // Large values that cancel in pairs of rows, plus small offsets that a
+   // plain double-precision sum would lose. The mask keeps or drops whole
+   // pairs of rows, so the large values still cancel in the masked sum.
+   const I4 NRows = 1000;
+   const I4 NLev  = 3;
+   const R8 Big   = std::ldexp(1.0, 50);
+   HostArray2DR8 ArrH("MaskedSumArr", NRows, NLev);
+   HostArray1DI4 MaskH("MaskedSumMask", NRows);
+   for (I4 I = 0; I < NRows; ++I) {
+      MaskH(I) = ((I / 2) % 3 == 0) ? 0 : 1;
+      for (I4 K = 0; K < NLev; ++K)
+         ArrH(I, K) = (I % 2 == 0 ? Big : -Big) + 0.1 * (I * NLev + K) + MyTask;
+   }
+   Array2DR8 Arr("MaskedSumArr", NRows, NLev);
+   Array1DI4 Mask("MaskedSumMask", NRows);
+   deepCopy(Arr, ArrH);
+   deepCopy(Mask, MaskH);
+
+   // Reference: a double-double sum of the masked values on each task,
+   // summed across tasks
+   complex<double> LocalRef(0.0, 0.0);
+   for (I4 I = 0; I < NRows; ++I)
+      for (I4 K = 0; K < NLev; ++K)
+         sumDDLocal(LocalRef, ArrH(I, K) * static_cast<R8>(MaskH(I)));
+   R8 Ref = globalSumDD({LocalRef}, Comm)[0];
+
+   R8 HostSum = globalMaskedSum(ArrH, MaskH, Comm);
+   R8 DevSum  = globalMaskedSum(Arr, Mask, Comm);
+
+   if (HostSum != Ref)
+      ABORT_ERROR("globalMaskedSum: host sum {} differs from double-double "
+                  "reference {}: FAIL",
+                  HostSum, Ref);
+   LOG_INFO("globalMaskedSum: host sum matches double-double sum: PASS");
+
+   if (DevSum != Ref)
+      ABORT_ERROR("globalMaskedSum: device sum {} differs from "
+                  "double-double reference {}: FAIL",
+                  DevSum, Ref);
+   LOG_INFO("globalMaskedSum: device sum matches double-double sum: PASS");
+}
+
+//------------------------------------------------------------------------------
 // Main test driver
 int main(int argc, char *argv[]) {
 
@@ -1751,6 +1802,7 @@ int main(int argc, char *argv[]) {
    testScalarReductions();
    testArrayReductions();
    testDDPartialSums();
+   testMaskedSumDD();
 
    LOG_INFO("------ Global Reductions Unit Tests Sucessful ------");
 

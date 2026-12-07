@@ -312,7 +312,7 @@ int createDecomp(
     int NDims,                          ///< [in] number of array dimensions
     const std::vector<int> &DimLengths, ///< [in] global dimension lengths
     int Size,                           ///< [in] local size of array
-    const std::vector<int> &GlobalIndx, ///< [in] global indx for each loc indx
+    const std::vector<I8> &GlobalIndx,  ///< [in] global indx for each loc indx
     Rearranger Rearr                    ///< [in] rearranger method to use
 );
 
