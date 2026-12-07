@@ -74,8 +74,8 @@ class Error {
    /// Resets an error code to success with an empty message
    void reset();
 
-   /// Aborts the simulation by calling the MPI abort command
-   static void abort();
+   /// Aborts the simulation by calling the MPI abort command. Never returns.
+   [[noreturn]] static void abort();
 
    /// Operator for adding two Errors. The result is the maximum of the
    /// two error codes and the concantenation of error messages (with a
