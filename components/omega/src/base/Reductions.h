@@ -30,6 +30,7 @@
 //===----------------------------------------------------------------------===//
 
 #include <complex>
+#include <type_traits>
 using std::complex;
 
 #include "DataTypes.h"
@@ -70,6 +71,23 @@ sumDDPair(R8 &Hi,        ///< [inout] high part of the sum
    R8 T2 = ((Hi - E) + (InHi - (T1 - E))) + InLo + Lo;
    Hi    = T1 + T2;
    Lo    = T2 - ((T1 + T2) - T1);
+}
+
+//------------------------------------------------------------------------------
+/// Returns the MPI datatype that matches an Omega scalar type. The type is
+/// selected at compile time, so an unsupported type is a compile error.
+template <typename T> MPI_Datatype mpiScalarType() {
+   if constexpr (std::is_same_v<T, I4>) {
+      return MPI_INT32_T;
+   } else if constexpr (std::is_same_v<T, I8>) {
+      return MPI_INT64_T;
+   } else if constexpr (std::is_same_v<T, R4>) {
+      return MPI_FLOAT;
+   } else {
+      static_assert(std::is_same_v<T, R8>,
+                    "mpiScalarType: type must be I4, I8, R4 or R8");
+      return MPI_DOUBLE;
+   }
 }
 
 //------------------------------------------------------------------------------
@@ -958,18 +976,9 @@ template <typename T>
 T globalMinVal(const T LocalVal,   /// Local scalar on each task
                const MPI_Comm Comm /// MPI communicator for the set of tasks
 ) {
-   int Err; // MPI error code
    T GlobalMin;
-
-   if (typeid(T) == typeid(I4)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMin, 1, MPI_INT32_T, MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(I8)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMin, 1, MPI_INT64_T, MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(R4)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMin, 1, MPI_FLOAT, MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(R8)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMin, 1, MPI_DOUBLE, MPI_MIN, Comm);
-   }
+   int Err = MPI_Allreduce(&LocalVal, &GlobalMin, 1, mpiScalarType<T>(),
+                           MPI_MIN, Comm);
    if (Err != MPI_SUCCESS)
       ABORT_ERROR("MPI Error in GlobalMinVal for scalars");
 
@@ -983,23 +992,10 @@ std::vector<T> globalMinVal(
     const std::vector<T> LocalVal, /// Vector of local scalars on each task
     const MPI_Comm Comm            /// MPI communicator for the set of tasks
 ) {
-   int Err; // MPI error code
    int NFields = LocalVal.size();
    std::vector<T> GlobalMin(NFields);
-
-   if (typeid(T) == typeid(I4)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMin[0], NFields, MPI_INT32_T,
-                          MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(I8)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMin[0], NFields, MPI_INT64_T,
-                          MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(R4)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMin[0], NFields, MPI_FLOAT,
-                          MPI_MIN, Comm);
-   } else if (typeid(T) == typeid(R8)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMin[0], NFields, MPI_DOUBLE,
-                          MPI_MIN, Comm);
-   }
+   int Err = MPI_Allreduce(&LocalVal[0], &GlobalMin[0], NFields,
+                           mpiScalarType<T>(), MPI_MIN, Comm);
    if (Err != MPI_SUCCESS)
       ABORT_ERROR("MPI Error in GlobalMinVal for vector of scalars");
 
@@ -1450,18 +1446,9 @@ template <typename T>
 T globalMaxVal(const T LocalVal,   /// Local scalar on each task
                const MPI_Comm Comm /// MPI communicator for the set of tasks
 ) {
-   int Err; // MPI error code
    T GlobalMax;
-
-   if (typeid(T) == typeid(I4)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMax, 1, MPI_INT32_T, MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(I8)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMax, 1, MPI_INT64_T, MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(R4)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMax, 1, MPI_FLOAT, MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(R8)) {
-      Err = MPI_Allreduce(&LocalVal, &GlobalMax, 1, MPI_DOUBLE, MPI_MAX, Comm);
-   }
+   int Err = MPI_Allreduce(&LocalVal, &GlobalMax, 1, mpiScalarType<T>(),
+                           MPI_MAX, Comm);
    if (Err != MPI_SUCCESS)
       ABORT_ERROR("MPI Error in GlobalMaxVal for scalars");
 
@@ -1475,23 +1462,10 @@ std::vector<T> globalMaxVal(
     const std::vector<T> LocalVal, /// Vector of local scalars on each task
     const MPI_Comm Comm            /// MPI communicator for the set of tasks
 ) {
-   int Err; // MPI error code
    int NFields = LocalVal.size();
    std::vector<T> GlobalMax(NFields);
-
-   if (typeid(T) == typeid(I4)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMax[0], NFields, MPI_INT32_T,
-                          MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(I8)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMax[0], NFields, MPI_INT64_T,
-                          MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(R4)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMax[0], NFields, MPI_FLOAT,
-                          MPI_MAX, Comm);
-   } else if (typeid(T) == typeid(R8)) {
-      Err = MPI_Allreduce(&LocalVal[0], &GlobalMax[0], NFields, MPI_DOUBLE,
-                          MPI_MAX, Comm);
-   }
+   int Err = MPI_Allreduce(&LocalVal[0], &GlobalMax[0], NFields,
+                           mpiScalarType<T>(), MPI_MAX, Comm);
    if (Err != MPI_SUCCESS)
       ABORT_ERROR("MPI Error in GlobalMaxVal for vector of scalars");
 
