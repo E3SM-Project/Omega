@@ -52,8 +52,8 @@ template <typename ArrayT> class BinaryMultiplyOp : public AnalysisOperator {
    /// the output Field. The output Field name is constructed as
    /// Field1Name + "_" + Field2Name + "_Product".
    BinaryMultiplyOp(const std::vector<std::string>
-                        &UpstreamNames, ///< [in] input field names
-                    Config Options      ///< [in] operator config
+                        &UpstreamNames,   ///< [in] input field names
+                    const Config &Options ///< [in] operator config
                     )
        : AnalysisOperator("BinaryMultiply") {
 

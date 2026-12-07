@@ -130,7 +130,7 @@ class Halo {
       /// The constructor for the ExchList class takes as input an array of
       /// vectors, each containing a list of indices to be sent or received for
       /// each halo layer for a particular neighbor
-      ExchList(const std::vector<std::vector<I4>> List);
+      ExchList(const std::vector<std::vector<I4>> &List);
 
       /// Empty constructor for ExchList class
       ExchList();
@@ -291,7 +291,7 @@ class Halo {
    static Halo *getDefault();
 
    /// Retrieves a pointer to a Halo object by Name
-   static Halo *get(std::string Name ///< [in] name of halo to retrieve
+   static Halo *get(const std::string &Name ///< [in] name of halo to retrieve
    );
 
    /// Retrieves MPI communicator from a Halo object

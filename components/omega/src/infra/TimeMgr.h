@@ -64,7 +64,7 @@ enum class TimeUnits {
 
 /// Utility function to extract time units from a string
 TimeUnits TimeUnitsFromString(
-    const std::string TimeUnitString ///< string describing time units
+    const std::string &TimeUnitString ///< string describing time units
 );
 
 #define NUM_SUPPORTED_CALENDARS 9
@@ -379,13 +379,13 @@ class Calendar {
    /// Determines the calendar date and time of day, given an
    /// elapsed time since the calendar reference time.
    static void
-   getDateTime(const TimeFrac ElapsedTime, ///< [in] time in secs from ref time
-               I8 &Year,                   ///< [out] calendar year
-               I8 &Month,                  ///< [out] calendar month
-               I8 &Day,                    ///< [out] calendar day
-               I8 &Hour,                   ///< [out] time of day-hours
-               I8 &Minute,                 ///< [out] time of day-minutes
-               I8 &Whole,                  ///< [out] time of day-whole seconds
+   getDateTime(const TimeFrac &ElapsedTime, ///< [in] time in secs from ref time
+               I8 &Year,                    ///< [out] calendar year
+               I8 &Month,                   ///< [out] calendar month
+               I8 &Day,                     ///< [out] calendar day
+               I8 &Hour,                    ///< [out] time of day-hours
+               I8 &Minute,                  ///< [out] time of day-minutes
+               I8 &Whole,                   ///< [out] time of day-whole seconds
                I8 &Numer, ///< [out] time of day-frac secs (numerator)
                I8 &Denom  ///< [out] time of day-frac secs (denom)
    );
@@ -723,10 +723,10 @@ class TimeInstant {
    /// seconds and the character to use as separator are all input
    /// by the user.
    /// \return time string
-   std::string
-   getString(const I4 YearWidth,   ///< [in] number of digits in year
-             const I4 SecondWidth, ///< [in] num digits after decimal in seconds
-             std::string Separator ///< [in] string(char) to separate date/time
+   std::string getString(
+       const I4 YearWidth,   ///< [in] number of digits in year
+       const I4 SecondWidth, ///< [in] num digits after decimal in seconds
+       const std::string &Separator ///< [in] string(char) to separate date/time
    ) const;
 
 }; // end class TimeInstant
@@ -757,16 +757,16 @@ class Alarm {
    Alarm(void);
 
    /// Constructs a one-time alarm using the input ring time.
-   Alarm(const std::string InName,   ///< [in] Name of alarm
-         const TimeInstant AlarmTime ///< [in] Time at/after which alarm rings
+   Alarm(const std::string &InName,   ///< [in] Name of alarm
+         const TimeInstant &AlarmTime ///< [in] Time at/after which alarm rings
    );
 
    /// Constructs a periodic/interval alarm based on an input periodic
    /// time interval and a start time for the interval period.
-   Alarm(
-       const std::string InName,         ///< [in] Name of alarm
-       const TimeInterval AlarmInterval, ///< [in] interval at which alarm rings
-       const TimeInstant IntervalStart   ///< [in] start time of first interval
+   Alarm(const std::string &InName, ///< [in] Name of alarm
+         const TimeInterval
+             &AlarmInterval, ///< [in] interval at which alarm rings
+         const TimeInstant &IntervalStart ///< [in] start time of first interval
    );
 
    /// Destructor for alarm
@@ -782,25 +782,25 @@ class Alarm {
 
    /// Checks whether the alarm should ring based on the current
    /// (or supplied) time instant
-   void updateStatus(const TimeInstant CurrentTime ///< [in] current time
+   void updateStatus(const TimeInstant &CurrentTime ///< [in] current time
    );
 
    /// Stops a ringing alarm and sets next a new ring time. If the alarm
    /// is a periodic/interval alarm, the next ring time is set to be the
    /// next interval boundary after the input time.  If the alarm is a
    /// single instance, the input time is used as the next alarm time.
-   void reset(const TimeInstant InTime ///< [in] new basis for alarm time
+   void reset(const TimeInstant &InTime ///< [in] new basis for alarm time
    );
 
    /// Stops a ringing alarm
    void stop(void);
 
    /// Rename an alarm
-   void rename(const std::string NewName ///< [in] new name for alarm
+   void rename(const std::string &NewName ///< [in] new name for alarm
    );
 
    /// Get alarm name
-   std::string getName(void) const;
+   const std::string &getName(void) const;
 
    /// Get alarm interval
    const TimeInterval *getInterval(void) const;
@@ -840,8 +840,8 @@ class Clock {
    Clock(void);
 
    /// Construct a clock from start time and time step
-   Clock(const TimeInstant StartTime, ///< [in] Start time for clock
-         const TimeInterval TimeStep  ///< [in] Time step to advance clock
+   Clock(const TimeInstant &StartTime, ///< [in] Start time for clock
+         const TimeInterval &TimeStep  ///< [in] Time step to advance clock
    );
 
    /// Destructor for clocks
@@ -850,28 +850,28 @@ class Clock {
    // Accessor Methods
    /// Set the current time
    void setCurrentTime(
-       const TimeInstant CurrTime ///< [in] new value for current time
+       const TimeInstant &CurrTime ///< [in] new value for current time
    );
 
    /// Changes the time step for this clock
    void changeTimeStep(
-       const TimeInterval NewTimeStep ///< [in] new value for time step
+       const TimeInterval &NewTimeStep ///< [in] new value for time step
    );
 
    /// Retrieves current time of this clock
-   TimeInstant getCurrentTime(void) const;
+   const TimeInstant &getCurrentTime(void) const;
 
    /// Retrieves time at the previous time step
-   TimeInstant getPreviousTime(void) const;
+   const TimeInstant &getPreviousTime(void) const;
 
    /// Retrieves time at the next time step
-   TimeInstant getNextTime(void) const;
+   const TimeInstant &getNextTime(void) const;
 
    /// Retrieves start time for this clock
-   TimeInstant getStartTime(void) const;
+   const TimeInstant &getStartTime(void) const;
 
    /// Retrieves time step for clock
-   TimeInterval getTimeStep(void) const;
+   const TimeInterval &getTimeStep(void) const;
 
    /// Attaches an alarm to this clock. The clock simply stores a
    /// pointer to this alarm.

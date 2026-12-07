@@ -133,8 +133,8 @@ class Analysis {
    void
    registerAnalysisOp(const std::string &OpName, ///< [in] operator type name
                       const std::vector<std::string>
-                          &UpstreamNames, ///< [in] upstream field names
-                      Config Options      ///< [in] operator configuration
+                          &UpstreamNames,   ///< [in] upstream field names
+                      const Config &Options ///< [in] operator configuration
    );
 
    /// Returns a reference to the model clock pointer. This is used by

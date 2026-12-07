@@ -30,8 +30,8 @@ std::map<std::string, std::unique_ptr<MachEnv>> MachEnv::AllEnvs;
 // Constructor that creates an environment using an input communicator.
 // This is typically used to set the default OMEGA communicator
 
-MachEnv::MachEnv(const std::string Name, // [in] name of environment
-                 const MPI_Comm InComm   // [in] parent MPI communicator
+MachEnv::MachEnv(const std::string &Name, // [in] name of environment
+                 const MPI_Comm InComm    // [in] parent MPI communicator
 ) {
    // Set the communicator to the input communicator by duplicating it
    MPI_Comm_dup(InComm, &Comm);
@@ -68,10 +68,10 @@ MachEnv::MachEnv(const std::string Name, // [in] name of environment
 // existing environment starting from same root task. The master task
 // can be changed from the default (0) as the optional argument InMasterTask.
 
-MachEnv::MachEnv(const std::string Name, // [in] name of environment
-                 const MachEnv *InEnv,   // [in] parent MachEnv
-                 const int NewSize,      // [in] num tasks in new env
-                 int InMasterTask        // [in] optionally set Master Task
+MachEnv::MachEnv(const std::string &Name, // [in] name of environment
+                 const MachEnv *InEnv,    // [in] parent MachEnv
+                 const int NewSize,       // [in] num tasks in new env
+                 int InMasterTask         // [in] optionally set Master Task
 ) {
    // Check for valid master task input
    OMEGA_REQUIRE(
@@ -152,12 +152,12 @@ MachEnv::MachEnv(const std::string Name, // [in] name of environment
 // existing environment. The master task can be changed from the default (0)
 // with an optional input argument InMasterTask.
 
-MachEnv::MachEnv(const std::string Name, // [in] name of environment
-                 const MachEnv *InEnv,   // [in] parent MachEnv
-                 const int NewSize,      // [in] num tasks in new env
-                 const int Begin,        // [in] starting parent task
-                 const int Stride,       // [in] stride for tasks to incl
-                 const int InMasterTask  // [in] optionally set Master Task
+MachEnv::MachEnv(const std::string &Name, // [in] name of environment
+                 const MachEnv *InEnv,    // [in] parent MachEnv
+                 const int NewSize,       // [in] num tasks in new env
+                 const int Begin,         // [in] starting parent task
+                 const int Stride,        // [in] stride for tasks to incl
+                 const int InMasterTask   // [in] optionally set Master Task
 ) {
    // Check for valid master task input
    OMEGA_REQUIRE(
@@ -240,11 +240,11 @@ MachEnv::MachEnv(const std::string Name, // [in] name of environment
 // The master task can be changed from the default (0) with an optional
 // argument InMasterTask.
 
-MachEnv::MachEnv(const std::string Name, // [in] name of environment
-                 const MachEnv *InEnv,   // [in] parent MPI communicator
-                 const int NewSize,      // [in] num tasks in new env
-                 const int Tasks[],      // [in] vector of parent tasks to incl
-                 const int InMasterTask  // [in] optionally set Master Task
+MachEnv::MachEnv(const std::string &Name, // [in] name of environment
+                 const MachEnv *InEnv,    // [in] parent MPI communicator
+                 const int NewSize,       // [in] num tasks in new env
+                 const int Tasks[],       // [in] vector of parent tasks to incl
+                 const int InMasterTask   // [in] optionally set Master Task
 ) {
    // Check for valid master task input
    OMEGA_REQUIRE(
@@ -333,7 +333,7 @@ void MachEnv::init(const MPI_Comm InComm // [in] communicator to use
 //------------------------------------------------------------------------------
 // Remove environment
 
-void MachEnv::removeEnv(const std::string Name // [in] name of env to remove
+void MachEnv::removeEnv(const std::string &Name // [in] name of env to remove
 ) {
 
    AllEnvs.erase(Name);
@@ -357,7 +357,7 @@ MachEnv *MachEnv::getDefault() { return MachEnv::DefaultEnv; }
 
 //------------------------------------------------------------------------------
 // Get environment by name
-MachEnv *MachEnv::get(const std::string Name ///< [in] Name of environment
+MachEnv *MachEnv::get(const std::string &Name ///< [in] Name of environment
 ) {
 
    // look for an instance of this name

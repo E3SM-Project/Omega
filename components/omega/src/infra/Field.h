@@ -197,7 +197,7 @@ class Field {
 
    //---------------------------------------------------------------------------
    /// Retrieve field name
-   std::string getName() const;
+   const std::string &getName() const;
 
    //---------------------------------------------------------------------------
    // Retrieve data type of field

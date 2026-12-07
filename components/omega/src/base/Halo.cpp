@@ -48,7 +48,7 @@ I4 searchVector(const std::vector<I4> &InVector, // vector to search
 // of indices sorted by halo layer
 
 Halo::ExchList::ExchList(
-    const std::vector<std::vector<I4>> List // list of indices
+    const std::vector<std::vector<I4>> &List // list of indices
 ) {
 
    // First dimension of List is the number of halo layers
@@ -258,7 +258,7 @@ Halo *Halo::getDefault() { return Halo::DefaultHalo; }
 //------------------------------------------------------------------------------
 // Get Halo by name
 
-Halo *Halo::get(const std::string Name // [in] name of Halo to retrieve
+Halo *Halo::get(const std::string &Name // [in] name of Halo to retrieve
 ) {
 
    // look for an instance of this name

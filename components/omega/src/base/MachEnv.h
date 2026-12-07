@@ -66,15 +66,15 @@ class MachEnv {
    /// environment
 
    /// Constructor for environment based on input MPI communicator
-   MachEnv(const std::string Name, ///< [in] name of the environment
-           const MPI_Comm inComm   ///< [in] MPI communicator to use
+   MachEnv(const std::string &Name, ///< [in] name of the environment
+           const MPI_Comm inComm    ///< [in] MPI communicator to use
    );
 
    /// Constructs a new environment with a given name from a contiguous
    /// subset of tasks in an existing environment starting at task 0
    /// of the parent environment. The master task can optionally be
    /// set but will default to zero if not provided.
-   MachEnv(const std::string Name,    ///< [in] name of environment
+   MachEnv(const std::string &Name,   ///< [in] name of environment
            const MachEnv *InEnv,      ///< [in] existing parent MachEnv
            const int NewSize,         ///< [in] use first newSize tasks
            const int InMasterTask = 0 ///< [in] optional task to use for master
@@ -83,7 +83,7 @@ class MachEnv {
    /// Constructs a new environment with a given name from a strided
    /// subset of of tasks in an existing environment. The master task
    /// can optionally be set but will default to zero if not provided.
-   MachEnv(const std::string Name,    ///< [in] name of env
+   MachEnv(const std::string &Name,   ///< [in] name of env
            const MachEnv *InEnv,      ///< [in] existing parent MachEnv
            const int NewSize,         ///< [in] num tasks in new env
            const int Begin,           ///< [in] starting parent task
@@ -95,7 +95,7 @@ class MachEnv {
    /// of tasks in an existing environment. The tasks are defined by a
    /// list of parent tasks to include. The master task can optionally be
    /// set but will default to zero if not provided.
-   MachEnv(const std::string Name,    ///< [in] name of environment
+   MachEnv(const std::string &Name,   ///< [in] name of environment
            const MachEnv *InEnv,      ///< [in] existing parent MachEnv
            const int NewSize,         ///< [in] num tasks in new env
            const int Tasks[],         ///< [in] vector of parent tasks to incl
@@ -143,7 +143,7 @@ class MachEnv {
 
    /// Removes a MachEnv
    static void
-   removeEnv(const std::string Name ///< [in] name of environment to remove
+   removeEnv(const std::string &Name ///< [in] name of environment to remove
    );
 
    /// Removes all MachEnvs to clean up
@@ -155,7 +155,7 @@ class MachEnv {
    static MachEnv *getDefault();
 
    /// Retrieve any other environment by name
-   static MachEnv *get(const std::string Name ///< [in] name of environment
+   static MachEnv *get(const std::string &Name ///< [in] name of environment
    );
 
    /// Get communicator for an environment
