@@ -219,9 +219,10 @@ class IOStream {
    );
 
    /// Write all metadata associated with a field
-   void writeFieldMeta(std::string FieldName, ///< [in] metadata from field;
-                       int FileID,            ///< [in] id assigned to open file
-                       int FieldID            ///< [in] id assigned to the field
+   void
+   writeFieldMeta(const std::string &FieldName, ///< [in] metadata from field;
+                  int FileID, ///< [in] id assigned to open file
+                  int FieldID ///< [in] id assigned to the field
    );
 
    /// Write a field's data array, performing any manipulations to reduce

@@ -49,7 +49,7 @@ class ManufacturedSolution {
 
       void operator()(Array2DReal ThicknessTend, const OceanState *State,
                       const AuxiliaryState *AuxState, int ThickTimeLevel,
-                      int VelTimeLevel, TimeInstant Time) const;
+                      int VelTimeLevel, const TimeInstant &Time) const;
    }; // end struct ManufacturedThicknessTendency
 
    //===--------------------------------------------------------------------===/
@@ -71,7 +71,7 @@ class ManufacturedSolution {
 
       void operator()(Array2DReal NormalVelTend, const OceanState *State,
                       const AuxiliaryState *AuxState, int ThickTimeLevel,
-                      int VelTimeLevel, TimeInstant Time) const;
+                      int VelTimeLevel, const TimeInstant &Time) const;
 
    }; // end struct ManufacturedVelocityTendency
 

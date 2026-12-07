@@ -93,7 +93,7 @@ class Dimension {
 
    //---------------------------------------------------------------------------
    /// Get name of dimension from instance (iterator)
-   std::string getName() const;
+   const std::string &getName() const;
 
    //---------------------------------------------------------------------------
    /// Check distributed property of a dimension from instance

@@ -246,13 +246,13 @@ class SfcCoupling {
    static void clear();
 
    /// Remove surface coupling object by name
-   static void erase(const std::string InName);
+   static void erase(const std::string &InName);
 
    /// Get the default surface coupling object
    static SfcCoupling *getDefault();
 
    /// Get a surface coupling object by name
-   static SfcCoupling *get(const std::string name);
+   static SfcCoupling *get(const std::string &name);
 
    /// Getter for the number of ocean timesteps accumulated over the coupling
    /// interval

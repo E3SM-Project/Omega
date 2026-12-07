@@ -327,7 +327,7 @@ VertAdv *VertAdv::getDefault() { return VertAdv::DefaultVertAdv; }
 
 //------------------------------------------------------------------------------
 // Get VertAdv by name
-VertAdv *VertAdv::get(const std::string Name //< [in] Name of VertAdv
+VertAdv *VertAdv::get(const std::string &Name //< [in] Name of VertAdv
 ) {
 
    // look for an instance of this name
@@ -692,7 +692,7 @@ void VertAdv::computeTracerVAdvTend(
     const Array3DReal &TracerTend,      //< [inout] tracer tendencies
     const Array3DReal &Tracers,         //< [in] tracer array
     const Array2DReal &PseudoThickness, //< [in] pseudo-thickness
-    const TimeInterval TimeStep         //< [in] time step
+    const TimeInterval &TimeStep        //< [in] time step
 ) {
 
    // Return if vertical advection tracer tendency not enabled

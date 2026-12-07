@@ -989,8 +989,8 @@ T globalMinVal(const T LocalVal,   /// Local scalar on each task
 /// Finds the minimum values across tasks for each scalar in a vector
 template <typename T>
 std::vector<T> globalMinVal(
-    const std::vector<T> LocalVal, /// Vector of local scalars on each task
-    const MPI_Comm Comm            /// MPI communicator for the set of tasks
+    const std::vector<T> &LocalVal, /// Vector of local scalars on each task
+    const MPI_Comm Comm             /// MPI communicator for the set of tasks
 ) {
    int NFields = LocalVal.size();
    std::vector<T> GlobalMin(NFields);
@@ -1459,8 +1459,8 @@ T globalMaxVal(const T LocalVal,   /// Local scalar on each task
 /// Finds the maximum values across tasks for each scalar in a vector
 template <typename T>
 std::vector<T> globalMaxVal(
-    const std::vector<T> LocalVal, /// Vector of local scalars on each task
-    const MPI_Comm Comm            /// MPI communicator for the set of tasks
+    const std::vector<T> &LocalVal, /// Vector of local scalars on each task
+    const MPI_Comm Comm             /// MPI communicator for the set of tasks
 ) {
    int NFields = LocalVal.size();
    std::vector<T> GlobalMax(NFields);

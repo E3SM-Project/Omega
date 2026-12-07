@@ -52,7 +52,7 @@ namespace OMEGA {
 //------------------------------------------------------------------------------
 // Utility function to extract time units from a string
 TimeUnits TimeUnitsFromString(
-    const std::string TimeUnitString ///< string describing time units
+    const std::string &TimeUnitString ///< string describing time units
 ) {
 
    // First convert to lower case for easier comparison
@@ -1586,15 +1586,15 @@ TimeFrac Calendar::getElapsedTime(
 // the calendar reference time.
 
 void Calendar::getDateTime(
-    const TimeFrac ElapsedTime, //< [in] time (secs) from ref time
-    I8 &Year,                   //< [out] calendar year
-    I8 &Month,                  //< [out] calendar month
-    I8 &Day,                    //< [out] calendar day
-    I8 &Hour,                   //< [out] time of day-hours
-    I8 &Minute,                 //< [out] time of day-minutes
-    I8 &Whole,                  //< [out] time of day-whole seconds
-    I8 &Numer,                  //< [out] time of day-frac secs (numerator)
-    I8 &Denom                   //< [out] time of day-frac secs (denom)
+    const TimeFrac &ElapsedTime, //< [in] time (secs) from ref time
+    I8 &Year,                    //< [out] calendar year
+    I8 &Month,                   //< [out] calendar month
+    I8 &Day,                     //< [out] calendar day
+    I8 &Hour,                    //< [out] time of day-hours
+    I8 &Minute,                  //< [out] time of day-minutes
+    I8 &Whole,                   //< [out] time of day-whole seconds
+    I8 &Numer,                   //< [out] time of day-frac secs (numerator)
+    I8 &Denom                    //< [out] time of day-frac secs (denom)
 ) {
 
    // Check existence of calendar
@@ -3763,9 +3763,9 @@ TimeInstant &TimeInstant::operator-=(const TimeInterval &Timeint) {
 // is also input.
 
 std::string TimeInstant::getString(
-    const I4 YearWidth,         // [in] number of digits in year
-    const I4 SecondWidth,       // [in] num of decimal digits in seconds
-    const std::string Separator // [in] string to separate date/time
+    const I4 YearWidth,          // [in] number of digits in year
+    const I4 SecondWidth,        // [in] num of decimal digits in seconds
+    const std::string &Separator // [in] string to separate date/time
 ) const {
 
    // First retrieve time/day
@@ -3849,8 +3849,8 @@ Alarm::Alarm(void) {
 // Construct a single alarm using the input ring time.
 
 Alarm::Alarm(
-    const std::string InName,   //< [in] Name of alarm
-    const TimeInstant AlarmTime //< [in] Time at/after which alarm rings
+    const std::string &InName,   //< [in] Name of alarm
+    const TimeInstant &AlarmTime //< [in] Time at/after which alarm rings
 ) {
 
    Name    = InName; // assign input name to alarm
@@ -3873,9 +3873,9 @@ Alarm::Alarm(
 // start time for the interval period.
 
 Alarm::Alarm(
-    const std::string InName,         //< [in] Name of alarm
-    const TimeInterval AlarmInterval, //< [in] interval at which alarm rings
-    const TimeInstant IntervalStart   //< [in] start time of first interval
+    const std::string &InName,         //< [in] Name of alarm
+    const TimeInterval &AlarmInterval, //< [in] interval at which alarm rings
+    const TimeInstant &IntervalStart   //< [in] start time of first interval
 ) {
 
    Name    = InName; // set the alarm name to the input value
@@ -3929,7 +3929,7 @@ bool Alarm::isPeriodic(void) { return Periodic; }
 // time instant. If the instant is equal to, or later than the ring time,
 // the alarm begins ringing until stopped.
 
-void Alarm::updateStatus(const TimeInstant CurrentTime // [in] current time
+void Alarm::updateStatus(const TimeInstant &CurrentTime // [in] current time
 ) {
 
    if (!Stopped) { // if stopped, then status never changes
@@ -3946,7 +3946,7 @@ void Alarm::updateStatus(const TimeInstant CurrentTime // [in] current time
 // next interval boundary after the input time.  If the alarm is a
 // single instance, the input time is used as the next alarm time.
 
-void Alarm::reset(const TimeInstant InTime // [in] new alarm time
+void Alarm::reset(const TimeInstant &InTime // [in] new alarm time
 ) {
 
    // stop the ringing alarm
@@ -3994,7 +3994,7 @@ void Alarm::stop(void) {
 //------------------------------------------------------------------------------
 // Alarm::rename - Renames an existing timer
 
-void Alarm::rename(const std::string NewName ///< [in] new name for alarm
+void Alarm::rename(const std::string &NewName ///< [in] new name for alarm
 ) {
    Name = NewName;
 } // end Alarm:: rename
@@ -4003,7 +4003,7 @@ void Alarm::rename(const std::string NewName ///< [in] new name for alarm
 // Alarm::getName - retrieves name of an alarm
 // Returns the name of an alarm.
 
-std::string Alarm::getName() const { return Name; }
+const std::string &Alarm::getName() const { return Name; }
 
 //------------------------------------------------------------------------------
 // Alarm::getInterval - retrieves the time interval for periodic alarms
@@ -4047,8 +4047,8 @@ Clock::Clock(void) {
 // Clock::Clock - constructs a clock for tracking time within a model
 // Construct a clock using a start time and time step.
 
-Clock::Clock(const TimeInstant InStartTime, //< [in] Start time for clock
-             const TimeInterval InTimeStep  //< [in] Time step to advance clock
+Clock::Clock(const TimeInstant &InStartTime, //< [in] Start time for clock
+             const TimeInterval &InTimeStep  //< [in] Time step to advance clock
 ) {
 
    // Set start time and time step to input values
@@ -4091,7 +4091,7 @@ Clock::~Clock(void) { // Nothing to be done
 // time.
 
 void Clock::setCurrentTime(
-    const TimeInstant InCurrTime // new value for current time
+    const TimeInstant &InCurrTime // new value for current time
 ) {
 
    // Check that the new value does not precede start time
@@ -4124,7 +4124,7 @@ void Clock::setCurrentTime(
 // is reasonable. With the new time step, must also update the next time.
 
 void Clock::changeTimeStep(
-    const TimeInterval InTimeStep // [in] new time step to use
+    const TimeInterval &InTimeStep // [in] new time step to use
 ) {
 
    // Assign the new time step to this clock
@@ -4139,31 +4139,31 @@ void Clock::changeTimeStep(
 // Clock::getCurrentTime - Retrieves current time of this clock
 // Returns the value of the current time in this clock.
 
-TimeInstant Clock::getCurrentTime(void) const { return CurrTime; }
+const TimeInstant &Clock::getCurrentTime(void) const { return CurrTime; }
 
 //------------------------------------------------------------------------------
 // Clock::getPreviousTime - Retrieves time at previous time step
 // Returns the time associated with the previous time step.
 
-TimeInstant Clock::getPreviousTime(void) const { return PrevTime; }
+const TimeInstant &Clock::getPreviousTime(void) const { return PrevTime; }
 
 //------------------------------------------------------------------------------
 // Clock::getNextTime - Retrieves time at next time step
 // Returns the time associated with the next time step.
 
-TimeInstant Clock::getNextTime(void) const { return NextTime; }
+const TimeInstant &Clock::getNextTime(void) const { return NextTime; }
 
 //------------------------------------------------------------------------------
 // Clock::getStartTime - Retrieves start time of this clock
 // Returns the start time for this clock
 
-TimeInstant Clock::getStartTime(void) const { return StartTime; }
+const TimeInstant &Clock::getStartTime(void) const { return StartTime; }
 
 //------------------------------------------------------------------------------
 // Clock::getTimeStep - Retrieves the time step used by this clock
 // Returns the time step for this clock
 
-TimeInterval Clock::getTimeStep(void) const { return TimeStep; }
+const TimeInterval &Clock::getTimeStep(void) const { return TimeStep; }
 
 //------------------------------------------------------------------------------
 // Clock::attachAlarm - Attaches an alarm to this clock

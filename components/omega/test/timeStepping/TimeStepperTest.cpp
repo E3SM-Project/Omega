@@ -63,7 +63,7 @@ struct DecayVelocityTendency {
 
    void operator()(Array2DReal NormalVelTend, const OceanState *State,
                    const AuxiliaryState *AuxState, int ThickTimeLevel,
-                   int VelTimeLevel, TimeInstant Time) const {
+                   int VelTimeLevel, const TimeInstant &Time) const {
 
       auto *Mesh                = HorzMesh::getDefault();
       auto NVertLayers          = NormalVelTend.extent_int(1);
@@ -304,7 +304,7 @@ int adjustTimeStep(TimeStepper *Stepper, Real TimeEnd) {
    return NSteps;
 }
 
-void timeLoop(TimeInstant TimeStart, Real TimeEnd) {
+void timeLoop(const TimeInstant &TimeStart, Real TimeEnd) {
    auto *Stepper = TimeStepper::get("TestTimeStepper");
    auto *State   = OceanState::get("TestState");
 

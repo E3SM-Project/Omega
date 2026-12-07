@@ -126,7 +126,7 @@ class VertAdv {
    static VertAdv *getDefault();
 
    /// Retrieve a VertAdv by name
-   static VertAdv *get(std::string name);
+   static VertAdv *get(const std::string &name);
 
    /// Read and set config options
    void readConfigOptions(Config *Options);
@@ -187,7 +187,7 @@ class VertAdv {
        const Array3DReal &TracerTend,      ///< [inout] tracer tendencies
        const Array3DReal &Tracers,         ///< [in] tracer array
        const Array2DReal &PseudoThickness, ///< [in] pseudo-thickness
-       const TimeInterval TimeStep         ///< [in] time step
+       const TimeInterval &TimeStep        ///< [in] time step
    );
 
    /// Compute tracer fluxes due to vertical advection

@@ -247,7 +247,7 @@ class VertCoord {
    static VertCoord *getDefault();
 
    /// Retreive a VertCoord by name
-   static VertCoord *get(std::string name);
+   static VertCoord *get(const std::string &name);
 
    // Array initialization methods
    void setStreamArrays(const bool ReadStream, Halo *MeshHalo);

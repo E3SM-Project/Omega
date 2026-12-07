@@ -964,7 +964,7 @@ Decomp *Decomp::getDefault() { return Decomp::DefaultDecomp; }
 
 //------------------------------------------------------------------------------
 // Get decomposition by name
-Decomp *Decomp::get(const std::string Name ///< [in] Name of environment
+Decomp *Decomp::get(const std::string &Name ///< [in] Name of environment
 ) {
 
    // look for an instance of this name

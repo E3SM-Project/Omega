@@ -43,8 +43,8 @@ template <typename ArrayT> class SpatialMaxOp : public AnalysisOperator {
    /// registers the output Field in the Field registry. The output Field
    /// name is constructed as InputName + "_SpatialMax".
    SpatialMaxOp(const std::vector<std::string>
-                    &UpstreamNames, ///< [in] input field names
-                Config Options      ///< [in] operator config
+                    &UpstreamNames,   ///< [in] input field names
+                const Config &Options ///< [in] operator config
                 )
        : AnalysisOperator("SpatialMax") {
 

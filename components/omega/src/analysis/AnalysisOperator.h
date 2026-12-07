@@ -121,22 +121,22 @@ class AnalysisOperator {
    virtual ~AnalysisOperator();
 
    /// Returns the operator type name (e.g., "SpatialMax", "TimeMean")
-   const std::string getOperatorType();
+   const std::string &getOperatorType();
 
    /// Returns the unique instance name for this operator, derived from the
    /// concatenated upstream field names and operator type. For example,
    /// "Temperature_SpatialMean" for a SpatialMean operator with
    /// Temperature input.
-   const std::string getName();
+   const std::string &getName();
 
    /// Returns the names of input fields required by this operator. These
    /// names are used during dependency resolution to link operators in the
    /// dependency graph.
-   const std::vector<std::string> getInputFieldNames();
+   const std::vector<std::string> &getInputFieldNames();
 
    /// Returns the names of output fields produced by this operator. These
    /// are the Field registry names where the operator writes its results.
-   const std::vector<std::string> getOutputFieldNames();
+   const std::vector<std::string> &getOutputFieldNames();
 
    /// Returns true if the operator's output is already valid for the given
    /// timestamp (cache hit). Used by computeRecursive to avoid redundant

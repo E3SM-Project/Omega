@@ -44,8 +44,8 @@ template <typename ArrayT> class SpatialStdDevOp : public AnalysisOperator {
    /// data array, and registers the output Field in the Field registry. The
    /// output Field name is constructed as InputName + "_SpatialStdDev".
    SpatialStdDevOp(const std::vector<std::string>
-                       &UpstreamNames, ///< [in] input field names
-                   Config Options      ///< [in] operator config
+                       &UpstreamNames,   ///< [in] input field names
+                   const Config &Options ///< [in] operator config
                    )
        : AnalysisOperator("SpatialStdDev") {
 

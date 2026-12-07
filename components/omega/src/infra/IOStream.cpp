@@ -918,9 +918,9 @@ void IOStream::computeDecomp(
 //------------------------------------------------------------------------------
 // Write all metadata associated with a field
 void IOStream::writeFieldMeta(
-    const std::string FieldName, // [in] metadata for field
-    int FileID,                  // [in] id assigned to open file
-    int FieldID                  // [in] id assigned to the field
+    const std::string &FieldName, // [in] metadata for field
+    int FileID,                   // [in] id assigned to open file
+    int FieldID                   // [in] id assigned to the field
 ) {
 
    // Get the field metadata entries

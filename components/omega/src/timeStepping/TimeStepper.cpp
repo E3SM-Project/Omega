@@ -635,7 +635,7 @@ TimeStepper *TimeStepper::get(const std::string &Name) {
 }
 
 // Get time stepper name
-std::string TimeStepper::getName() const { return Name; }
+const std::string &TimeStepper::getName() const { return Name; }
 
 // Get time stepper type
 TimeStepperType TimeStepper::getType() const { return Type; }
@@ -644,22 +644,22 @@ TimeStepperType TimeStepper::getType() const { return Type; }
 int TimeStepper::getNTimeLevels() const { return NTimeLevels; }
 
 // Get time step
-TimeInterval TimeStepper::getTimeStep() const { return TimeStep; }
+const TimeInterval &TimeStepper::getTimeStep() const { return TimeStep; }
 
 // Get start option from instance
 TimeStepperStartType TimeStepper::getStartType() const { return StartType; }
 
 // Get start time
-TimeInstant TimeStepper::getStartTime() const { return StartTime; }
+const TimeInstant &TimeStepper::getStartTime() const { return StartTime; }
 
 // Get stop option from instance
 TimeStepperStopType TimeStepper::getStopType() const { return StopType; }
 
 // Get stop time from instance
-TimeInstant TimeStepper::getStopTime() const { return StopTime; }
+const TimeInstant &TimeStepper::getStopTime() const { return StopTime; }
 
 // Get duration of run segment
-TimeInterval TimeStepper::getDuration() const { return Duration; }
+const TimeInterval &TimeStepper::getDuration() const { return Duration; }
 
 // Get clock (ptr) from instance
 Clock *TimeStepper::getClock() { return StepClock.get(); }
@@ -706,7 +706,7 @@ void TimeStepper::resetEndAlarm() {
 //                               Coeff * PseudoThicknessTend
 void TimeStepper::updateThicknessByTend(OceanState *State1, int TimeLevel1,
                                         OceanState *State2, int TimeLevel2,
-                                        TimeInterval Coeff) const {
+                                        const TimeInterval &Coeff) const {
 
    Array2DReal PseudoThick1 = State1->getPseudoThickness(TimeLevel1);
    Array2DReal PseudoThick2 = State2->getPseudoThickness(TimeLevel2);
@@ -739,7 +739,7 @@ void TimeStepper::updateThicknessByTend(OceanState *State1, int TimeLevel1,
 //                               Coeff * NormalVelocityTend
 void TimeStepper::updateVelocityByTend(OceanState *State1, int TimeLevel1,
                                        OceanState *State2, int TimeLevel2,
-                                       TimeInterval Coeff) const {
+                                       const TimeInterval &Coeff) const {
 
    Array2DReal NormalVel1 = State1->getNormalVelocity(TimeLevel1);
    Array2DReal NormalVel2 = State2->getNormalVelocity(TimeLevel2);
@@ -774,7 +774,7 @@ void TimeStepper::updateVelocityByTend(OceanState *State1, int TimeLevel1,
 // State1(TimeLevel1) = State2(TimeLevel2) + Coeff * Tend
 void TimeStepper::updateStateByTend(OceanState *State1, int TimeLevel1,
                                     OceanState *State2, int TimeLevel2,
-                                    TimeInterval Coeff) const {
+                                    const TimeInterval &Coeff) const {
    updateThicknessByTend(State1, TimeLevel1, State2, TimeLevel2, Coeff);
    updateVelocityByTend(State1, TimeLevel1, State2, TimeLevel2, Coeff);
 }
@@ -946,7 +946,7 @@ void TimeStepper::updateTracersByTend(const Array3DReal &NextTracers,
                                       const Array3DReal &CurTracers,
                                       OceanState *State1, int TimeLevel1,
                                       OceanState *State2, int TimeLevel2,
-                                      TimeInterval Coeff) const {
+                                      const TimeInterval &Coeff) const {
 
    Array2DReal PseudoThick1 = State1->getPseudoThickness(TimeLevel1);
    Array2DReal PseudoThick2 = State2->getPseudoThickness(TimeLevel2);
@@ -1002,7 +1002,7 @@ void TimeStepper::weightTracers(const Array3DReal &NextTracers,
 // accumulate contributions to the tracer array at the next time level from
 // each Runge-Kutta stage
 void TimeStepper::accumulateTracersUpdate(const Array3DReal &AccumTracer,
-                                          TimeInterval Coeff) const {
+                                          const TimeInterval &Coeff) const {
 
    const auto &TracerTend = Tend->TracerTend;
    const int NTracers     = TracerTend.extent(0);

@@ -1321,7 +1321,7 @@ VertCoord *VertCoord::getDefault() { return VertCoord::DefaultVertCoord; }
 
 //------------------------------------------------------------------------------
 // Get VertCoord by name
-VertCoord *VertCoord::get(const std::string Name ///< [in] Name of VertCoord
+VertCoord *VertCoord::get(const std::string &Name ///< [in] Name of VertCoord
 ) {
 
    // look for an instance of this name

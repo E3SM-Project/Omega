@@ -791,7 +791,7 @@ Real setupProfileState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
                        I4 NVertLayers,    ///< [in] Number of layers
                        Real DC,           ///< [in] Distance between cells
                        Real BulgePress,   ///< [in] interface offset, in Pa
-                       PGradProfile Prof, ///< [in] prescribed profile
+                       const PGradProfile &Prof, ///< [in] prescribed profile
                        Real SurfPressDiff ///< [in] surface pressure contrast
 ) {
 
@@ -895,14 +895,15 @@ Real setupProfileState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
 // layer apart in pressure, which is what terrain-following layers over a steep
 // slope produce and what the anchor's comparison against the deeper column's
 // own interface is for.
-void setupSlopingFloorState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
-                            VertCoord *VCoord, ///< [inout] Vertical coord
-                            OceanState *State, ///< [inout] Ocean state
-                            Eos *EqState,      ///< [inout] Equation of state
-                            I4 NVertLayers,    ///< [in] Number of layers
-                            Real DC,           ///< [in] Distance between cells
-                            Real FloorPressDiff, ///< [in] floor offset, in Pa
-                            PGradProfile Prof    ///< [in] prescribed profile
+void setupSlopingFloorState(
+    HorzMesh *Mesh,          ///< [in] Horizontal mesh
+    VertCoord *VCoord,       ///< [inout] Vertical coord
+    OceanState *State,       ///< [inout] Ocean state
+    Eos *EqState,            ///< [inout] Equation of state
+    I4 NVertLayers,          ///< [in] Number of layers
+    Real DC,                 ///< [in] Distance between cells
+    Real FloorPressDiff,     ///< [in] floor offset, in Pa
+    const PGradProfile &Prof ///< [in] prescribed profile
 ) {
 
    const I4 NCellsAll = Mesh->NCellsAll;

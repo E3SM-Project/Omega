@@ -45,7 +45,7 @@ class AnalysisGroup {
    virtual ~AnalysisGroup() = default;
 
    /// Returns the name of this AnalysisGroup instance
-   std::string getName();
+   const std::string &getName();
 
    /// Groups operator chains by output period and type (time reduction vs.
    /// instantaneous output intervals), validates temporal reduction periods

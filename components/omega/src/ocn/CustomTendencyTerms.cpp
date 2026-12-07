@@ -109,7 +109,7 @@ void ManufacturedSolution::init() {
 void ManufacturedSolution::ManufacturedThicknessTendency::operator()(
     Array2DReal ThicknessTend, const OceanState *State,
     const AuxiliaryState *AuxState, int ThickTimeLevel, int VelTimeLevel,
-    TimeInstant Time) const {
+    const TimeInstant &Time) const {
 
    // Get elapsed time since reference time
    R8 ElapsedTimeSec;
@@ -147,7 +147,7 @@ void ManufacturedSolution::ManufacturedThicknessTendency::operator()(
 void ManufacturedSolution::ManufacturedVelocityTendency::operator()(
     Array2DReal NormalVelTend, const OceanState *State,
     const AuxiliaryState *AuxState, int ThickTimeLevel, int VelTimeLevel,
-    TimeInstant Time) const {
+    const TimeInstant &Time) const {
 
    // Get elapsed time since reference time
    R8 ElapsedTimeSec;

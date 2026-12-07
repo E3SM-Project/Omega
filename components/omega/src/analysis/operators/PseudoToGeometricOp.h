@@ -70,8 +70,8 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    /// the output Field. The output Field name is constructed as InputName +
    /// "_Geometric".
    PseudoToGeometricOp(const std::vector<std::string>
-                           &UpstreamNames, ///< [in] input field names
-                       Config Options      ///< [in] operator config
+                           &UpstreamNames,   ///< [in] input field names
+                       const Config &Options ///< [in] operator config
                        )
        : AnalysisOperator("PseudoToGeometric") {
 

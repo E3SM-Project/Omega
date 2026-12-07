@@ -358,7 +358,7 @@ void Analysis::parseChainAndBuildOps(const std::string &OpChainStr,
 // vector.
 void Analysis::registerAnalysisOp(const std::string &OpName,
                                   const std::vector<std::string> &UpstreamNames,
-                                  Config Options) {
+                                  const Config &Options) {
 
    // Create the operator via factory (type-dispatched based on Field metadata)
    auto NewOp = AnalysisOpFactory::createOp(OpName, UpstreamNames, Options);
