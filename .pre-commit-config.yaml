@@ -8,6 +8,17 @@ repos:
       - id: clang-format
         types_or: [c, c++, cuda]
 
+  # Runs the cppcheck on the path, which must be the release pinned in
+  # components/omega/pixi.toml. Configured in components/omega/lint/.
+  # Can run individually with `pre-commit run cppcheck --all-files`
+  - repo: local
+    hooks:
+      - id: cppcheck
+        name: cppcheck
+        entry: components/omega/lint/run_cppcheck.py
+        language: system
+        files: ^components/omega/(src|test)/.*\.(cpp|h)$
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

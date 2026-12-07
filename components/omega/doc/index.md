@@ -71,6 +71,7 @@ userGuide/Analysis
 devGuide/QuickStart
 devGuide/DevEnv
 devGuide/Linting
+devGuide/Cppcheck
 devGuide/Docs
 devGuide/BuildDocs
 devGuide/Testing
