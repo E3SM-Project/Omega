@@ -234,8 +234,7 @@ int initTimeStepperTest(const std::string &mesh) {
        "TestState", DefMesh, DefHalo, NVertLayers, NTimeLevels, UseModeSplit);
 
    if (!TestOceanState) {
-      Err++;
-      LOG_ERROR("TimeStepperTest: error creating test state");
+      ABORT_ERROR("TimeStepperTest: error creating test state");
    }
 
    TimeInterval PosTimeStep(
@@ -244,13 +243,12 @@ int initTimeStepperTest(const std::string &mesh) {
        AuxiliaryState::create("TestAuxState", DefMesh, DefHalo, DefVertCoord,
                               DefVAdv, NTracers, PosTimeStep);
 
+   if (!TestAuxState) {
+      ABORT_ERROR("TimeStepperTest: error creating test auxiliary state");
+   }
+
    Config *OmegaConfig = Config::getOmegaConfig();
    TestAuxState->readConfigOptions(OmegaConfig);
-
-   if (!TestAuxState) {
-      Err++;
-      LOG_ERROR("TimeStepperTest: error creating test auxiliary state");
-   }
 
    Config Options;
 

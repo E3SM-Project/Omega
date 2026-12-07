@@ -493,10 +493,6 @@ void Tendencies::readConfig(Config *OmegaConfig ///< [in] Omega config
          ABORT_ERROR("Tendencies: Eos must be initialized when"
                      "vertical mixing tendencies are enabled");
       }
-      if (!this->VMix) {
-         ABORT_ERROR("Tendencies: VertMix must be initialized when"
-                     "vertical mixing tendencies are enabled");
-      }
       // Optional KPP non-local tracer tendency: no abort if missing
       Error KPPNonLocalTracerErr =
           TendConfig.get("KPPNonLocalTracerFluxTendencyEnable",
