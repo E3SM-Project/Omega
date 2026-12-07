@@ -41,11 +41,11 @@ class ManufacturedSolution {
 
       // Constants defined in 'init'
       TimeInstant ReferenceTime;
-      R8 H0;
-      R8 Eta0;
-      R8 Kx;
-      R8 Ky;
-      R8 AngFreq;
+      R8 H0{};
+      R8 Eta0{};
+      R8 Kx{};
+      R8 Ky{};
+      R8 AngFreq{};
 
       void operator()(Array2DReal ThicknessTend, const OceanState *State,
                       const AuxiliaryState *AuxState, int ThickTimeLevel,
@@ -59,15 +59,15 @@ class ManufacturedSolution {
 
       // Constants defined in 'init'
       TimeInstant ReferenceTime;
-      R8 Grav;
-      R8 Eta0;
-      R8 Kx;
-      R8 Ky;
-      R8 AngFreq;
-      R8 ViscDel2;
-      R8 ViscDel4;
-      bool VelDiffTendencyEnable;
-      bool VelHyperDiffTendencyEnable;
+      R8 Grav{};
+      R8 Eta0{};
+      R8 Kx{};
+      R8 Ky{};
+      R8 AngFreq{};
+      R8 ViscDel2{};
+      R8 ViscDel4{};
+      bool VelDiffTendencyEnable{};
+      bool VelHyperDiffTendencyEnable{};
 
       void operator()(Array2DReal NormalVelTend, const OceanState *State,
                       const AuxiliaryState *AuxState, int ThickTimeLevel,

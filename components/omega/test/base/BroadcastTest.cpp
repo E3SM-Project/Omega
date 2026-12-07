@@ -32,8 +32,11 @@ void TestBroadcast(MachEnv *DefEnv, MachEnv *AltEnv, std::string TypeName) {
       ToVal   = false;
 
    } else if constexpr (std::is_same_v<MyType, std::string>) {
+      // cppcheck does not discard this branch when MyType is bool
+      // cppcheck-suppress incorrectStringBooleanError
       FromVal = "a";
-      ToVal   = "b";
+      // cppcheck-suppress incorrectStringBooleanError
+      ToVal = "b";
 
    } else {
       FromVal = 1;

@@ -44,12 +44,12 @@ enum class CouplingLayout { MCT, MOAB };
 // Parameters needed to initialize a SfcCoupling object. The information
 // needed to initialize these parameters is provided by the coupler.
 struct CouplingInitParams {
-   int NImportFields;
-   int NExportFields;
+   int NImportFields{};
+   int NExportFields{};
    std::map<std::string, int> ImportIdxMap;
    std::map<std::string, int> ExportIdxMap;
    TimeInterval CouplingTimeStep;
-   CouplingLayout Layout;
+   CouplingLayout Layout{};
 };
 
 // x2o: Coupler to Ocean

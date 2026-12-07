@@ -387,7 +387,7 @@ template <typename ArrayT> class BinaryMultiplyOp : public AnalysisOperator {
    I4 NVertSize;
 
    /// Whether the horizontal dimension is a mesh-distributed dimension
-   bool IsMeshDimension;
+   bool IsMeshDimension{};
 
    /// Whether Field2 is 1D and should be replicated across vertical dimension
    bool IsVerticalExpansion;

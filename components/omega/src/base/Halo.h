@@ -82,13 +82,13 @@ class Halo {
 
    const Decomp *MyDecomp{nullptr}; /// Pointer to decomposition object
 
-   I4 NNghbr;           /// number of neighboring tasks
-   I4 MyTask;           /// local MPI Task ID
-   I4 HaloWidth;        /// cell width of halo
-   I4 NumLayers;        /// number of halo layers for current exchange
-   I4 TotSize;          /// Array size at each mesh element for current exchange
-   MPI_Comm MyComm;     /// MPI communicator handle
-   MeshElement CurElem; /// index space of current array
+   I4 NNghbr;       /// number of neighboring tasks
+   I4 MyTask;       /// local MPI Task ID
+   I4 HaloWidth;    /// cell width of halo
+   I4 NumLayers;    /// number of halo layers for current exchange
+   I4 TotSize{};    /// Array size at each mesh element for current exchange
+   MPI_Comm MyComm; /// MPI communicator handle
+   MeshElement CurElem{}; /// index space of current array
 
    /// Forward Declaration of Neighbor class, defined below
    class Neighbor;
@@ -116,7 +116,7 @@ class Halo {
       /// Array containing number of mesh elements in each halo layer
       std::vector<I4> NHalo;
       /// Total number of elements in ExchList, sum of NList
-      I4 NTot;
+      I4 NTot{};
       /// Host and device arrays containing starting indices in the
       /// buffer for each halo layer
       HostArray1DI4 OffsetsH;
