@@ -46,8 +46,9 @@ class PressureGradCentered {
                         const VertCoord *VCoord ///< [in] Vertical coordinate
    );
 
-   // Compute centered pressure gradient contribution for given edge and
-   // vertical chunk. This appends results into the Tend array (in-place).
+   // Compute the centered pressure gradient for an edge across its active
+   // layers.
+   // Append results to Tend in place.
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
                                    const Array2DReal &Tend, I4 IEdge,
                                    const Array2DReal &PressureMid,
@@ -127,8 +128,9 @@ class PressureGradFiniteVolume {
        const VertCoord *VCoord ///< [in] Vertical coordinate
    );
 
-   // Assemble the pressure gradient tendency for one edge and vertical chunk
-   // and append it into Tend, exactly as the centered functor does.
+   // Assemble the pressure gradient tendency for one edge across its active
+   // layers.
+   // Append results to Tend, as in the centered functor.
    //
    // The whole horizontal pressure gradient is the geopotential compared at
    // fixed pressure. All the work of forming that comparison happens in the
@@ -306,10 +308,8 @@ class PressureGrad {
                            const Array2DReal &PressureMid) const;
 
    // Accumulate the fixed-pressure height difference down each edge's column.
-   // This is a prefix sum with edge-dependent coefficients, so it is not
-   // expressible as an independent per-vertical-chunk operation and cannot
-   // live in the functor, unlike the rest of the scheme. Public because of
-   // CUDA requirements.
+   // This prefix sum cannot be computed by the per-layer functor. Public
+   // because of CUDA requirements.
    void computeColumnScan(const Array2DReal &PressureMid,
                           const Array2DReal &PressureInterface,
                           const Array2DReal &GeomZInterface,

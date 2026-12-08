@@ -597,7 +597,7 @@ void PressureGrad::computePressureGrad(
       computeReconSlopes(ConservTemp, AbsSalinity, PressureMid);
 
       // The column scan is a prefix sum with edge-dependent coefficients, so
-      // it cannot live inside the per-vertical-chunk functor below
+      // it cannot live inside the per-layer functor below
       computeColumnScan(PressureMid, PressureInterface, GeomZInterface,
                         ConservTemp, AbsSalinity, EqState);
 
