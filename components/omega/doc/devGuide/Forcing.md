@@ -147,14 +147,22 @@ The correction is exported as `Faoo_h2otemp`; see
 
 ## Notes
 
-- Currently all forcing is applied to the surface layer only. In the future, vertical spreading of river runoff contributions will be needed.
+- Currently all forcing is applied to the surface layer only, except
+  shortwave (see [penetrating shortwave](#omega-dev-forcing-pen-sw)). In the
+  future, vertical spreading of river runoff contributions will be needed.
 - `SeaIceFreshWaterFlux` is the pure freshwater mass from sea ice. The full mass flux from sea ice is `SeaIceFreshWaterFlux + SeaIceSaltFlux`
 - `SurfaceTracerFlux` defaults to zero for all tracers when `Forcing` is
   initialized or reset, so passive and debug tracers without an explicit
   surface flux receive zero non-local tendency.
-- Coupled callers may update the full field with `Forcing::setSurfaceTracerFlux`;
-  `SfcTracerForcingOnCell` (and `PenetratingShortwaveOnCell` when enabled)
-  subsequently overwrites the temperature and salinity entries.
+- Coupled callers may populate `SurfaceTracerFlux` for passive tracers using
+  `Forcing::setSurfaceTracerFlux`. During tendency evaluation,
+  `SfcTracerForcingOnCell` replaces the temperature and salinity entries with
+  the values calculated by Omega. If penetrating shortwave is enabled,
+  `PenetratingShortwaveOnCell` then adds the shortwave absorbed near the
+  surface to the temperature entry. Entries for all other tracers keep the
+  supplied values, or remain zero when no flux was provided.
+
+(omega-dev-forcing-pen-sw)=
 
 ## Penetrating shortwave radiation design
 

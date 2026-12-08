@@ -124,8 +124,8 @@ state: EOS fields, surface-referenced potential density, edge tangential
 velocity, surface friction velocity, surface buoyancy flux, and temporary ice
 fraction. Temperature and salinity are zero-copy subviews of the canonical
 tracer array, while surface tracer fluxes remain owned by the forcing state.
-`KPPMix::update(...)` validates required non-local tracer fluxes and performs
-the OSBL-depth and mixing-coefficient calculation.
+`KPPMix::update(...)` computes the surface friction velocity and buoyancy
+flux and performs the OSBL-depth and mixing-coefficient calculation.
 
 ```c++
 KPPInstance->update(...)
