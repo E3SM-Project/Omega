@@ -59,9 +59,15 @@ template <std::integral T> KOKKOS_INLINE_FUNCTION constexpr T min(T A, T B) {
 // Min of two floating-point types
 template <std::floating_point T>
 KOKKOS_INLINE_FUNCTION constexpr T min(T A, T B) {
-// fmin is usually faster on GPUs, ternary is better on CPUs
+// fmin is usually faster on GPUs, ternary is better on CPUs.
+// Kokkos::fmin is not constexpr, so constant evaluation uses the ternary
+// (std::is_constant_evaluated is host-only under CUDA, so use the builtin).
 #ifdef OMEGA_TARGET_DEVICE
-   return Kokkos::fmin(A, B);
+   if (!__builtin_is_constant_evaluated()) {
+      return Kokkos::fmin(A, B);
+   } else {
+      return B < A ? B : A;
+   }
 #else
    return B < A ? B : A;
 #endif
@@ -89,9 +95,15 @@ template <std::integral T> KOKKOS_INLINE_FUNCTION constexpr T max(T A, T B) {
 // Max of two floating-point types
 template <std::floating_point T>
 KOKKOS_INLINE_FUNCTION constexpr T max(T A, T B) {
-// fmax is usually faster on GPUs, ternary is better on CPUs
+// fmax is usually faster on GPUs, ternary is better on CPUs.
+// Kokkos::fmax is not constexpr, so constant evaluation uses the ternary
+// (std::is_constant_evaluated is host-only under CUDA, so use the builtin).
 #ifdef OMEGA_TARGET_DEVICE
-   return Kokkos::fmax(A, B);
+   if (!__builtin_is_constant_evaluated()) {
+      return Kokkos::fmax(A, B);
+   } else {
+      return A < B ? B : A;
+   }
 #else
    return A < B ? B : A;
 #endif
