@@ -63,10 +63,14 @@ KOKKOS_INLINE_FUNCTION constexpr T min(T A, T B) {
 // Kokkos::fmin is not constexpr, so constant evaluation uses the ternary
 // (std::is_constant_evaluated is host-only under CUDA, so use the builtin).
 #ifdef OMEGA_TARGET_DEVICE
-   if (!__builtin_is_constant_evaluated())
+   if (!__builtin_is_constant_evaluated()) {
       return Kokkos::fmin(A, B);
-#endif
+   } else {
+      return B < A ? B : A;
+   }
+#else
    return B < A ? B : A;
+#endif
 }
 
 // Min of two arbitrary types
@@ -95,10 +99,14 @@ KOKKOS_INLINE_FUNCTION constexpr T max(T A, T B) {
 // Kokkos::fmax is not constexpr, so constant evaluation uses the ternary
 // (std::is_constant_evaluated is host-only under CUDA, so use the builtin).
 #ifdef OMEGA_TARGET_DEVICE
-   if (!__builtin_is_constant_evaluated())
+   if (!__builtin_is_constant_evaluated()) {
       return Kokkos::fmax(A, B);
-#endif
+   } else {
+      return A < B ? B : A;
+   }
+#else
    return A < B ? B : A;
+#endif
 }
 
 // Max of two arbitrary types
