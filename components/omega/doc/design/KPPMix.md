@@ -148,7 +148,7 @@ KPP is configured from the `VertMix: KPP` YAML group. Key parameters include:
 - `IceFractionThresholdForMinimumOSBL`
 - `MinimumOSBLUnderSeaIce`
 - `SurfaceBuoyancyDepth` (depth above which absorbed penetrating shortwave
-  counts toward the surface buoyancy flux)
+  counts as surface forcing in the buoyancy and non-local fluxes)
 - `DebugDiagnostics`
 
 Defaults and usage examples are documented in the user guide page:
