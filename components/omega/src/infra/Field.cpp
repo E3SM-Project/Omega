@@ -351,6 +351,21 @@ bool Field::isDistributed() const { return Distributed; }
 bool Field::retainPrecision() const { return RetainPrecision; }
 
 //------------------------------------------------------------------------------
+// Determines whether a data array has been attached to the field. A field may
+// be registered without data when the feature that computes it is disabled.
+bool Field::hasData() const { return DataArray != nullptr; }
+
+//------------------------------------------------------------------------------
+// Determines whether a data array has been attached to a field by name
+bool Field::hasFieldData(const std::string &FieldName // [in] name of field
+) {
+   if (!exists(FieldName))
+      ABORT_ERROR("Field: cannot check data of {}, which does not exist",
+                  FieldName);
+   return AllFields[FieldName]->hasData();
+}
+
+//------------------------------------------------------------------------------
 // Determines whether the field may be absent from an input file. When true, a
 // read stream that does not contain the field's variable skips it and leaves
 // the attached array at its fill value rather than failing.

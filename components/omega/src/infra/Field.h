@@ -254,6 +254,15 @@ class Field {
    /// a reduced precision stream is requested.
    bool retainPrecision() const;
 
+   /// Determine whether a data array has been attached to this field. A field
+   /// may be registered without data, for example when the feature that
+   /// computes it is disabled; streams skip such fields.
+   bool hasData() const;
+
+   /// Determine whether a data array has been attached to a field by name
+   static bool hasFieldData(const std::string &FieldName ///< [in] name of field
+   );
+
    /// Determine whether this field may be absent from an input file. When true,
    /// a read stream that does not contain the field's variable skips it and
    /// leaves the attached array at its fill value rather than failing.
