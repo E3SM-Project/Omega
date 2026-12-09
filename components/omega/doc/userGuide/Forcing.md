@@ -101,6 +101,10 @@ by the equivalent `ocn_comp_mct.F`.
   mass-flux enthalpy terms, converted to conservative-temperature tendency via
   $H_{\text{FluxFac}} = 1.0 / (\rho_{sw} c^0_{p,sw})$ where $c^0_{p,sw}$ is the reference
   specific heat of seawater defined by TEOS-10. The enthalpy associated with mass fluxes is currently hard-coded to SST for liquid fluxes and the freezing temperature for solid fluxes (which are melted using a constant latent heat of fusion). Note that the enthalpy of liquid meltwater from sea ice is already included in `SeaIceHeatFlux`.
+- With KPP enabled, the non-local salinity flux includes the freshwater
+  dilution term $-F S / \rho_{sw}$, where $F$ is the net freshwater flux and
+  $S$ the surface salinity, so evaporation, precipitation and runoff drive
+  non-local transport as they do the KPP surface buoyancy flux.
 - Salinity tendency from `SeaIceSaltFlux` is scaled by
   $S_{\text{FluxFac}} = 1.0e3 / \rho_{sw}$ to account for unit conversion from
   kg/(m²·s) to salinity units (g/kg).
