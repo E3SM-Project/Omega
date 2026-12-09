@@ -462,8 +462,8 @@ int testUpdateExportFields(const I4 NSteps) {
          TempErr++;
       }
 
-      const Real ExpectedSp =
-          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell);
+      const Real ExpectedSp = Math::max(
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell), Real(0.0));
       if (!Math::isApprox(AvgSalinH(Cell), ExpectedSp, RTol)) {
          SalinErr++;
       }
@@ -576,8 +576,8 @@ int testExportToCoupler(const CouplingLayout Layout) {
           ExpectedTemp(Cell) + TkFrz) {
          PackErr++;
       }
-      const Real ExpectedSp =
-          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell);
+      const Real ExpectedSp = Math::max(
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell), Real(0.0));
       if (!Math::isApprox(
               OcnToCplData[flatIdx(Layout, Cell, SalinIdx, NCells, NExports)],
               ExpectedSp, SpRTol)) {
@@ -607,13 +607,6 @@ int testExportToCoupler(const CouplingLayout Layout) {
    HostArray1DReal ZeroTempArray("ZeroTempArray", NCells);
    deepCopy(ZeroTempArray, TkFrz);
 
-   // AvgSfcSalinityH holds Practical Salinity, so a reset (Sa = 0) mirrors to
-   // the conversion's offset, which is nonzero in the Baltic Sea
-   HostArray1DReal ZeroSalinArray("ZeroSalinArray", NCells);
-   for (int Cell = 0; Cell < NCells; Cell++) {
-      ZeroSalinArray(Cell) = SpOffsetH(Cell);
-   }
-
    // Refresh OcnToCpl's own host mirrors post-reset, rather than creating
    // separate test-only mirrors
    DefCoupling->OcnToCpl.copyToHost();
@@ -621,7 +614,10 @@ int testExportToCoupler(const CouplingLayout Layout) {
    int ResetErr = 0;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcTemperatureH, ZeroTempArray))
       ResetErr++;
-   if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcSalinityH, ZeroSalinArray))
+   // AvgSfcSalinityH holds Practical Salinity: a reset (Sa = 0) converts to the
+   // offset, which is zero outside the Baltic Sea and negative inside it, so
+   // the clamp at zero makes it zero everywhere
+   if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcSalinityH, ZeroArray))
       ResetErr++;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcVelocityZonalH, ZeroArray))
       ResetErr++;
