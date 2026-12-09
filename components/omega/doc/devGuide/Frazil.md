@@ -32,6 +32,15 @@ It also accumulates the column-integrated frazil terms over an ocean (outer) tim
 5. Returned frazil tendencies are added into `PseudoThicknessTend` and
    `TracerTend` for all active cell layers.
 
+## Output fields
+
+`Frazil::init` registers the `FrazilMassFlux`, `FrazilSaltFlux` and
+`FrazilEnergyFlux` fields and the `Frazil` field group whether or not
+`FrazilTendencyEnable` is set, so streams and analysis groups may list them
+in any configuration. Data is attached to them only when the default
+`Frazil` object is created, i.e. when frazil is enabled; otherwise streams
+skip them (see [Field](#omega-dev-field)).
+
 ## Configuration coupling
 
 Frazil behavior is configured with:

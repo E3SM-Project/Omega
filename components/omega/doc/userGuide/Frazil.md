@@ -58,6 +58,14 @@ Both pathways contribute to:
 - temperature tracer tendency
 - salinity tracer tendency
 
+## Output
+
+The column-integrated fluxes passed to the coupler, `FrazilMassFlux`,
+`FrazilSaltFlux` and `FrazilEnergyFlux`, are in the `Frazil` field group.
+The default `History` stream lists the group and `MonthlyAverages` lists the
+fluxes. They are written only when frazil is enabled; otherwise they are
+skipped, as is any stream or analysis entry for them.
+
 ## Notes
 
 - Frazil tendencies are applied through the `Tendencies` tracer-step workflow.
