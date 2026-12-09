@@ -70,6 +70,9 @@ the surface layer pseudo-thickness.
   - Stores 13 coupled flux cell-centered fields: 6 freshwater fluxes, 6 heat
     fluxes, and 1 salt flux component
   - Fields initialized to zero and registered in `Forcing` field group
+    whether or not the forcing is enabled; data is attached only when it is,
+    so streams skip the fields of disabled forcing. The same holds for the
+    surface stress, `WindSpeed10m` and `IceFraction` fields.
   - Stores `SurfaceTracerFlux[NTracers, NCells]`, the unified forcing input
     for KPP non-local tracer mixing. External forcing supplies every
     non-temperature/salinity tracer flux explicitly; an explicit zero is a
