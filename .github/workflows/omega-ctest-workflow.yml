@@ -85,7 +85,11 @@ jobs:
     if: ${{ !github.event.pull_request.draft &&
             (github.repository == 'E3SM-Project/E3SM' ||
              github.repository == 'E3SM-Project/Omega') }}
-    name: ${{ matrix.image.env }}, ${{ matrix.image.arch }}, ${{ matrix.build_type }}
+    name: >-
+      ${{ matrix.image.env }},
+      ${{ matrix.image.arch }},
+      ${{ matrix.build_type }},
+      run_ctests=${{ matrix.image.run_ctests }}
     # x86_64 only: on aarch64 the standalone build picks up x86's -mcmodel=medium from the
     # CIME macros and fails to configure (E3SM-Project/Omega#610).
     runs-on: ${{ matrix.image.arch == 'aarch64' && 'ubuntu-22.04-arm' || 'ubuntu-latest' }}
@@ -147,7 +151,7 @@ jobs:
       # As the image's default user (uid 1000). The runner's own uid is 1001, so hand it
       # what the build writes to, and take it back after for the logs. ctest exits non-zero
       # if any test fails, which fails this step.
-      - name: Build Omega and run CTests
+      - name: Build Omega ${{ matrix.image.run_ctests == 'yes' && 'and run CTests' || '' }}
         run: |
           mkdir -p omega-build
           sudo chown -R 1000:1000 . omega-build
