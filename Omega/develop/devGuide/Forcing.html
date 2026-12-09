@@ -355,10 +355,15 @@ and applies the external sea-ice salt flux to the top layer salt content thus im
 fluxes, and 1 salt flux component</p></li>
 <li><p>Fields initialized to zero and registered in <code class="docutils literal notranslate"><span class="pre">Forcing</span></code> field group</p></li>
 <li><p>Stores <code class="docutils literal notranslate"><span class="pre">SurfaceTracerFlux[NTracers,</span> <span class="pre">NCells]</span></code>, the unified forcing input
-for KPP non-local tracer mixing. External forcing supplies every
-non-temperature/salinity tracer flux explicitly; an explicit zero is a
-valid flux. KPP derives temperature and salinity from the heat and mass
-flux components and overwrites those two entries before using the field.</p></li>
+for KPP non-local tracer mixing. It is initialized to zero so passive or
+debug tracers without an explicit surface flux receive zero non-local
+tendency by default. <code class="docutils literal notranslate"><span class="pre">SfcTracerForcingOnCell</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PenetratingShortwaveOnCell</span></code> populate the temperature and salinity entries
+with the concentration fluxes (excluding CT-neutral mass-flux enthalpy and
+the sea-ice meltwater enthalpy at its freezing CT for temperature, as in
+the KPP surface buoyancy flux, including OSBL-absorbed penetrating
+shortwave, and including
+the freshwater dilution term for salinity).</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SfcThicknessForcingOnCell</span></code> tendency term</p>
@@ -446,22 +451,24 @@ including when surface tracer forcing is disabled.</p>
 <section id="notes">
 <h2>Notes<a class="headerlink" href="#notes" title="Permalink to this heading"></a></h2>
 <ul class="simple">
-<li><p>Currently all forcing is applied to the surface layer only. In the future, vertical spreading of river runoff contributions will be needed.</p></li>
+<li><p>Currently all forcing is applied to the surface layer only, except
+shortwave (see <a class="reference internal" href="#omega-dev-forcing-pen-sw">penetrating shortwave</a>). In the
+future, vertical spreading of river runoff contributions will be needed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SeaIceFreshWaterFlux</span></code> is the pure freshwater mass from sea ice. The full mass flux from sea ice is <code class="docutils literal notranslate"><span class="pre">SeaIceFreshWaterFlux</span> <span class="pre">+</span> <span class="pre">SeaIceSaltFlux</span></code></p></li>
-<li><p>When <code class="docutils literal notranslate"><span class="pre">KPPNonLocalTracerFluxTendencyEnable</span></code> is true, every active
-<code class="docutils literal notranslate"><span class="pre">SurfaceTracerFlux</span></code> entry must be supplied for the current forcing step.
-KPP validates this after inserting its temperature and salinity fluxes and
-aborts if an active entry retains its fill value. This prevents a missing
-carbon or passive-tracer flux from becoming a non-local tendency.</p></li>
-<li><p>Coupled callers update the full field with <code class="docutils literal notranslate"><span class="pre">Forcing::setSurfaceTracerFlux</span></code>.
-They supply every non-temperature/salinity entry; KPP overwrites the two
-reserved temperature and salinity entries. Partial non-temperature/salinity
-updates are not supported, so omitted values cannot persist from a previous
-forcing step.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfaceTracerFlux</span></code> defaults to zero for all tracers when <code class="docutils literal notranslate"><span class="pre">Forcing</span></code> is
+initialized or reset, so passive and debug tracers without an explicit
+surface flux receive zero non-local tendency.</p></li>
+<li><p>Coupled callers may populate <code class="docutils literal notranslate"><span class="pre">SurfaceTracerFlux</span></code> for passive tracers using
+<code class="docutils literal notranslate"><span class="pre">Forcing::setSurfaceTracerFlux</span></code>. During tendency evaluation,
+<code class="docutils literal notranslate"><span class="pre">SfcTracerForcingOnCell</span></code> replaces the temperature and salinity entries with
+the values calculated by Omega. If penetrating shortwave is enabled,
+<code class="docutils literal notranslate"><span class="pre">PenetratingShortwaveOnCell</span></code> then adds the shortwave absorbed near the
+surface to the temperature entry. Entries for all other tracers keep the
+supplied values, or remain zero when no flux was provided.</p></li>
 </ul>
 </section>
 <section id="penetrating-shortwave-radiation-design">
-<h2>Penetrating shortwave radiation design<a class="headerlink" href="#penetrating-shortwave-radiation-design" title="Permalink to this heading"></a></h2>
+<span id="omega-dev-forcing-pen-sw"></span><h2>Penetrating shortwave radiation design<a class="headerlink" href="#penetrating-shortwave-radiation-design" title="Permalink to this heading"></a></h2>
 <section id="data-flow">
 <h3>Data flow<a class="headerlink" href="#data-flow" title="Permalink to this heading"></a></h3>
 <ol class="arabic simple">
