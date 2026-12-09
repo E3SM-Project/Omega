@@ -1,0 +1,19 @@
+# Write History daily, with the frazil and forcing fields, and average
+# MonthlyAverages over one day, so a short test writes both streams
+Omega:
+  IOStreams:
+    History:
+      Filename: history.$Y-$M-$D.nc
+      Freq: 1
+      FreqUnits: days
+      Contents:
+        - Tracers
+        - State
+        - SshCell
+        - GeomZMid
+        - GeomZInterface
+        - Frazil
+        - Forcing
+  Analysis:
+    MonthlyAverages:
+      ReductionPeriod: [1Day]

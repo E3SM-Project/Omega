@@ -1,0 +1,25 @@
+# As daily_output, but with frazil and Langmuir turbulence off, so the frazil
+# fluxes and 10 m wind speed are registered without data. The streams and
+# MonthlyAverages still list them, and should skip them.
+Omega:
+  Tendencies:
+    FrazilTendencyEnable: false
+  VertMix:
+    KPP:
+      UseLangmuirTurbulence: false
+  IOStreams:
+    History:
+      Filename: history.$Y-$M-$D.nc
+      Freq: 1
+      FreqUnits: days
+      Contents:
+        - Tracers
+        - State
+        - SshCell
+        - GeomZMid
+        - GeomZInterface
+        - Frazil
+        - Forcing
+  Analysis:
+    MonthlyAverages:
+      ReductionPeriod: [1Day]

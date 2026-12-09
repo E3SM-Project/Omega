@@ -255,6 +255,8 @@ Omega:
         - SshCell
         - GeomZMid
         - GeomZInterface
+        # Skipped when frazil is disabled
+        - Frazil
     Highfreq:
       UsePointerFile: false
       Filename: highfreq.$Y-$M.nc
@@ -330,8 +332,10 @@ Omega:
       # and interface fields get the plain mean.
       Fields: [Temperature, Salinity, PseudoThickness, SpecVol, GeomZMid,
           GeomZInterface, SshCell, NormalVelocity, FluxPseudoThickEdge,
-          KineticEnergyCell]
-                                # List of global fields to average
+          KineticEnergyCell, FrazilMassFlux, FrazilSaltFlux, FrazilEnergyFlux]
+                                # List of global fields to average; fields
+                                # of a disabled feature (e.g. frazil) are
+                                # skipped
       ReductionPeriod: [1Month] # Optional; averaging period(s)
       SamplingInterval: dt      # Accumulation cadence of the reductions
       Weighting: Mass           # Mass (weight by layer mass) or None
