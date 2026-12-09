@@ -1947,7 +1947,7 @@ void testBoundaryLayerEdgeFallbacks() {
    // surface average spans the two 1 m layers (UnAvg=0.05, VtAvg=0.10) while
    // KE is clamped to layer 1 (UnK=0.10, VtK=0.20), giving DUn^2+DVt^2 =
    // 0.0125.
-   if (!isApprox(BulkShearH(0, 3), 0.0125_Real, RTol, ATol)) {
+   if (!Math::isApprox(BulkShearH(0, 3), 0.0125_Real, RTol, ATol)) {
       ++NumErrors;
    }
 
