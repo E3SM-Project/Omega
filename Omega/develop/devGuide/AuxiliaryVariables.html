@@ -257,7 +257,7 @@ velocity divergence has the following structure:</p>
 <span class="w">   </span><span class="kt">void</span><span class="w"> </span><span class="nf">defineIOFields</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 
 <span class="w">   </span><span class="n">KOKKOS_FUNCTION</span><span class="w"> </span><span class="kt">void</span>
-<span class="w">   </span><span class="n">computeVarsOnCell</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">KChunk</span><span class="p">,</span>
+<span class="w">   </span><span class="n">computeVarsOnCell</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span>
 <span class="w">                     </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">NormalVelEdge</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 
 <span class="w"> </span><span class="k">private</span><span class="o">:</span>
@@ -296,14 +296,15 @@ flux thickness choice is represented using</p>
 </section>
 <section id="compute-member-functions">
 <h2>Compute member functions<a class="headerlink" href="#compute-member-functions" title="Permalink to this heading"></a></h2>
-<p>The compute functions operate on a vertical chunk of mesh elements and take in
-the element index, the chunk index, and input arrays, which may contain state
-variables or other auxiliary variables. There is no output argument, they write
-their results directly to the member arrays. There might be more than one
-compute function, if variables located on different mesh elements are grouped
-together. For example, the <code class="docutils literal notranslate"><span class="pre">VorticityAuxVars</span></code> class provides both</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">computeVarsOnVertex</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">IVertex</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">KChunk</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PseudoThickCell</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">NormalVelEdge</span><span class="p">);</span>
-<span class="kt">void</span><span class="w"> </span><span class="nf">computeVarsOnEdge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">IEdge</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">KChunk</span><span class="p">);</span>
+<p>The compute functions operate on the active layers of one mesh element. They
+take a team member, the element index, and input arrays, which may contain state
+variables or other auxiliary variables. They write results directly to member
+arrays. A group can provide separate functions for variables on different mesh
+elements. For example, <code class="docutils literal notranslate"><span class="pre">VorticityAuxVars</span></code> provides:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">computeVarsOnVertex</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">IVertex</span><span class="p">,</span>
+<span class="w">                         </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PseudoThickCell</span><span class="p">,</span>
+<span class="w">                         </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">NormalVelEdge</span><span class="p">);</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">computeVarsOnEdge</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">IEdge</span><span class="p">);</span>
 </pre></div>
 </div>
 <p>because the vorticity variables are first computed on vertices and then

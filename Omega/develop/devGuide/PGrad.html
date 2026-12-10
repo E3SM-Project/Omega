@@ -317,8 +317,8 @@ finite-volume scheme’s vertical reconstruction and ignored by the centered one
 finite-volume scheme</p></li>
 </ul>
 <p>The method uses hierarchical Kokkos parallelism: an outer <code class="docutils literal notranslate"><span class="pre">parallelForOuter</span></code> loop
-iterates over edges, and an inner <code class="docutils literal notranslate"><span class="pre">parallelForInner</span></code> loop iterates over vertical
-chunks. The appropriate functor is dispatched based on <code class="docutils literal notranslate"><span class="pre">PressureGradChoice</span></code>. The
+iterates over edges, and an inner <code class="docutils literal notranslate"><span class="pre">parallelForInner</span></code> loop iterates over active
+layers. The appropriate functor is dispatched based on <code class="docutils literal notranslate"><span class="pre">PressureGradChoice</span></code>. The
 finite-volume branch additionally runs two kernels ahead of that dispatch: one
 forming the per-cell reconstruction slopes, and the per-edge column scan.</p>
 <p>Note that <code class="docutils literal notranslate"><span class="pre">AuxiliaryState::computeMomVertAux</span></code> calls <code class="docutils literal notranslate"><span class="pre">Eos::computeSpecVolAndDerivs</span></code>
@@ -358,7 +358,8 @@ across all layers at an edge.</p></li>
 </div>
 <p>where <code class="docutils literal notranslate"><span class="pre">EdgeMask</span></code> is applied to enforce land boundary conditions. The functor operator
 signature is:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">KOKKOS_FUNCTION</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(</span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Tend</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">IEdge</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">KChunk</span><span class="p">,</span>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">KOKKOS_FUNCTION</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(</span><span class="k">const</span><span class="w"> </span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">,</span>
+<span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Tend</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">IEdge</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PressureMid</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PressureInterface</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">GeomZInterface</span><span class="p">,</span>
@@ -383,7 +384,8 @@ runs, in the column scan described below. What remains per layer is:</p>
 recovered from its value at the layer’s bottom interface and the first moment of
 the integrand over the layer. Its signature therefore takes the column scan’s two
 output arrays rather than the state the scan consumed:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">KOKKOS_FUNCTION</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(</span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Tend</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">IEdge</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">KChunk</span><span class="p">,</span>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">KOKKOS_FUNCTION</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(</span><span class="k">const</span><span class="w"> </span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">,</span>
+<span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Tend</span><span class="p">,</span><span class="w"> </span><span class="n">I4</span><span class="w"> </span><span class="n">IEdge</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PressureInterface</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">DeltaZFixedP</span><span class="p">,</span>
 <span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">Array2DReal</span><span class="w"> </span><span class="o">&amp;</span><span class="n">DeltaZMoment</span><span class="p">,</span>
@@ -399,13 +401,12 @@ output arrays rather than the state the scan consumed:</p>
 difference at each edge-layer interface, and <code class="docutils literal notranslate"><span class="pre">DeltaZMoment</span></code>, the first moment of
 the integrand over each layer.</p>
 <p><strong>This cannot live in the functor.</strong> It is a prefix sum down each column with
-edge-dependent coefficients, so it is not expressible as an independent
-per-vertical-chunk operation. It runs as a <code class="docutils literal notranslate"><span class="pre">parallelForOuter</span></code> over edges: a
-<code class="docutils literal notranslate"><span class="pre">parallelForInner</span></code> over the edge’s active layers forms both integrals, and after a
-team barrier a <code class="docutils literal notranslate"><span class="pre">parallelScanInner</span></code> accumulates them up the column, in the same
-shape as <code class="docutils literal notranslate"><span class="pre">VertCoord::computeGeomZHeight</span></code>. It is the one structural addition the
-finite-volume scheme makes beyond the per-edge, per-chunk pattern the centered
-scheme uses.</p>
+edge-dependent coefficients, so it cannot be computed independently for each
+layer. It runs as a <code class="docutils literal notranslate"><span class="pre">parallelForOuter</span></code> over edges: a <code class="docutils literal notranslate"><span class="pre">parallelForInner</span></code> over the
+edge’s active layers forms both integrals, and after a team barrier a
+<code class="docutils literal notranslate"><span class="pre">parallelScanInner</span></code> accumulates them up the column, as in
+<code class="docutils literal notranslate"><span class="pre">VertCoord::computeGeomZHeight</span></code>. This is the finite-volume scheme’s additional
+step beyond the centered scheme.</p>
 <p>The scan is anchored at the <strong>sea floor</strong>. <code class="docutils literal notranslate"><span class="pre">VertCoord</span></code> builds geometric height
 upward from a prescribed bathymetry, so at the bottom interface the cross-edge
 height difference is exact input and vanishes identically for a flat floor, where
@@ -536,63 +537,59 @@ longer exists – cannot produce a run that looks like a passing centered run.</
 <td><p><code class="docutils literal notranslate"><span class="pre">I4</span></code></p></td>
 <td><p>Total number of edges including halo</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NChunks</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">I4</span></code></p></td>
-<td><p>Number of vertical chunks for vectorization</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NVertLayers</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NVertLayers</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">I4</span></code></p></td>
 <td><p>Number of vertical layers</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NVertLayersP1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NVertLayersP1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">I4</span></code></p></td>
 <td><p>Number of vertical layers plus one</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MinLayerEdgeBot</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MinLayerEdgeBot</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array1DI4</span></code></p></td>
 <td><p>Minimum active layer index for each edge</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MaxLayerEdgeTop</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MaxLayerEdgeTop</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array1DI4</span></code></p></td>
 <td><p>Maximum active layer index for each edge</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TidalPotential</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TidalPotential</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array1DReal</span></code></p></td>
 <td><p>Tidal potential (placeholder, currently zero)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SelfAttractionLoading</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SelfAttractionLoading</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array1DReal</span></code></p></td>
 <td><p>Self-attraction and loading term (placeholder, currently zero)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CenteredPGrad</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CenteredPGrad</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PressureGradCentered</span></code></p></td>
 <td><p>Centered pressure gradient functor</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FiniteVolumePGrad</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">FiniteVolumePGrad</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PressureGradFiniteVolume</span></code></p></td>
 <td><p>Finite-volume pressure gradient functor</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PressureGradChoice</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PressureGradChoice</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PressureGradType</span></code></p></td>
 <td><p>Selected pressure gradient method</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ReconSlopeCt</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ReconSlopeCt</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array2DReal</span></code></p></td>
 <td><p>Reconstruction slope of temperature in pressure, per cell and layer</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ReconSlopeSa</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ReconSlopeSa</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array2DReal</span></code></p></td>
 <td><p>Reconstruction slope of salinity in pressure</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZIncr</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZIncr</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array2DReal</span></code></p></td>
 <td><p>Per-layer integral of the matched-pressure integrand</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZMoment</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZMoment</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array2DReal</span></code></p></td>
 <td><p>Its first moment about the layer’s top interface</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZFixedP</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DeltaZFixedP</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Array2DReal</span></code></p></td>
 <td><p>Fixed-pressure height difference at edge-layer interfaces</p></td>
 </tr>

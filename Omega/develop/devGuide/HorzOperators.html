@@ -233,19 +233,20 @@ inputs of the operator.</p>
 </pre></div>
 </div>
 <p>which sets up the previously mentioned internal state.</p>
-<p>Each Omega operator provides a C++ call operator, which computes its value on a
-vertical chunk of mesh elements given the element index, the chunk index,
-and operator-specific input arrays. The first argument to an operator is
-an array that gets updated with the computed values. Typically, operators are
-created outside of a parallel region and are used inside a parallel loop
-over mesh elements, for example</p>
+<p>Each Omega operator provides a C++ call operator that computes its value for a
+mesh element across its active vertical layers. It takes the element index and
+operator-specific input arrays; the output array is updated with the computed
+values. Operators are typically created outside a parallel region and used in
+an outer loop over mesh elements, with the operator handling the inner layer
+loop:</p>
 <div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">HorzMesh</span><span class="o">::</span><span class="n">getDefault</span><span class="p">();</span>
-<span class="w">    </span><span class="n">DivergenceOnCell</span><span class="w"> </span><span class="nf">DivOnCell</span><span class="p">(</span><span class="n">mesh</span><span class="p">);</span>
-<span class="w">    </span><span class="n">parallelFor</span><span class="p">({</span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">NCellsOwned</span><span class="p">,</span><span class="w"> </span><span class="n">NVertLayers</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">VecLength</span><span class="p">},</span><span class="w"> </span><span class="n">KOKKOS_LAMBDA</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">KChunk</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">// computes divergence of Vec for cells with indices (ICell, KChunk:KChunk+VecLength-1)</span>
-<span class="w">        </span><span class="c1">// stores the result in DivVec</span>
-<span class="w">        </span><span class="n">DivOnCell</span><span class="p">(</span><span class="n">DivVec</span><span class="p">,</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span><span class="w"> </span><span class="n">KChunk</span><span class="p">,</span><span class="w"> </span><span class="n">Vec</span><span class="p">);</span>
-<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">vcoord</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">VertCoord</span><span class="o">::</span><span class="n">getDefault</span><span class="p">();</span>
+<span class="w">    </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">DivergenceOnCell</span><span class="w"> </span><span class="nf">DivOnCell</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">vcoord</span><span class="p">);</span>
+<span class="w">    </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">parallelForOuter</span><span class="p">(</span>
+<span class="w">        </span><span class="s">"divergence"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">NCellsOwned</span><span class="p">},</span>
+<span class="w">        </span><span class="n">KOKKOS_LAMBDA</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">TeamMember</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Team</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">           </span><span class="n">DivOnCell</span><span class="p">(</span><span class="n">Team</span><span class="p">,</span><span class="w"> </span><span class="n">DivVec</span><span class="p">,</span><span class="w"> </span><span class="n">ICell</span><span class="p">,</span><span class="w"> </span><span class="n">Vec</span><span class="p">);</span>
+<span class="w">        </span><span class="p">});</span>
 </pre></div>
 </div>
 <p>Currently, the following operators are implemented:</p>
