@@ -71,7 +71,8 @@ AuxiliaryState::~AuxiliaryState() {
 // Compute auxiliary variables for vertical dynamics
 void AuxiliaryState::computeMomVertAux(const OceanState *State,
                                        const Array3DReal &TracerArray,
-                                       int ThickTimeLevel) const {
+                                       int ThickTimeLevel,
+                                       bool SpecVolDerivs) const {
 
    Pacer::start("AuxState:computeMomVertAux", 2);
 
@@ -93,7 +94,9 @@ void AuxiliaryState::computeMomVertAux(const OceanState *State,
 
    // compute pressure
    const auto &SurfacePressure = VCoord->SurfacePressure;
+   Pacer::start("AuxState:computePressure", 3);
    VCoord->computePressure(PseudoThickCell, SurfacePressure);
+   Pacer::stop("AuxState:computePressure", 3);
 
    // compute specific volume. The FiniteVolume pressure gradient also needs
    // the specific volume derivatives, which computeSpecVolAndDerivs supplies
@@ -104,36 +107,51 @@ void AuxiliaryState::computeMomVertAux(const OceanState *State,
    // scheme is a model-wide choice and AuxiliaryState holds no PressureGrad.
    const auto &PressureMid   = VCoord->PressureMid;
    const PressureGrad *PGrad = PressureGrad::getDefault();
-   if (PGrad && PGrad->getType() == PressureGradType::FiniteVolume) {
+   Pacer::start("AuxState:computeSpecVol", 3);
+   if (SpecVolDerivs && PGrad &&
+       PGrad->getType() == PressureGradType::FiniteVolume) {
       EosInstance->computeSpecVolAndDerivs(ConservTemp, AbsSalinity,
                                            PressureMid);
    } else {
       EosInstance->computeSpecVol(ConservTemp, AbsSalinity, PressureMid);
    }
+   Pacer::stop("AuxState:computeSpecVol", 3);
 
    // compute geometric height
+   Pacer::start("AuxState:computeGeomZHeight", 3);
    VCoord->computeGeomZHeight(PseudoThickCell, EosInstance->SpecVol);
+   Pacer::stop("AuxState:computeGeomZHeight", 3);
 
+   Pacer::start("AuxState:depthMeanSpecVol", 3);
    EosInstance->computeDepthMeanSpecificVolume(PseudoThickCell);
+   Pacer::stop("AuxState:depthMeanSpecVol", 3);
 
    // compute Brunt-Vaisala freqency squared
+   Pacer::start("AuxState:bruntVaisalaFreqSq", 3);
    EosInstance->computeBruntVaisalaFreqSq(ConservTemp, AbsSalinity, PressureMid,
                                           EosInstance->SpecVol);
+   Pacer::stop("AuxState:bruntVaisalaFreqSq", 3);
 
    // compute target thickness
+   Pacer::start("AuxState:targetThickness", 3);
    VCoord->computeTargetThickness();
+   Pacer::stop("AuxState:targetThickness", 3);
 
    // compute displaced spec volume for mixed layer depth
+   Pacer::start("AuxState:specVolDisp", 3);
    EosInstance->computeSpecVolDisp(ConservTemp, AbsSalinity,
                                    MixedLayerAux.ReferencePressure, 0);
+   Pacer::stop("AuxState:specVolDisp", 3);
 
    // compute mixed layer depth
    const auto &SpecVolDisplaced = EosInstance->SpecVolDisplaced;
    OMEGA_SCOPE(LocMixedlLayerAux, this->MixedLayerAux);
+   Pacer::start("AuxState:mixedLayerDepth", 3);
    parallelForOuter(
        {Mesh->NCellsAll}, KOKKOS_LAMBDA(int ICell, const TeamMember &Team) {
           LocMixedlLayerAux.computeVarsOnCell(Team, ICell, SpecVolDisplaced);
        });
+   Pacer::stop("AuxState:mixedLayerDepth", 3);
 
    Pacer::stop("AuxState:computeMomVertAux", 2);
 }
@@ -526,7 +544,11 @@ void AuxiliaryState::computePseudoThicknessTracerAux(
 
    Pacer::start("AuxState:computePseudoThicknessTracerAux", 1);
 
-   computeMomVertAux(State, TracerArray, ThickTimeLevel);
+   // The specific volume derivatives are skipped: only the pressure gradient
+   // uses them, and the split-explicit stepper, the only caller, computes all
+   // the auxiliary state again before its next pressure gradient.
+   computeMomVertAux(State, TracerArray, ThickTimeLevel,
+                     /*SpecVolDerivs=*/false);
 
    Pacer::start("AuxState:edgeThicknessTracerAux", 2);
    parallelForOuter(

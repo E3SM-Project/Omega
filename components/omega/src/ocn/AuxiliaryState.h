@@ -84,10 +84,14 @@ class AuxiliaryState {
                                   int ThickTimeLevel, int VelTimeLevel,
                                   const TimeInterval ProjDt) const;
 
-   // Compute auxiliary variables for vertical dynamics
+   // Compute auxiliary variables for vertical dynamics. With the
+   // FiniteVolume pressure gradient, this also computes the specific volume
+   // derivatives the pressure gradient needs, unless SpecVolDerivs is false;
+   // a caller passes false only if the derivatives are computed again before
+   // the next pressure gradient.
    void computeMomVertAux(const OceanState *State,
-                          const Array3DReal &TracerArray,
-                          int ThickTimeLevel) const;
+                          const Array3DReal &TracerArray, int ThickTimeLevel,
+                          bool SpecVolDerivs = true) const;
 
    // Compute transport velocity for pseudo-thickness and tracers
    void computeTransportVelocity(

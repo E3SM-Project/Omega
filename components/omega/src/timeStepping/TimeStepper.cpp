@@ -776,8 +776,10 @@ void TimeStepper::updateVelocityByTend(OceanState *State1, int TimeLevel1,
 void TimeStepper::updateStateByTend(OceanState *State1, int TimeLevel1,
                                     OceanState *State2, int TimeLevel2,
                                     TimeInterval Coeff) const {
+   Pacer::start("Stepper:updateStateByTend", 3);
    updateThicknessByTend(State1, TimeLevel1, State2, TimeLevel2, Coeff);
    updateVelocityByTend(State1, TimeLevel1, State2, TimeLevel2, Coeff);
+   Pacer::stop("Stepper:updateStateByTend", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -936,8 +938,10 @@ void TimeStepper::prescribeVelocity(OceanState *State1, int TimeLevel1,
 void TimeStepper::prescribeState(OceanState *State1, int TimeLevel1,
                                  OceanState *State2, int TimeLevel2,
                                  const TimeInstant &SimTime) const {
+   Pacer::start("Stepper:prescribeState", 3);
    prescribeThickness(State1, TimeLevel1, State2, TimeLevel2);
    prescribeVelocity(State1, TimeLevel1, State2, TimeLevel2, SimTime);
+   Pacer::stop("Stepper:prescribeState", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -949,6 +953,7 @@ void TimeStepper::updateTracersByTend(const Array3DReal &NextTracers,
                                       OceanState *State1, int TimeLevel1,
                                       OceanState *State2, int TimeLevel2,
                                       TimeInterval Coeff) const {
+   Pacer::start("Stepper:updateTracersByTend", 3);
 
    Array2DReal PseudoThick1 = State1->getPseudoThickness(TimeLevel1);
    Array2DReal PseudoThick2 = State2->getPseudoThickness(TimeLevel2);
@@ -974,6 +979,7 @@ void TimeStepper::updateTracersByTend(const Array3DReal &NextTracers,
                      PseudoThick1(ICell, K);
               });
        });
+   Pacer::stop("Stepper:updateTracersByTend", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -981,6 +987,7 @@ void TimeStepper::updateTracersByTend(const Array3DReal &NextTracers,
 void TimeStepper::weightTracers(const Array3DReal &NextTracers,
                                 const Array3DReal &CurTracers,
                                 OceanState *CurState, int TimeLevel1) const {
+   Pacer::start("Stepper:weightTracers", 3);
 
    Array2DReal CurThickness = CurState->getPseudoThickness(TimeLevel1);
    const int NTracers       = NextTracers.extent(0);
@@ -998,6 +1005,7 @@ void TimeStepper::weightTracers(const Array3DReal &NextTracers,
                      CurTracers(L, ICell, K) * CurThickness(ICell, K);
               });
        });
+   Pacer::stop("Stepper:weightTracers", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -1005,6 +1013,7 @@ void TimeStepper::weightTracers(const Array3DReal &NextTracers,
 // each Runge-Kutta stage
 void TimeStepper::accumulateTracersUpdate(const Array3DReal &AccumTracer,
                                           TimeInterval Coeff) const {
+   Pacer::start("Stepper:accumulateTracersUpdate", 3);
 
    const auto &TracerTend = Tend->TracerTend;
    const int NTracers     = TracerTend.extent(0);
@@ -1025,6 +1034,7 @@ void TimeStepper::accumulateTracersUpdate(const Array3DReal &AccumTracer,
                      CoeffSeconds * TracerTend(L, ICell, K);
               });
        });
+   Pacer::stop("Stepper:accumulateTracersUpdate", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -1032,6 +1042,7 @@ void TimeStepper::accumulateTracersUpdate(const Array3DReal &AccumTracer,
 void TimeStepper::finalizeTracersUpdate(const Array3DReal &NextTracers,
                                         OceanState *State,
                                         int TimeLevel) const {
+   Pacer::start("Stepper:finalizeTracersUpdate", 3);
 
    Array2DReal NextThick = State->getPseudoThickness(TimeLevel);
    const int NTracers    = NextTracers.extent(0);
@@ -1048,6 +1059,7 @@ void TimeStepper::finalizeTracersUpdate(const Array3DReal &NextTracers,
                  NextTracers(L, ICell, K) /= NextThick(ICell, K);
               });
        });
+   Pacer::stop("Stepper:finalizeTracersUpdate", 3);
 }
 
 //------------------------------------------------------------------------------
@@ -1119,7 +1131,9 @@ void TimeStepper::prepareNextStep(OceanState *State,
    AuxState->computeAll(State, CurTracerArray, CurLevel, CurLevel,
                         FirstProjFactor * TimeStep);
 
+   Pacer::start("Stepper:validateOceanState", 3);
    validateOceanState(State, AuxState, VertCoord::getDefault(), CurLevel);
+   Pacer::stop("Stepper:validateOceanState", 3);
 
    updateKPPFields(State, CurLevel, CurLevel, CurLevel);
 }
