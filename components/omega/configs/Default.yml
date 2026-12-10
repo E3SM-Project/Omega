@@ -84,6 +84,9 @@ Omega:
       NearIrCoeff: 2.86
       BlueFraction: 0.21
       RedFraction: 0.21
+    RiverRunoffVerticalSpreading:
+      Enable: false
+      AttenuationDepth: 10.0
     TracerHorzAdvTendencyEnable: true
     TracerDiffTendencyEnable: true
     EddyDiff2: 10.0

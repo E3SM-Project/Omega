@@ -510,10 +510,16 @@ class BottomDragOnEdge {
 class SfcThicknessForcingOnCell {
  public:
    bool Enabled = false;
+   /// Vertical profile of river runoff, set from RiverRunoffVerticalSpreading
+   /// config
+   RiverRunoffProfile RiverRunoff;
 
    SfcThicknessForcingOnCell(const HorzMesh *Mesh, const VertCoord *VCoord);
 
+   /// Adds all surface fluxes, with the top layer's share of river runoff,
+   /// to the top active layer
    KOKKOS_FUNCTION void operator()(const Array2DReal &Tend, I4 ICell,
+                                   const Array2DReal &GeomZInterface,
                                    const Array1DReal &SnowFlux,
                                    const Array1DReal &RainFlux,
                                    const Array1DReal &EvaporationFlux,
@@ -523,15 +529,36 @@ class SfcThicknessForcingOnCell {
                                    const Array1DReal &SeaIceSaltFlux) const {
 
       const I4 KTop = MinLayerCell(ICell);
-      if (KTop > MaxLayerCell(ICell)) {
+      const I4 KBot = MaxLayerCell(ICell);
+      if (KTop > KBot) {
          return;
       }
 
+      const Real RiverFracTop =
+          RiverRunoff.fraction(ICell, KTop, KTop, KBot, GeomZInterface);
       const Real FreshWaterFlux = sfcFreshWaterFlux(
           ICell, SnowFlux, RainFlux, EvaporationFlux, SeaIceFreshWaterFlux,
-          IceRunoffFlux, RiverRunoffFlux);
+          IceRunoffFlux, RiverRunoffFlux, RiverFracTop);
 
       Tend(ICell, KTop) += (FreshWaterFlux + SeaIceSaltFlux(ICell)) / RhoSw;
+   }
+
+   /// Adds the share of river runoff that goes below the top active layer
+   /// when river runoff is spread over depth
+   KOKKOS_FUNCTION void
+   spreadRiverRunoff(const TeamMember &Team, const Array2DReal &Tend, I4 ICell,
+                     const Array2DReal &GeomZInterface,
+                     const Array1DReal &RiverRunoffFlux) const {
+
+      const I4 KTop              = MinLayerCell(ICell);
+      const I4 KBot              = MaxLayerCell(ICell);
+      const Real RunoffThickFlux = RiverRunoffFlux(ICell) / RhoSw;
+      parallelForInner(
+          Team, Range{KTop + 1, KBot}, INNER_LAMBDA(int K) {
+             Tend(ICell, K) +=
+                 RiverRunoff.fraction(ICell, K, KTop, KBot, GeomZInterface) *
+                 RunoffThickFlux;
+          });
    }
 
  private:
@@ -544,15 +571,21 @@ class SfcTracerForcingOnCell {
  public:
    bool Enabled                  = false;
    bool IncludeShortWaveHeatFlux = true;
+   /// Vertical profile of river runoff, set from RiverRunoffVerticalSpreading
+   /// config
+   RiverRunoffProfile RiverRunoff;
 
    SfcTracerForcingOnCell(const HorzMesh *Mesh, const VertCoord *VCoord,
                           I4 TempTracerIndex, I4 SaltTracerIndex,
                           const Eos *EosInst);
 
+   /// Adds all surface fluxes, with the top layer's share of river runoff,
+   /// to the top active layer. SurfaceTracerFlux holds only what enters the
+   /// top layer, while ExtraEnergy accounts for all of the river runoff.
    KOKKOS_FUNCTION void operator()(
        const Array3DReal &Tend, const Array2DReal &SurfaceTracerFlux,
        const Array1DReal &ExtraEnergy, I4 ICell, const Array3DReal &TracerCell,
-       const Array1DReal &LatentHeatFluxEvap,
+       const Array2DReal &GeomZInterface, const Array1DReal &LatentHeatFluxEvap,
        const Array1DReal &SensibleHeatFlux,
        const Array1DReal &LongWaveHeatFluxUp,
        const Array1DReal &LongWaveHeatFluxDown,
@@ -564,9 +597,15 @@ class SfcTracerForcingOnCell {
        const Array1DReal &SeaIceSaltFlux) const {
 
       const I4 KTop = MinLayerCell(ICell);
-      if (KTop > MaxLayerCell(ICell)) {
+      const I4 KBot = MaxLayerCell(ICell);
+      if (KTop > KBot) {
          return;
       }
+
+      // Share of river runoff entering the top layer; the rest is added
+      // below by spreadRiverRunoff
+      const Real RiverFracTop =
+          RiverRunoff.fraction(ICell, KTop, KTop, KBot, GeomZInterface);
 
       if (TempIndex >= 0) {
          const Real CtTop = TracerCell(TempIndex, ICell, KTop);
@@ -587,9 +626,9 @@ class SfcTracerForcingOnCell {
          // i.e. CT(Sa=0, max(0, T)).
          //- We assume evaporation removes the same specific enthalpy as the
          // top ocean layer; not capped, to keep the mass flux CT-neutral.
-         const Real CtLim =
-             (EosChoice == EosType::Teos10Eos) ? Ct0Fw : 0.0_Real;
-         const Real PotEnthalpyFwIn  = Cp0Sw * Math::max(CtLim, CtTop);
+         // - River runoff spread below the top layer carries the same
+         // specific enthalpy as the runoff entering the top layer.
+         const Real PotEnthalpyFwIn  = potEnthalpyFwIn(CtTop);
          const Real PotEnthalpyFwOut = Cp0Sw * CtTop;
          const Real ShortWaveFlux =
              IncludeShortWaveHeatFlux ? ShortWaveHeatFlux(ICell) : 0.0_Real;
@@ -597,7 +636,8 @@ class SfcTracerForcingOnCell {
              LongWaveHeatFluxUp(ICell) + LongWaveHeatFluxDown(ICell) +
              ShortWaveFlux + SensibleHeatFlux(ICell) +
              SeaIceHeatFlux(ICell) + // includes enthalpy of meltwater already
-             (RainFlux(ICell) + RiverRunoffFlux(ICell)) * PotEnthalpyFwIn +
+             (RainFlux(ICell) + RiverRunoffFlux(ICell) * RiverFracTop) *
+                 PotEnthalpyFwIn +
              LatentHeatFluxEvap(ICell) +
              EvaporationFlux(ICell) * PotEnthalpyFwOut +
              (SnowFlux(ICell) + IceRunoffFlux(ICell)) * PotEnthalpyIce;
@@ -619,25 +659,60 @@ class SfcTracerForcingOnCell {
          // CT-neutral mass-flux enthalpy carried in ExtraEnergy, and without
          // the sea-ice meltwater enthalpy (at its freezing CT) included in
          // SeaIceHeatFlux, matching the KPP surface buoyancy flux.
+         // ExtraEnergy includes the enthalpy of all the river runoff, but
+         // HeatFlux only that of the top layer's share, so the enthalpy of
+         // the runoff spread below the top layer is added back.
          const Real SaTopForIce =
              SaltIndex >= 0 ? TracerCell(SaltIndex, ICell, KTop) : 0.0_Real;
          const Real SeaIceLiqEnthalpy = sfcSeaIceLiqEnthalpy(
              ICell, SaTopForIce, PressureMid(ICell, KTop), EosChoice,
              SeaIceFreshWaterFlux, SeaIceSaltFlux);
+         const Real SpreadRunoffEnthalpy = RiverRunoffFlux(ICell) *
+                                           (1.0_Real - RiverFracTop) *
+                                           PotEnthalpyFwIn;
          SurfaceTracerFlux(TempIndex, ICell) =
-             (HeatFlux - ExtraEnergy(ICell) - SeaIceLiqEnthalpy) * HFluxFac;
+             (HeatFlux + SpreadRunoffEnthalpy - ExtraEnergy(ICell) -
+              SeaIceLiqEnthalpy) *
+             HFluxFac;
       }
 
       if (SaltIndex >= 0) {
          const Real SaltFlux = SeaIceSaltFlux(ICell) * SFluxFac;
          Tend(SaltIndex, ICell, KTop) += SaltFlux;
+         // Only the top layer's share of river runoff dilutes the surface
+         // salinity flux, as in the KPP surface buoyancy flux
          const Real FreshWaterFlux = sfcFreshWaterFlux(
              ICell, SnowFlux, RainFlux, EvaporationFlux, SeaIceFreshWaterFlux,
-             IceRunoffFlux, RiverRunoffFlux);
+             IceRunoffFlux, RiverRunoffFlux, RiverFracTop);
          const Real SaTop = TracerCell(SaltIndex, ICell, KTop);
          SurfaceTracerFlux(SaltIndex, ICell) =
              SaltFlux - FreshWaterFlux * SaTop / RhoSw;
       }
+   }
+
+   /// Adds the enthalpy of the share of river runoff that goes below the top
+   /// active layer when river runoff is spread over depth
+   KOKKOS_FUNCTION void
+   spreadRiverRunoff(const TeamMember &Team, const Array3DReal &Tend, I4 ICell,
+                     const Array3DReal &TracerCell,
+                     const Array2DReal &GeomZInterface,
+                     const Array1DReal &RiverRunoffFlux) const {
+
+      const I4 KTop = MinLayerCell(ICell);
+      const I4 KBot = MaxLayerCell(ICell);
+      if (TempIndex < 0) {
+         return;
+      }
+
+      const Real CtTop = TracerCell(TempIndex, ICell, KTop);
+      const Real RunoffTempFlux =
+          RiverRunoffFlux(ICell) * potEnthalpyFwIn(CtTop) * HFluxFac;
+      parallelForInner(
+          Team, Range{KTop + 1, KBot}, INNER_LAMBDA(int K) {
+             Tend(TempIndex, ICell, K) +=
+                 RiverRunoff.fraction(ICell, K, KTop, KBot, GeomZInterface) *
+                 RunoffTempFlux;
+          });
    }
 
  private:
@@ -647,6 +722,14 @@ class SfcTracerForcingOnCell {
    Array1DI4 MaxLayerCell;
    Array2DReal PressureMid;
    EosType EosChoice;
+
+   /// Specific potential enthalpy of incoming liquid freshwater, at the
+   /// top-layer Conservative Temperature, limited below by that of
+   /// freshwater at 0 C
+   KOKKOS_FUNCTION Real potEnthalpyFwIn(Real CtTop) const {
+      const Real CtLim = (EosChoice == EosType::Teos10Eos) ? Ct0Fw : 0.0_Real;
+      return Cp0Sw * Math::max(CtLim, CtTop);
+   }
 };
 
 // Tracer horizontal advection term
