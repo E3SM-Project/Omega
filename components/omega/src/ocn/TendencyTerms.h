@@ -36,8 +36,8 @@ class PseudoThicknessFluxDivOnCell {
    /// constructor declaration
    PseudoThicknessFluxDivOnCell(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes cell index, vertical chunk index, and pseudo-thickness
-   /// flux array as inputs, outputs the tendency array
+   /// The functor takes cell index and pseudo-thickness flux array as inputs,
+   /// and outputs the tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
                                    const Array2DReal &Tend, I4 ICell,
                                    const Array2DReal &PseudoThicknessFlux,
@@ -93,7 +93,7 @@ class PotentialVortHAdvOnEdge {
    /// constructor declaration
    PotentialVortHAdvOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes edge index, vertical chunk index, and arrays for
+   /// The functor takes edge index and arrays for
    /// normalized relative vorticity, normalized planetary vorticity, layer
    /// thickness on edges, and normal velocity on edges as inputs,
    /// outputs the tendency array
@@ -251,7 +251,7 @@ class KEGradOnEdge {
    /// constructor declaration
    KEGradOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes edge index, vertical chunk index, and kinetic energy
+   /// The functor takes edge index and kinetic energy
    /// array as inputs, outputs the tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
                                    const Array2DReal &Tend, I4 IEdge,
@@ -290,7 +290,7 @@ class SSHGradOnEdge {
    /// constructor declaration
    SSHGradOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes edge index, vertical chunk index, and array of
+   /// The functor takes edge index and array of
    /// pseudo-thickness/SSH, outputs tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
                                    const Array2DReal &Tend, I4 IEdge,
@@ -329,7 +329,7 @@ class VelocityDiffusionOnEdge {
    /// constructor declaration
    VelocityDiffusionOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes edge index, vertical chunk index, and arrays for
+   /// The functor takes edge index and arrays for
    /// divergence of horizontal velocity (defined at cell centers) and relative
    /// vorticity (defined at vertices), outputs tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
@@ -383,7 +383,7 @@ class VelocityHyperDiffOnEdge {
    /// Constructor declaration
    VelocityHyperDiffOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes the edge index, vertical chunk index, and arrays for
+   /// The functor takes the edge index and arrays for
    /// the laplacian of divergence of horizontal velocity and the laplacian of
    /// the relative vorticity, outputs tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
@@ -437,7 +437,7 @@ class SfcStressForcingOnEdge {
    /// constructor declaration
    SfcStressForcingOnEdge(const HorzMesh *Mesh, const VertCoord *VCoord);
 
-   /// The functor takes the edge index, vertical chunk index, and arrays for
+   /// The functor takes the edge index and arrays for
    /// normal surface stress and edge pseudo-thickness, outputs tendency array
    KOKKOS_FUNCTION void operator()(const TeamMember &Team,
                                    const Array2DReal &Tend, I4 IEdge,
@@ -482,8 +482,8 @@ class BottomDragOnEdge {
 
       // Land edges and the outermost edges of the halo have no active layer
       // on both sides, and MaxLayerEdgeTop is set to -1 for them. Unlike the
-      // other tendency terms, which are chunked over [MinLayerEdgeBot,
-      // MaxLayerEdgeTop] and so skip such edges automatically, bottom drag
+      // other tendency terms, which iterate over [MinLayerEdgeBot,
+      // MaxLayerEdgeTop] and skip such edges automatically, bottom drag
       // indexes the bottom layer directly and must exclude them explicitly.
       if (KBot < 0)
          return;

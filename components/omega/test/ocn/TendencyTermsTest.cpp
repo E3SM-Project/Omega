@@ -1117,8 +1117,8 @@ int testImplicitBottomDrag(int NVertLayers, Real RTol) {
 ///
 /// VertCoord sets MaxLayerEdgeTop to -1 on land edges and on the outermost
 /// edges of the halo, and Tendencies applies bottom drag with a flat loop over
-/// all edges rather than over the chunked vertical range that the other
-/// tendency terms use. Without an explicit guard the functor indexes the
+/// all edges rather than over a vertical layer range like the other tendency
+/// terms. Without an explicit guard the functor indexes the
 /// bottom layer at -1, reading and writing outside the intended row: for a
 /// LayoutRight array Tend(IEdge, -1) aliases Tend(IEdge - 1, NVertLayers - 1),
 /// so an inactive edge silently corrupts its neighbor's deepest layer.

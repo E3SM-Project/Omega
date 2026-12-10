@@ -212,8 +212,7 @@ void testEosLinear() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -283,8 +282,7 @@ void testEosLinearDisplaced() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -353,8 +351,7 @@ void testEosConstant() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -503,8 +500,7 @@ void testBruntVaisalaFreqSqLinear() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -588,8 +584,7 @@ void testEosTeos10() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -659,8 +654,7 @@ void testEosTeos10Displaced() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -766,8 +760,7 @@ void testBruntVaisalaFreqSqTeos10() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -806,18 +799,16 @@ void testBruntVaisalaFreqSqTeos10() {
 
 /// Test the array-level TEOS-10 specific volume derivatives over the mesh.
 ///
-/// The state varies with depth rather than being uniform, so that the check
-/// covers a range of values and exercises the vertical chunking, and the
-/// expected values are obtained layer by layer from GSW-C on the host.
+/// The state varies with depth rather than being uniform, so the check covers
+/// a range of values. Expected values are obtained layer by layer from GSW-C.
 ///
 /// This is a test of the plumbing, not of the polynomial. It runs
 /// Eos::computeSpecVolAndDerivs on the device over the whole mesh and so
-/// covers the dispatch on EosChoice, the chunked vertical loop and its chunk
-/// boundaries, the MinLayerCell/MaxLayerCell masking, the writing of the four
-/// results into the Eos member arrays, and the registration of the derivative
-/// fields in the Eos group. The math itself is covered point by point, over a
-/// much wider range of states, by checkValueGswcSpecVolDerivs below; GSW-C
-/// appears here only as a convenient source of expected values.
+/// covers the EosChoice dispatch, the per-layer loop, MinLayerCell and
+/// MaxLayerCell masking, writing the four results to the Eos member arrays,
+/// and registering the derivative fields in the Eos group. The math itself is
+/// covered point by point over a wider range of states by
+/// checkValueGswcSpecVolDerivs below; GSW-C provides expected values here.
 void testEosTeos10Derivs() {
    /// Get mesh and coordinate info
    const auto Mesh     = HorzMesh::getDefault();
@@ -913,8 +904,7 @@ void testEosTeos10Derivs() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -1040,8 +1030,7 @@ void testEosLinearDerivs() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
@@ -1131,8 +1120,7 @@ void testEosConstantDerivs() {
               },
               NumMismatchesCol);
 
-          Kokkos::single(PerTeam(Team),
-                         [&]() { OuterCount += NumMismatchesCol; });
+          singleInner(Team, [&]() { OuterCount += NumMismatchesCol; });
        },
        NumMismatches);
 
