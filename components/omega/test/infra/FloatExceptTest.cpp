@@ -10,8 +10,17 @@
 
 #include "FloatExcept.h"
 #include "MachEnv.h"
+#include <csetjmp>
+#include <csignal>
 
 using namespace OMEGA;
+
+static sigjmp_buf JumpBuffer;
+
+extern "C" void signalHandler(int /*sig*/) {
+   // Jump back to normal execution context and restore the signal mask
+   siglongjmp(JumpBuffer, 1);
+}
 
 void divByZero() {
    volatile double D0   = 0.0;
@@ -22,17 +31,37 @@ void divByZero() {
 int main(int argc, char **argv) {
    MPI_Init(&argc, &argv);
    MachEnv::init(MPI_COMM_WORLD);
+
    MachEnv *DefEnv = OMEGA::MachEnv::getDefault();
+   OMEGA_REQUIRE(DefEnv->getNumTasks() == 1,
+                 "Floating-point Exceptions Test requires one task FAIL");
+
    initLogging(DefEnv);
 
+   struct sigaction SigAction{};
+   SigAction.sa_handler = signalHandler;
+   sigemptyset(&SigAction.sa_mask);
+
+   sigaction(SIGFPE, &SigAction, nullptr);
+   // Some systems, macOS on Apple M-series for example, raise SIGILL on fp
+   // divide by zero
+   sigaction(SIGILL, &SigAction, nullptr);
+
    FloatExceptStatus Status = enableFloatExceptions();
+   CHECK_ERROR_ABORT(
+       Status.Err,
+       "Floating-point Exceptions Tests enableFloatExceptions() FAIL");
 
-   divByZero();
+   if (sigsetjmp(JumpBuffer, 1) == 0) {
+      divByZero();
+   } else { // We should return here after catching the exception
+      MPI_Finalize();
+      return EXIT_SUCCESS;
+   }
 
-   CHECK_ERROR_ABORT(Status.Err, "Floating-point Exceptions Tests FAIL");
-
-   MPI_Barrier(MPI_COMM_WORLD);
+   // If we get here that means the exception was not caught, and the test
+   // failed
+   LOG_INFO("Floating-point Exceptions Tests exception not caught FAIL");
    MPI_Finalize();
-
-   return 0;
+   return EXIT_FAILURE;
 }
