@@ -7,6 +7,7 @@
 
 #include "MathUtils.h"
 #include "Error.h"
+#include "FloatExcept.h"
 #include "Logging.h"
 #include "MachEnv.h"
 #include "OmegaKokkos.h"
@@ -283,6 +284,7 @@ int main(int argc, char *argv[]) {
    Error Err;
 
    MPI_Init(&argc, &argv);
+   enableFloatExceptionsInTests();
    MachEnv::init(MPI_COMM_WORLD);
    MachEnv *DefEnv = MachEnv::getDefault();
    initLogging(DefEnv);
@@ -302,6 +304,7 @@ int main(int argc, char *argv[]) {
 
    CHECK_ERROR_ABORT(Err, "Math Utils Unit Tests FAIL");
 
+   disableFloatExceptions();
    MPI_Barrier(MPI_COMM_WORLD);
    MPI_Finalize();
 
