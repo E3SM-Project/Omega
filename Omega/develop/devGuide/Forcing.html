@@ -165,6 +165,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#vertical-deposition">Vertical deposition</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#vertical-spreading-of-river-runoff-design">Vertical spreading of river runoff design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#surface-tracer-restoring-design">Surface tracer restoring design</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#surface-tracer-restoring-data-flow">Surface tracer restoring data flow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#surface-tracer-restoring-key-classes-components">Surface tracer restoring key classes/components</a></li>
@@ -204,6 +205,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../design/IO.html">Input/Output (IO)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/IOStreams.html">IOStreams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/RiverRunoffVerticalSpreading.html">Vertical Spreading of River Runoff</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/Reductions.html">Global Reductions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/State.html">State</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/StateValidation.html">Ocean State Validation</a></li>
@@ -258,6 +260,7 @@ pathways in Omega, currently this includes:</p>
 <li><p>Surface thickness and tracer flux forcing (actively coupled or data-forced)</p></li>
 <li><p>Surface tracer restoring (soon to be ported as a field originating from the coupler)</p></li>
 <li><p>Penetrating shortwave radiation</p></li>
+<li><p>Vertical spreading of river runoff</p></li>
 </ul>
 <section id="surface-stress-forcing-design">
 <h2>Surface stress forcing design<a class="headerlink" href="#surface-stress-forcing-design" title="Permalink to this heading"></a></h2>
@@ -451,9 +454,9 @@ including when surface tracer forcing is disabled.</p>
 <section id="notes">
 <h2>Notes<a class="headerlink" href="#notes" title="Permalink to this heading"></a></h2>
 <ul class="simple">
-<li><p>Currently all forcing is applied to the surface layer only, except
-shortwave (see <a class="reference internal" href="#omega-dev-forcing-pen-sw">penetrating shortwave</a>). In the
-future, vertical spreading of river runoff contributions will be needed.</p></li>
+<li><p>Currently all surface flux forcing is applied to the top active layer only, except
+<a class="reference internal" href="#omega-dev-forcing-pen-sw">penetrating shortwave</a> radiation and river runoff
+when it is spread over depth.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SeaIceFreshWaterFlux</span></code> is the pure freshwater mass from sea ice. The full mass flux from sea ice is <code class="docutils literal notranslate"><span class="pre">SeaIceFreshWaterFlux</span> <span class="pre">+</span> <span class="pre">SeaIceSaltFlux</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SurfaceTracerFlux</span></code> defaults to zero for all tracers when <code class="docutils literal notranslate"><span class="pre">Forcing</span></code> is
 initialized or reset, so passive and debug tracers without an explicit
@@ -528,6 +531,32 @@ analytic attenuation profile has not reached zero at the model bottom.</p>
 the same shortwave energy from being applied once through the penetrating
 kernel and again in the surface tracer forcing kernel.</p>
 </section>
+</section>
+<section id="vertical-spreading-of-river-runoff-design">
+<h2>Vertical spreading of river runoff design<a class="headerlink" href="#vertical-spreading-of-river-runoff-design" title="Permalink to this heading"></a></h2>
+<p>The design is described in <a class="reference internal" href="../design/RiverRunoffVerticalSpreading.html#omega-design-river-runoff-vertical-spreading"><span class="std std-ref">Vertical Spreading of River Runoff</span></a>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">RiverRunoffProfile</span></code> in <code class="docutils literal notranslate"><span class="pre">ocn/SurfaceFlux.h</span></code> holds the
+<code class="docutils literal notranslate"><span class="pre">Tendencies.RiverRunoffVerticalSpreading</span></code> options. Its <code class="docutils literal notranslate"><span class="pre">fraction()</span></code> method
+gives the share of a cell’s river runoff deposited in a layer, from
+<code class="docutils literal notranslate"><span class="pre">GeomZInterface</span></code>: the exponential decay across the layer divided by its
+total over the column, so the shares sum to 1 even in shallow columns. When
+spreading is disabled, the fraction is exactly 1 in the top active layer and
+0 below, so results are bit-for-bit with no spreading.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Tendencies</span></code> copies the profile into <code class="docutils literal notranslate"><span class="pre">SfcThicknessForcingOnCell</span></code> and
+<code class="docutils literal notranslate"><span class="pre">SfcTracerForcingOnCell</span></code>. Their per-cell operators add the top layer’s
+share of river runoff, through the <code class="docutils literal notranslate"><span class="pre">RiverRunoffFrac</span></code> argument of
+<code class="docutils literal notranslate"><span class="pre">sfcFreshWaterFlux</span></code> and the river runoff enthalpy term. When spreading is
+enabled, their <code class="docutils literal notranslate"><span class="pre">spreadRiverRunoff()</span></code> team kernels add the share of each
+layer below the top.</p></li>
+<li><p>The salinity entry of <code class="docutils literal notranslate"><span class="pre">SurfaceTracerFluxCell</span></code>, used by KPP non-local
+transport, is diluted by only the top layer’s share of river runoff. Its
+temperature entry leaves out the enthalpy of all of the runoff, as of other
+mass fluxes, while <code class="docutils literal notranslate"><span class="pre">ExtraEnergyCell</span></code> includes all of it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TimeStepper::updateKPPFields()</span></code> passes the profile to
+<code class="docutils literal notranslate"><span class="pre">KPPMix::computeKPPFields()</span></code>, so that <code class="docutils literal notranslate"><span class="pre">KPPSurfaceForcingOnCell</span></code> counts only
+the top layer’s share of river runoff in the surface buoyancy flux.</p></li>
+</ul>
 </section>
 <section id="surface-tracer-restoring-design">
 <h2>Surface tracer restoring design<a class="headerlink" href="#surface-tracer-restoring-design" title="Permalink to this heading"></a></h2>

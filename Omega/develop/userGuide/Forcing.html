@@ -102,6 +102,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#notes">Notes</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#vertical-spreading-of-river-runoff">Vertical spreading of river runoff</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#penetrating-shortwave-radiation">Penetrating shortwave radiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#surface-tracer-restoring">Surface tracer restoring</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#surface-tracer-restoring-configuration">Surface tracer restoring configuration</a></li>
@@ -195,6 +196,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../design/IO.html">Input/Output (IO)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/IOStreams.html">IOStreams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/RayleighDamping.html">Rayleigh Damping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design/RiverRunoffVerticalSpreading.html">Vertical Spreading of River Runoff</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/Reductions.html">Global Reductions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/State.html">State</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../design/StateValidation.html">Ocean State Validation</a></li>
@@ -336,7 +338,7 @@ by the equivalent <code class="docutils literal notranslate"><span class="pre">o
 <section id="notes">
 <h3>Notes<a class="headerlink" href="#notes" title="Permalink to this heading"></a></h3>
 <ul class="simple">
-<li><p>Coupled fluxes are applied only at the surface layer (top active layer) for each cell. In the future, vertical spreading of contributions from river runoff will be needed.</p></li>
+<li><p>Coupled fluxes are applied only at the surface layer (top active layer) for each cell, except river runoff when it is spread vertically (see <a class="reference internal" href="#vertical-spreading-of-river-runoff">Vertical spreading of river runoff</a>).</p></li>
 <li><p>Pseudo-thickness tendency is computed from the (six) freshwater mass fluxes and the salt mass flux
 <code class="docutils literal notranslate"><span class="pre">SeaIceSaltFlux</span></code>, converted to a pseudo-thickness change.</p></li>
 <li><p>Temperature tendency is computed from direct heat flux plus
@@ -358,6 +360,38 @@ conversion factor from mass to pseudo-thickness.</p></li>
 <li><p>No iceberg fluxes are included for now.</p></li>
 </ul>
 </section>
+</section>
+<section id="vertical-spreading-of-river-runoff">
+<h2>Vertical spreading of river runoff<a class="headerlink" href="#vertical-spreading-of-river-runoff" title="Permalink to this heading"></a></h2>
+<p>River runoff can be spread vertically over the top of the water column, as in
+MPAS-Ocean, rather than entering only the top active layer. Concentrating
+runoff in the top layer can stratify shallow river mouths more than is
+realistic and shut off vertical mixing there. (This is separate from the
+horizontal spreading of runoff near river mouths, which the coupler’s runoff
+maps do.) Vertical spreading is enabled with:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Omega</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Tendencies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">SfcThicknessForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">SfcTracerForcingTendencyEnable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">RiverRunoffVerticalSpreading</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Enable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">AttenuationDepth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0</span>
+</pre></div>
+</div>
+<p>Each layer receives a share of <code class="docutils literal notranslate"><span class="pre">RiverRunoffFlux</span></code> in proportion to the decay
+of <span class="math notranslate nohighlight">\(e^{-d/L}\)</span> across it, where <span class="math notranslate nohighlight">\(d\)</span> is depth below the top of the column and <span class="math notranslate nohighlight">\(L\)</span>
+is <code class="docutils literal notranslate"><span class="pre">AttenuationDepth</span></code> in meters. The shares are renormalized so that each
+column receives all of its runoff, even where it is shallow compared with
+<span class="math notranslate nohighlight">\(L\)</span>; unlike in MPAS-Ocean, the remainder is not put in the bottom layer. Both the
+pseudo-thickness tendency and the enthalpy of the runoff are spread this way;
+the runoff carries the enthalpy of the top layer into every layer it reaches.
+Other freshwater fluxes still enter the top layer.</p>
+<p>KPP’s surface buoyancy flux and non-local transport count only the share of
+river runoff that enters the top layer. The enthalpy of all of the runoff is
+still included in the energy exchanged with the coupler.</p>
+<p>Spreading is disabled by default in standalone runs and enabled with a 10 m
+<code class="docutils literal notranslate"><span class="pre">AttenuationDepth</span></code> in E3SM, matching MPAS-Ocean. <code class="docutils literal notranslate"><span class="pre">AttenuationDepth</span></code> must be
+positive when spreading is enabled.</p>
 </section>
 <section id="penetrating-shortwave-radiation">
 <h2>Penetrating shortwave radiation<a class="headerlink" href="#penetrating-shortwave-radiation" title="Permalink to this heading"></a></h2>
