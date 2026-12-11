@@ -676,7 +676,7 @@ HorzMesh *HorzMesh::getDefault() { return HorzMesh::DefaultHorzMesh; }
 
 //------------------------------------------------------------------------------
 // Get mesh by name
-HorzMesh *HorzMesh::get(const std::string Name ///< [in] Name of mesh
+HorzMesh *HorzMesh::get(const std::string &Name ///< [in] Name of mesh
 ) {
 
    // look for an instance of this name

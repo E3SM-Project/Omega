@@ -518,10 +518,6 @@ void Tendencies::readConfig(Config *OmegaConfig ///< [in] Omega config
          ABORT_ERROR("Tendencies: Eos must be initialized when"
                      "vertical mixing tendencies are enabled");
       }
-      if (!this->VMix) {
-         ABORT_ERROR("Tendencies: VertMix must be initialized when"
-                     "vertical mixing tendencies are enabled");
-      }
       // Optional KPP non-local tracer tendency: no abort if missing
       Error KPPNonLocalTracerErr =
           TendConfig.get("KPPNonLocalTracerFluxTendencyEnable",
@@ -658,8 +654,8 @@ Tendencies::Tendencies(const std::string &Name_, ///< [in] Name for tendencies
                        Eos *EqState,             ///< [in] Equation of state
                        VertMix *VMix,            ///< [in] Vertical mixing
                        int NTracersIn,           ///< [in] Number of tracers
-                       TimeInterval TimeStepIn,  ///< [in] Time step
-                       Config *Options,          ///< [in] Configuration options
+                       const TimeInterval &TimeStepIn, ///< [in] Time step
+                       Config *Options, ///< [in] Configuration options
                        CustomTendencyType InCustomThicknessTend,
                        CustomTendencyType InCustomVelocityTend)
     : Mesh(Mesh), VCoord(VCoord), VAdv(VAdv_),
@@ -720,7 +716,7 @@ Tendencies *Tendencies::create(const std::string &Name,
                                Eos *EqState,        ///< [in] Equation of state
                                VertMix *VMix,       ///< [in] Vertical mixing
                                int NTracersIn,      ///< [in] Number of tracers
-                               TimeInterval TimeStep, ///< [in] Time step
+                               const TimeInterval &TimeStep, ///< [in] Time step
                                Config *Options, ///< [in] Configuration options
                                CustomTendencyType CustomThicknessTend,
                                CustomTendencyType CustomVelocityTend) {
@@ -1130,7 +1126,7 @@ void Tendencies::computeTracerTendenciesOnly(
     const Array3DReal &TracerArray, ///< [in] Tracer array
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
+    const TimeInstant &Time,        ///< [in] Time
     Real FinalUpdateWeight          ///< [in] final update weight
 ) {
    OMEGA_SCOPE(LocTracerArray, TracerArray);
@@ -1544,9 +1540,9 @@ void Tendencies::computePseudoThicknessTendencies(
     const Array3DReal &TracerArray, ///< [in] Tracer array
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
-    TimeInterval ProjDt ///< [in] Time interval for projection over the
-                        ///< current time stepper stage
+    const TimeInstant &Time,        ///< [in] Time
+    const TimeInterval &ProjDt ///< [in] Time interval for projection over the
+                               ///< current time stepper stage
 ) {
    // only need PseudoThicknessAux on edge
    Array2DReal PseudoThick   = State->getPseudoThickness(ThickTimeLevel);
@@ -1575,9 +1571,9 @@ void Tendencies::computeVelocityTendencies(
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
     int TracerTimeLevel,            ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
-    TimeInterval ProjDt ///< [in] Time interval for projection over the
-                        ///< current time stepper stage
+    const TimeInstant &Time,        ///< [in] Time
+    const TimeInterval &ProjDt ///< [in] Time interval for projection over the
+                               ///< current time stepper stage
 ) {
    Pacer::start("Tend:computeVelocityTendencies", 1);
 
@@ -1595,10 +1591,10 @@ void Tendencies::computeTracerTendencies(
     const Array3DReal &TracerArray, ///< [in] Tracer array
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
-    TimeInterval ProjDt,   ///< [in] Time interval for projection over the
-                           ///< current time stepper stage
-    Real FinalUpdateWeight ///< [in] final update weight
+    const TimeInstant &Time,        ///< [in] Time
+    const TimeInterval &ProjDt, ///< [in] Time interval for projection over the
+                                ///< current time stepper stage
+    Real FinalUpdateWeight      ///< [in] final update weight
 ) {
 
    Pacer::start("Tend:computeTracerTendencies", 1);
@@ -1621,10 +1617,10 @@ void Tendencies::computeAllTendencies(
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
     int TracerTimeLevel,            ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
-    TimeInterval ProjDt,   ///< [in] Time interval for projection over the
-                           ///< current time stepper stage
-    Real FinalUpdateWeight ///< [in] final update weight
+    const TimeInstant &Time,        ///< [in] Time
+    const TimeInterval &ProjDt, ///< [in] Time interval for projection over the
+                                ///< current time stepper stage
+    Real FinalUpdateWeight      ///< [in] final update weight
 ) {
    AuxState->computeAll(State, TracerArray, ThickTimeLevel, VelTimeLevel,
                         ProjDt);
@@ -1643,7 +1639,7 @@ void Tendencies::computeAllTendenciesOnly(
     int ThickTimeLevel,             ///< [in] Time level
     int VelTimeLevel,               ///< [in] Time level
     int TracerTimeLevel,            ///< [in] Time level
-    TimeInstant Time,               ///< [in] Time
+    const TimeInstant &Time,        ///< [in] Time
     Real FinalUpdateWeight          ///< [in] final update weight
 ) {
    computePseudoThicknessTendenciesOnly(State, AuxState, ThickTimeLevel,

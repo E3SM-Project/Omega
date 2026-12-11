@@ -44,12 +44,12 @@ enum class CouplingLayout { MCT, MOAB };
 // Parameters needed to initialize a SfcCoupling object. The information
 // needed to initialize these parameters is provided by the coupler.
 struct CouplingInitParams {
-   int NImportFields;
-   int NExportFields;
+   int NImportFields{};
+   int NExportFields{};
    std::map<std::string, int> ImportIdxMap;
    std::map<std::string, int> ExportIdxMap;
    TimeInterval CouplingTimeStep;
-   CouplingLayout Layout;
+   CouplingLayout Layout{};
 };
 
 // x2o: Coupler to Ocean
@@ -246,13 +246,13 @@ class SfcCoupling {
    static void clear();
 
    /// Remove surface coupling object by name
-   static void erase(const std::string InName);
+   static void erase(const std::string &InName);
 
    /// Get the default surface coupling object
    static SfcCoupling *getDefault();
 
    /// Get a surface coupling object by name
-   static SfcCoupling *get(const std::string name);
+   static SfcCoupling *get(const std::string &name);
 
    /// Getter for the number of ocean timesteps accumulated over the coupling
    /// interval

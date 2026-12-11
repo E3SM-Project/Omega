@@ -13,7 +13,7 @@ namespace OMEGA {
 
 //------------------------------------------------------------------------------
 // Returns the name of this AnalysisGroup instance
-std::string AnalysisGroup::getName() { return GroupName; } // end getName
+const std::string &AnalysisGroup::getName() { return GroupName; } // end getName
 
 //------------------------------------------------------------------------------
 // Sets the IOName metadata on an output Field so that IOStream will write

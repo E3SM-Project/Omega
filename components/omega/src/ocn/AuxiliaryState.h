@@ -58,7 +58,7 @@ class AuxiliaryState {
    static AuxiliaryState *create(const std::string &Name, const HorzMesh *Mesh,
                                  Halo *MeshHalo, VertCoord *VCoord,
                                  VertAdv *VAdv, int NTracers,
-                                 TimeInterval TimeStep);
+                                 const TimeInterval &TimeStep);
 
    /// Get the default auxiliary state
    static AuxiliaryState *getDefault();
@@ -82,7 +82,7 @@ class AuxiliaryState {
    void computePseudoThicknessAux(const OceanState *State,
                                   const Array3DReal &TracerArray,
                                   int ThickTimeLevel, int VelTimeLevel,
-                                  const TimeInterval ProjDt) const;
+                                  const TimeInterval &ProjDt) const;
 
    // Compute auxiliary variables for vertical dynamics
    void computeMomVertAux(const OceanState *State,
@@ -97,31 +97,31 @@ class AuxiliaryState {
    // Compute all auxiliary variables needed for momentum equation
    void computeMomAux(const OceanState *State, const Array3DReal &TracerArray,
                       int ThickTimeLevel, int VelTimeLevel,
-                      const TimeInterval ProjDt) const;
+                      const TimeInterval &ProjDt) const;
 
    // Compute all auxiliary variables needed for tracer equation
    void computeTracerAux(const OceanState *State,
                          const Array3DReal &TracerArray, int ThickTimeLevel,
-                         int VelTimeLevel, const TimeInterval ProjDt) const;
+                         int VelTimeLevel, const TimeInterval &ProjDt) const;
 
    /// Compute all auxiliary variables based on an ocean state at a given time
    /// level
    void computeAll(const OceanState *State, const Array3DReal &TracerArray,
                    int ThickTimeLevel, int VelTimeLevel,
-                   const TimeInterval ProjDt) const;
+                   const TimeInterval &ProjDt) const;
    void computeAll(const OceanState *State, const Array3DReal &TracerArray,
-                   int TimeLevel, const TimeInterval ProjDt) const;
+                   int TimeLevel, const TimeInterval &ProjDt) const;
 
    /// Compute auxiliary variables needed for thickness and tracer tendencies.
    void computePseudoThicknessTracerAux(
        const OceanState *State, const Array3DReal &TracerArray,
-       int ThickTimeLevel, int VelTimeLevel, const TimeInterval ProjDt,
+       int ThickTimeLevel, int VelTimeLevel, const TimeInterval &ProjDt,
        const Array2DReal &TransportVelocityAdd = Array2DReal()) const;
 
  private:
    AuxiliaryState(const std::string &Name, const HorzMesh *Mesh, Halo *MeshHalo,
                   VertCoord *VCoord, VertAdv *VAdv, int NTracers,
-                  TimeInterval TimeStep);
+                  const TimeInterval &TimeStep);
 
    AuxiliaryState(const AuxiliaryState &) = delete;
    AuxiliaryState(AuxiliaryState &&)      = delete;

@@ -259,7 +259,7 @@ Field::get(const std::string &FieldName // [in] name of field
 
 //------------------------------------------------------------------------------
 // Get field name
-std::string Field::getName() const { return FldName; }
+const std::string &Field::getName() const { return FldName; }
 
 //------------------------------------------------------------------------------
 // Determine type of a given field from instance

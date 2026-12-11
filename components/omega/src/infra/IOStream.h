@@ -120,7 +120,7 @@ class IOStream {
    std::string Filename;     ///< filename or filename template (with path)
    bool FilenameIsTemplate;  ///< true if the filename is a template
    IO::IfExists ExistAction; ///< action if file exists (write only)
-   IO::FileFmt FileFormat;   ///< file format (eg pnetcdf, hdf5, adios)
+   IO::FileFmt FileFormat{}; ///< file format (eg pnetcdf, hdf5, adios)
 
    IO::Mode Mode;        ///< mode (read or write)
    bool ReducePrecision; ///< flag to use 32-bit precision for 64-bit floats
@@ -128,8 +128,8 @@ class IOStream {
    Alarm FileAlarm;      ///< time mgr alarm for opening a new file
    bool OnStartup;       ///< flag to read/write on model startup
    bool OnShutdown;      ///< flag to read/write on model shutdown
-   bool Multiframe;      ///< flag for multiple frames/time slices in file
-   int Frame;            ///< current frame/slice for multi-frame stream
+   bool Multiframe{};    ///< flag for multiple frames/time slices in file
+   int Frame{};          ///< current frame/slice for multi-frame stream
 
    /// Flag indicating MyAlarm is a periodic/interval alarm (as opposed to a
    /// one-time, OnStartup or OnShutdown stream). When true, the alarm's
@@ -219,9 +219,10 @@ class IOStream {
    );
 
    /// Write all metadata associated with a field
-   void writeFieldMeta(std::string FieldName, ///< [in] metadata from field;
-                       int FileID,            ///< [in] id assigned to open file
-                       int FieldID            ///< [in] id assigned to the field
+   void
+   writeFieldMeta(const std::string &FieldName, ///< [in] metadata from field;
+                  int FileID, ///< [in] id assigned to open file
+                  int FieldID ///< [in] id assigned to the field
    );
 
    /// Write a field's data array, performing any manipulations to reduce

@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
       if (NVertLyrsGlb != NVertLyrsRef or NVertLyrsLoc != NVertLyrsRef)
          ABORT_ERROR(
              "DimensionTest: Length retrieval NVertLayers FAIL {} {} {} {}",
-             NVertLyrsGlb, NVertLyrsRef, NVertLyrsLoc, NVertLyrsRef)
+             NVertLyrsGlb, NVertLyrsRef, NVertLyrsLoc, NVertLyrsRef);
 
       // Test distributed property by name
       if (!Dimension::isDistributedDim("NCells") or
