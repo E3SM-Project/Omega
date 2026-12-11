@@ -62,12 +62,17 @@ const Real Value = Math::linearInterp(X, Y1, X1, Y2, X2);
 
 ### Approximate equality
 
-`Math::isApprox(X, Y, RTol, ATol = 0)` returns whether two `Real` values
-are within combined relative and absolute tolerances:
+`Math::isApprox(X, Y, RTol = defaultRelativeTolerance<CT>, ATol = 0)` returns
+whether two `Real` values are within combined relative and absolute
+tolerances:
 
 ```text
 abs(X - Y) <= max(ATol, RTol * max(abs(X), abs(Y)))
 ```
+
+When omitted, `RTol` defaults to the square root of machine epsilon for the
+common argument type `CT`: approximately `1.49e-8` for `double` and
+`3.45e-4` for `float`. `ATol` defaults to zero.
 
 It returns `false` if either value is infinite or NaN.
 

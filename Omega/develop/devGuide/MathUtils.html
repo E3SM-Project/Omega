@@ -285,11 +285,15 @@ points. When <code class="docutils literal notranslate"><span class="pre">X1</sp
 </section>
 <section id="approximate-equality">
 <h3>Approximate equality<a class="headerlink" href="#approximate-equality" title="Permalink to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">Math::isApprox(X,</span> <span class="pre">Y,</span> <span class="pre">RTol,</span> <span class="pre">ATol</span> <span class="pre">=</span> <span class="pre">0)</span></code> returns whether two <code class="docutils literal notranslate"><span class="pre">Real</span></code> values
-are within combined relative and absolute tolerances:</p>
+<p><code class="docutils literal notranslate"><span class="pre">Math::isApprox(X,</span> <span class="pre">Y,</span> <span class="pre">RTol</span> <span class="pre">=</span> <span class="pre">defaultRelativeTolerance&lt;CT&gt;,</span> <span class="pre">ATol</span> <span class="pre">=</span> <span class="pre">0)</span></code> returns
+whether two <code class="docutils literal notranslate"><span class="pre">Real</span></code> values are within combined relative and absolute
+tolerances:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>abs(X - Y) &lt;= max(ATol, RTol * max(abs(X), abs(Y)))
 </pre></div>
 </div>
+<p>When omitted, <code class="docutils literal notranslate"><span class="pre">RTol</span></code> defaults to the square root of machine epsilon for the
+common argument type <code class="docutils literal notranslate"><span class="pre">CT</span></code>: approximately <code class="docutils literal notranslate"><span class="pre">1.49e-8</span></code> for <code class="docutils literal notranslate"><span class="pre">double</span></code> and
+<code class="docutils literal notranslate"><span class="pre">3.45e-4</span></code> for <code class="docutils literal notranslate"><span class="pre">float</span></code>. <code class="docutils literal notranslate"><span class="pre">ATol</span></code> defaults to zero.</p>
 <p>It returns <code class="docutils literal notranslate"><span class="pre">false</span></code> if either value is infinite or NaN.</p>
 </section>
 </section>
