@@ -33,13 +33,13 @@ class Dimension {
    std::string DimName;
 
    /// Flag to identify whether this is a distributed dimension or not
-   bool Distributed;
+   bool Distributed{};
 
    /// Global length (length of full unpartitioned dimension)
-   I4 GlobalLength;
+   I4 GlobalLength{};
 
    /// Local length (size of local partition for this dim)
-   I4 LocalLength;
+   I4 LocalLength{};
 
    /// Offset for parallel IO - this is the memory offset in the global
    /// index space for each local address along this dimension
@@ -93,7 +93,7 @@ class Dimension {
 
    //---------------------------------------------------------------------------
    /// Get name of dimension from instance (iterator)
-   std::string getName() const;
+   const std::string &getName() const;
 
    //---------------------------------------------------------------------------
    /// Check distributed property of a dimension from instance

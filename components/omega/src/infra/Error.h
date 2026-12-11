@@ -74,8 +74,8 @@ class Error {
    /// Resets an error code to success with an empty message
    void reset();
 
-   /// Aborts the simulation by calling the MPI abort command
-   static void abort();
+   /// Aborts the simulation by calling the MPI abort command. Never returns.
+   [[noreturn]] static void abort();
 
    /// Operator for adding two Errors. The result is the maximum of the
    /// two error codes and the concantenation of error messages (with a
@@ -205,70 +205,80 @@ Error::Error(ErrorCode ErrCode,        // [in] error code to assign
 
 ///  The critical error macro prints an error message and aborts the simulation
 #define ABORT_ERROR(_Msg, ...)            \
-   {                                      \
+   do {                                   \
       LOG_CRITICAL(_Msg, ##__VA_ARGS__);  \
       cpptrace::generate_trace().print(); \
       OMEGA::Error::abort();              \
-   }
+   } while (0)
 
 /// The assert macro checks for a required condition and exits if not met
 /// It is only active for debug builds.
 #ifdef OMEGA_DEBUG
 #define OMEGA_ASSERT(_Condition, _ErrMsg, ...) \
-   if (!(_Condition)) {                        \
-      LOG_CRITICAL(_ErrMsg, ##__VA_ARGS__);    \
-      cpptrace::generate_trace().print();      \
-      OMEGA::Error::abort();                   \
-   }
+   do {                                        \
+      if (!(_Condition)) {                     \
+         LOG_CRITICAL(_ErrMsg, ##__VA_ARGS__); \
+         cpptrace::generate_trace().print();   \
+         OMEGA::Error::abort();                \
+      }                                        \
+   } while (0)
 #else
-#define OMEGA_ASSERT(_Condition, _ErrMsg, ...)
+#define OMEGA_ASSERT(_Condition, _ErrMsg, ...) ((void)0)
 #endif
 
 /// This macro checks for a required condition and exits if not met
 /// It is always evaluated (unlike ASSERT for debug builds)
 #define OMEGA_REQUIRE(_Condition, _ErrMsg, ...) \
-   if (!(_Condition)) {                         \
-      LOG_CRITICAL(_ErrMsg, ##__VA_ARGS__);     \
-      cpptrace::generate_trace().print();       \
-      OMEGA::Error::abort();                    \
-   }
+   do {                                         \
+      if (!(_Condition)) {                      \
+         LOG_CRITICAL(_ErrMsg, ##__VA_ARGS__);  \
+         cpptrace::generate_trace().print();    \
+         OMEGA::Error::abort();                 \
+      }                                         \
+   } while (0)
 
 /// This macro adds an error to the return code and returns this code to the
 /// calling routine.
 #define RETURN_ERROR(_ReturnErr, _ErrCode, _ErrMsg, ...) \
-   {                                                     \
+   do {                                                  \
       OMEGA::Error _NewErr(_ErrCode, __LINE__, __FILE__, \
                            _ErrMsg, ##__VA_ARGS__);      \
       return (_ReturnErr += _NewErr);                    \
-   }
+   } while (0)
 
 /// This macro checks an existing error code and if it is not success, it
 /// prints the error message, resets the code and continues the simulation.
-#define CHECK_ERROR(_ErrChk, _NewMsg, ...)                              \
-   if (!_ErrChk.isSuccess()) {                                          \
-      _ErrChk += Error(OMEGA::ErrorCode::Fail, _NewMsg, ##__VA_ARGS__); \
-      LOG_ERROR(_ErrChk.Msg);                                           \
-      _ErrChk.reset();                                                  \
-   }
+#define CHECK_ERROR(_ErrChk, _NewMsg, ...)                                 \
+   do {                                                                    \
+      if (!_ErrChk.isSuccess()) {                                          \
+         _ErrChk += Error(OMEGA::ErrorCode::Fail, _NewMsg, ##__VA_ARGS__); \
+         LOG_ERROR(_ErrChk.Msg);                                           \
+         _ErrChk.reset();                                                  \
+      }                                                                    \
+   } while (0)
 
 /// This macro checks an existing error code and if it is not success, it
 /// prints a warning message, resets the code and continues the simulation.
-#define CHECK_ERROR_WARN(_ErrChk, _NewMsg, ...)                         \
-   if (!_ErrChk.isSuccess()) {                                          \
-      _ErrChk += Error(OMEGA::ErrorCode::Warn, _NewMsg, ##__VA_ARGS__); \
-      LOG_WARN(_ErrChk.Msg);                                            \
-      _ErrChk.reset();                                                  \
-   }
+#define CHECK_ERROR_WARN(_ErrChk, _NewMsg, ...)                            \
+   do {                                                                    \
+      if (!_ErrChk.isSuccess()) {                                          \
+         _ErrChk += Error(OMEGA::ErrorCode::Warn, _NewMsg, ##__VA_ARGS__); \
+         LOG_WARN(_ErrChk.Msg);                                            \
+         _ErrChk.reset();                                                  \
+      }                                                                    \
+   } while (0)
 
 /// This macro checks an existing error code and if it is a fail, it
 /// aborts with a critical error
-#define CHECK_ERROR_ABORT(_ErrChk, _NewMsg, ...)                        \
-   if (_ErrChk.isFail()) {                                              \
-      _ErrChk += Error(OMEGA::ErrorCode::Fail, _NewMsg, ##__VA_ARGS__); \
-      LOG_CRITICAL(_ErrChk.Msg);                                        \
-      cpptrace::generate_trace().print();                               \
-      OMEGA::Error::abort();                                            \
-   }
+#define CHECK_ERROR_ABORT(_ErrChk, _NewMsg, ...)                           \
+   do {                                                                    \
+      if (_ErrChk.isFail()) {                                              \
+         _ErrChk += Error(OMEGA::ErrorCode::Fail, _NewMsg, ##__VA_ARGS__); \
+         LOG_CRITICAL(_ErrChk.Msg);                                        \
+         cpptrace::generate_trace().print();                               \
+         OMEGA::Error::abort();                                            \
+      }                                                                    \
+   } while (0)
 
 //===----------------------------------------------------------------------===//
 #endif // OMEGA_ERROR_H

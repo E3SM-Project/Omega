@@ -302,7 +302,8 @@ class HorzMesh {
    static HorzMesh *getDefault();
 
    /// Retrieves pointer to a mesh given the mesh name
-   static HorzMesh *get(std::string Name ///< [in] name of mesh to retrieve
+   static HorzMesh *
+   get(const std::string &Name ///< [in] name of mesh to retrieve
    );
 
 }; // end class HorzMesh

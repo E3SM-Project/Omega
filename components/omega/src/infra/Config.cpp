@@ -773,7 +773,7 @@ void Config::set(const std::string &VarName,            // [in] name of var
 //------------------------------------------------------------------------------
 // Adds a complete subconfiguration to an existing configuration
 // Aborts if the group already exists
-void Config::add(const Config SubConfig // [in] Config to add
+void Config::add(const Config &SubConfig // [in] Config to add
 ) {
    std::string LocName = SubConfig.Name;
    if (Node[LocName]) { // the variable exists

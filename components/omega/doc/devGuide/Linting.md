@@ -58,6 +58,9 @@ have `git blame` skip such commits, run this once in your clone:
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
+C++ code is also checked for bugs with `cppcheck`. See {ref}`omega-dev-cppcheck`
+for how to run it and how to handle its findings.
+
 ## Linting Python Code
 
 The tools used to lint python code include

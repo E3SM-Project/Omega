@@ -1,0 +1,13 @@
+# Checks that cppcheck's pre-commit hook does not report for Omega, as
+# checkId, or checkId:files for a group of files. Suppress individual
+# findings inline instead, with
+#   // cppcheck-suppress checkId
+# and a short reason on the same or the preceding line.
+
+# Moving assignments from constructor bodies into initialization lists
+# would restructure most of Omega's constructors for a negligible gain.
+useInitializationList
+
+# Each CTest is its own executable, so classes with the same name in
+# different test files do not break the one definition rule.
+ctuOneDefinitionRuleViolation:*test/*
