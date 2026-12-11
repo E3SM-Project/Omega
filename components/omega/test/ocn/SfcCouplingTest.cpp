@@ -202,7 +202,7 @@ int testImportFromCoupler(const CouplingLayout Layout) {
    const int BPressIdx = Setup.ImportIdxMap.at("Si_bpress");
    const int PslvIdx   = Setup.ImportIdxMap.at("Sa_pslv");
    CplToOcnData[flatIdx(Layout, 0, BPressIdx, NCells, NImports)] =
-       2.0_Real * MaxSeaIcePressure;
+       2.0_Real * SfcCoupling::MaxSeaIcePressure;
 
    DefCoupling->attachData(CplToOcnData.data(), OcnToCplData.data());
    DefCoupling->importFromCoupler(DefForcing, DefVertCoord);
@@ -224,7 +224,7 @@ int testImportFromCoupler(const CouplingLayout Layout) {
    for (int Cell = 0; Cell < NCells; Cell++) {
       const Real BPress = std::min(
           CplToOcnData[flatIdx(Layout, Cell, BPressIdx, NCells, NImports)],
-          MaxSeaIcePressure);
+          SfcCoupling::MaxSeaIcePressure);
       ExpectedSfcPress(Cell) = BPress + Real(PslvIdx + Cell) - AtmRefP;
    }
    auto OwnedSfcPress =
