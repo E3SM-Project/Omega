@@ -40,7 +40,12 @@ class TracerForcingVars {
 
    TracerForcingVars(const std::string &Suffix, const HorzMesh *Mesh);
 
-   void registerFields(const std::string &MeshName) const;
+   /// Registers the fields, adding them to the Forcing group. Data is attached
+   /// only if AttachData is true, i.e. if the forcing is enabled; otherwise
+   /// streams that list the fields skip them.
+   void registerFields(const std::string &MeshName, ///< [in] mesh name
+                       bool AttachData ///< [in] whether to attach data
+   ) const;
    void unregisterFields() const;
 };
 

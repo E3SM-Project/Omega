@@ -81,6 +81,15 @@ class AnalysisGroup {
                             ///< instantaneous output
    };
 
+   /// Returns the fields in FieldNames that have data attached, logging each
+   /// one that is skipped. A field of a disabled feature is registered without
+   /// data, so it may be listed in any configuration but is not analyzed.
+   /// Aborts if a field has not been registered at all.
+   static std::vector<std::string>
+   keepFieldsWithData(const std::vector<std::string> &FieldNames, ///< [in]
+                      const std::string &GroupName ///< [in] name of group
+   );
+
    /// Sets the IOName metadata on an output Field so IOStream writes it under
    /// a legible name rather than the full operator-chain string.
    /// No-op if the field does not exist.

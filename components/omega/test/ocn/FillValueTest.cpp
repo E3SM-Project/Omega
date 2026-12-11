@@ -29,6 +29,7 @@
 #include "Error.h"
 #include "Field.h"
 #include "Forcing.h"
+#include "Frazil.h"
 #include "Halo.h"
 #include "HorzMesh.h"
 #include "IO.h"
@@ -136,6 +137,11 @@ void initFillValueTest() {
    PressureGrad::init();
    Eos::init();
    VertMix::init();
+
+   // Frazil fields are listed in the default History stream, so they must
+   // be registered (if not enabled) before the streams are validated
+   Frazil::init();
+
    Tendencies::init();
    TimeStepper::init2();
 
@@ -445,6 +451,7 @@ int main(int argc, char *argv[]) {
       PressureGrad::clear();
       AuxiliaryState::clear();
       Forcing::clear();
+      Frazil::clear();
       Tracers::clear();
       IOStream::finalize();
       TimeStepper::clear();

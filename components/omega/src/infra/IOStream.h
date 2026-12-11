@@ -170,6 +170,12 @@ class IOStream {
    bool Validated;
 
    //---- Private utility functions to support public interfaces
+   /// Removes from the contents any field that has no data attached, such
+   /// as a field of a feature that is disabled in this configuration, and
+   /// logs each one. Called before each read or write, so each field is
+   /// reported once.
+   void removeFieldsWithoutData();
+
    /// Read all dimensions from an input file and determine the dimension ID.
    /// The file must be in data mode.
    void readAllDims(

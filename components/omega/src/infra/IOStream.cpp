@@ -248,6 +248,26 @@ bool IOStream::validate() {
 } // End validate
 
 //------------------------------------------------------------------------------
+// Removes from the contents any field that has no data attached, such as a
+// field of a feature that is disabled in this configuration. Fields are
+// registered whether or not they are used, so that a stream may list them in
+// any configuration, but only fields with data can be read or written.
+void IOStream::removeFieldsWithoutData() {
+
+   for (auto IField = Contents.begin(); IField != Contents.end();) {
+      if (Field::hasFieldData(*IField)) {
+         ++IField;
+      } else {
+         LOG_INFO("IOStream {}: skipping field {}, which has no data in this "
+                  "configuration",
+                  Name, *IField);
+         IField = Contents.erase(IField);
+      }
+   }
+
+} // End removeFieldsWithoutData
+
+//------------------------------------------------------------------------------
 // Checks that a stream has been validated
 bool IOStream::isValidated() { return Validated; }
 
@@ -2379,6 +2399,9 @@ Error IOStream::readStream(
       }
    }
 
+   // Skip any field with no data to read into
+   removeFieldsWithoutData();
+
    // Get current simulation time and time string
    TimeInstant SimTime    = ModelClock->getCurrentTime();
    std::string SimTimeStr = SimTime.getString(5, 0, "_");
@@ -2586,6 +2609,10 @@ void IOStream::writeStream(
    HostArray1DR8 OutTime("OutTime", 1);
    Field::attachFieldData("time", OutTime);
    OutTime(0) = ElapsedTimeR8;
+
+   // Skip any field with no data to write. This comes after the time field's
+   // data is attached above.
+   removeFieldsWithoutData();
 
    // Reset alarms and flags
    if (OnStartup)

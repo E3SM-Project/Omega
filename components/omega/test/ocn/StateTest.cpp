@@ -17,6 +17,7 @@
 #include "Error.h"
 #include "Field.h"
 #include "Forcing.h"
+#include "Frazil.h"
 #include "Halo.h"
 #include "HorzMesh.h"
 #include "IO.h"
@@ -109,6 +110,10 @@ void initStateTest() {
 
    // Initialize vertical mixing
    VertMix::init();
+
+   // Frazil fields are listed in the default History stream, so they must
+   // be registered (if not enabled) before the streams are validated
+   Frazil::init();
 
    // Create tendencies
    Tendencies::init();
@@ -449,6 +454,7 @@ int main(int argc, char *argv[]) {
       OceanState::clear();
       Tracers::clear();
       Forcing::clear();
+      Frazil::clear();
       AuxiliaryState::clear();
       PressureGrad::clear();
       VertMix::destroyInstance();
