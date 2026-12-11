@@ -127,6 +127,14 @@ template <class T>
 constexpr auto defaultRelativeTolerance =
     Kokkos::sqrt(std::numeric_limits<T>::epsilon());
 
+// Sadly, sqrt is not constexpr before C++26, so we add these explicit
+// specializations based on precomputed sqrt(eps) values. These can be
+// removed once we have a constexpr-enabled sqrt function.
+template <>
+inline constexpr auto defaultRelativeTolerance<double> = 1.4901161193847656e-08;
+template <>
+inline constexpr auto defaultRelativeTolerance<float> = 0.00034526698f;
+
 template <class T1, class T2, class CT = std::common_type_t<T1, T2>>
 KOKKOS_INLINE_FUNCTION bool
 isApprox(T1 X, T2 Y, CT RTol = defaultRelativeTolerance<CT>, CT ATol = 0)

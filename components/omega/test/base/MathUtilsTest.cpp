@@ -103,6 +103,20 @@ Error testMathUtilsHost() {
                    "host isApprox relative tolerance rejection FAIL");
    }
 
+   if (!Math::isApprox(1.0_Real,
+                       1.0_Real +
+                           0.5_Real * Math::defaultRelativeTolerance<Real>)) {
+      Err += Error(ErrorCode::Fail,
+                   "host isApprox default relative tolerance FAIL");
+   }
+
+   if (Math::isApprox(1.0_Real,
+                      1.0_Real +
+                          2.0_Real * Math::defaultRelativeTolerance<Real>)) {
+      Err += Error(ErrorCode::Fail,
+                   "host isApprox default relative tolerance rejection FAIL");
+   }
+
    if (!Math::isApprox(0.5_Real, 0.75_Real, 0.0_Real, 0.3_Real)) {
       Err += Error(ErrorCode::Fail, "host isApprox absolute tolerance FAIL");
    }
@@ -193,6 +207,18 @@ Error testMathUtilsDevice() {
              Accum |= (1 << 10);
           }
 
+          if (!Math::isApprox(
+                  1.0_Real,
+                  1.0_Real + 0.5_Real * Math::defaultRelativeTolerance<Real>)) {
+             Accum |= (1 << 16);
+          }
+
+          if (Math::isApprox(
+                  1.0_Real,
+                  1.0_Real + 2.0_Real * Math::defaultRelativeTolerance<Real>)) {
+             Accum |= (1 << 17);
+          }
+
           if (!Math::isApprox(0.5_Real, 0.75_Real, 0.0_Real, 0.3_Real)) {
              Accum |= (1 << 11);
           }
@@ -261,6 +287,16 @@ Error testMathUtilsDevice() {
    if (DeviceResults & (1 << 10)) {
       Err += Error(ErrorCode::Fail,
                    "device isApprox relative tolerance rejection FAIL");
+   }
+
+   if (DeviceResults & (1 << 16)) {
+      Err += Error(ErrorCode::Fail,
+                   "device isApprox default relative tolerance FAIL");
+   }
+
+   if (DeviceResults & (1 << 17)) {
+      Err += Error(ErrorCode::Fail,
+                   "device isApprox default relative tolerance rejection FAIL");
    }
 
    if (DeviceResults & (1 << 11)) {
