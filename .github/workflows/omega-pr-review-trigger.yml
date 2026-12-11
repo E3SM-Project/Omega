@@ -1,0 +1,30 @@
+name: omega-pr-review-trigger
+
+# Lightweight unprivileged trigger so pull_request_review events on fork PRs
+# invoke omega-project-sync via workflow_run (which runs on develop with access
+# to the down-scoped GitHub App token). Executes no PR code and accesses no
+# secrets or write permissions.
+
+on:
+  pull_request_review:
+    types:
+      - submitted
+      - dismissed
+
+permissions: {}
+
+jobs:
+  notify-project-sync:
+    # Skip author comment replies, but allow non-author comments to flip Needs Review -> Under Review.
+    if: >-
+      github.repository == 'E3SM-Project/Omega' &&
+      (
+        github.event.action == 'dismissed' ||
+        github.event.review.state != 'commented' ||
+        github.event.review.user.login != github.event.pull_request.user.login
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Signal review update
+        run: 'true'

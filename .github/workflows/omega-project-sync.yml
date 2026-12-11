@@ -1,0 +1,93 @@
+name: omega-project-sync
+
+# Keeps Omega's GitHub Project V2 synchronized with PR review states, pending
+# reviewers, and safe lifecycle transitions across fork and same-repo PRs.
+#
+# Security & safety model:
+# - Never checks out PR/fork code: sparse-checkouts only .github/scripts from develop.
+# - Uses a least-privilege GitHub App token scoped to organization_projects:write
+#   and read-only repo access (NO issues:write, NO contents:write).
+# - Never overrides human triage ("Needs Triage") or "Parked" decisions.
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - converted_to_draft
+      - review_requested
+      - review_request_removed
+      - labeled
+      - unlabeled
+      - closed
+  workflow_run:
+    workflows:
+      - omega-pr-review-trigger
+    types:
+      - completed
+  issues:
+    types:
+      - opened
+      - reopened
+      - closed
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Optional single PR number to sync (leave empty to reconcile all open PRs and issues)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omega-project-sync-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha || 'reconcile' }}
+  cancel-in-progress: false
+
+jobs:
+  sync-project:
+    # No-op on forks, skipped/failed review-trigger runs, or until the GitHub App is configured.
+    if: >-
+      github.repository == 'E3SM-Project/Omega' &&
+      vars.OMEGA_PROJECT_SYNC_APP_CLIENT_ID != '' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted sync script from develop
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'develop' }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Mint least-privilege GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.OMEGA_PROJECT_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OMEGA_PROJECT_SYNC_APP_PRIVATE_KEY }}
+          owner: E3SM-Project
+          repositories: Omega
+          permission-organization-projects: write
+          permission-pull-requests: read
+          permission-issues: read
+          permission-metadata: read
+
+      - name: Sync item with Omega Project
+        uses: actions/github-script@v9
+        env:
+          PROJECT_OWNER: E3SM-Project
+          PROJECT_NUMBER: ${{ vars.OMEGA_PROJECT_NUMBER || '32' }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { syncEvent } = require('./.github/scripts/omega-project-sync.js');
+            await syncEvent({
+              github,
+              context,
+              core,
+              projectOwner: process.env.PROJECT_OWNER,
+              projectNumber: process.env.PROJECT_NUMBER,
+            });
