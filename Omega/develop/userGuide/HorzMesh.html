@@ -240,6 +240,14 @@ additional mesh variables, which are not required for Decomp.</p>
 Decomp. The input contents are defined by the
 <code class="docutils literal notranslate"><span class="pre">HorzMeshIn</span></code> FieldGroup. Refer to the specification for the
 definition, units, and dimensions of each field.</p>
+<p>The Coriolis parameter (<code class="docutils literal notranslate"><span class="pre">FCell</span></code>, <code class="docutils literal notranslate"><span class="pre">FEdge</span></code> and <code class="docutils literal notranslate"><span class="pre">FVertex</span></code>) is handled differently
+on spherical and planar meshes. On a spherical mesh, it is computed at
+initialization as <span class="math notranslate nohighlight">\(f = 2 \Omega \sin\phi\)</span> from the latitude <span class="math notranslate nohighlight">\(\phi\)</span> and the
+Earth’s rotation rate <span class="math notranslate nohighlight">\(\Omega\)</span> from the Physical Constants Dictionary
+(<code class="docutils literal notranslate"><span class="pre">Omega</span></code> in <code class="docutils literal notranslate"><span class="pre">GlobalConstants.h</span></code>). Any Coriolis parameter in the mesh file
+is ignored. On a planar mesh, <code class="docutils literal notranslate"><span class="pre">fCell</span></code>, <code class="docutils literal notranslate"><span class="pre">fEdge</span></code> and <code class="docutils literal notranslate"><span class="pre">fVertex</span></code> are read from the
+mesh file, since they depend on the test case (for example, a constant <span class="math notranslate nohighlight">\(f\)</span> or
+a beta plane).</p>
 <p>These are all read using the input <a class="reference internal" href="IOStreams.html#omega-user-iostreams"><span class="std std-ref">IOStream</span></a> HorzMeshIn</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="w">  </span><span class="nt">IOStreams</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">HorzMeshIn</span><span class="p">:</span>

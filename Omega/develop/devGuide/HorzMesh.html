@@ -16,6 +16,8 @@
       <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
       <script src="../_static/doctools.js"></script>
       <script src="../_static/sphinx_highlight.js"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -239,6 +241,11 @@ reads most of the remaining mesh variables (coordinates, lengths, areas)
 from the input HorzMeshIn IOStream. A few variables, like masks and operator
 scaling are computed internally; the mesh scaling is relative to
 the global median cell width, which is computed during initialization.
+On spherical meshes, the Coriolis parameter (<code class="docutils literal notranslate"><span class="pre">FCell</span></code>, <code class="docutils literal notranslate"><span class="pre">FEdge</span></code> and <code class="docutils literal notranslate"><span class="pre">FVertex</span></code>)
+is also computed internally by <code class="docutils literal notranslate"><span class="pre">computeCoriolis</span></code> as <span class="math notranslate nohighlight">\(2 \Omega \sin\phi\)</span>, where
+<span class="math notranslate nohighlight">\(\Omega\)</span> is the Earth’s rotation rate (<code class="docutils literal notranslate"><span class="pre">Omega</span></code> in <code class="docutils literal notranslate"><span class="pre">GlobalConstants.h</span></code>) and
+<span class="math notranslate nohighlight">\(\phi\)</span> is the latitude, including in halos. These fields are added to the
+HorzMeshIn group only on planar meshes, which read them from the mesh file.
 After reading, the init routine fills all
 halos and synchronizes the host and device copies of the mesh variables.
 These tasks are organized into several private methods. Eventually,
