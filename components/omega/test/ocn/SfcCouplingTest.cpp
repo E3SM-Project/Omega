@@ -211,6 +211,17 @@ int testImportFromCoupler(const CouplingLayout Layout) {
       return arraysEqual(Field, Expected);
    };
 
+   // The sea ice salt flux arrives in Practical terms and is converted to
+   // Absolute on import
+   auto checkSeaIceSaltFlux = [&]() {
+      const int FieldIdx = CouplingParams.ImportIdxMap.at("Fioi_salt");
+      HostArray1DReal Expected("ExpectedFioi_salt", NCells);
+      for (int Cell = 0; Cell < NCells; Cell++) {
+         Expected(Cell) = static_cast<Real>(FieldIdx + Cell) * Psu2Gpkg;
+      }
+      return arraysEqual(DefCoupling->CplToOcn.SeaIceSaltFluxH, Expected);
+   };
+
    auto checkSurfacePressure = [&]() {
       const int BPressIdx = CouplingParams.ImportIdxMap.at("Si_bpress");
       const int PslvIdx   = CouplingParams.ImportIdxMap.at("Sa_pslv");
@@ -236,7 +247,7 @@ int testImportFromCoupler(const CouplingLayout Layout) {
                         "Foxx_lwup") &&
        checkImportField(DefCoupling->CplToOcn.LongWaveHeatFluxDownH,
                         "Faxa_lwdn") &&
-       checkImportField(DefCoupling->CplToOcn.SeaIceSaltFluxH, "Fioi_salt") &&
+       checkSeaIceSaltFlux() &&
        checkImportField(DefCoupling->CplToOcn.SeaIceHeatFluxH, "Fioi_melth") &&
        checkImportField(DefCoupling->CplToOcn.SeaIceFreshWaterFluxH,
                         "Fioi_meltw") &&
@@ -436,6 +447,13 @@ int testUpdateExportFields(const I4 NSteps) {
    HostArray1DReal ExpectedSalin =
        makeCellVarryingArray("ExpectedSalin", NCells, SalinBase + StepOffset);
 
+   // copyToHost() converts absolute to practical salinity with the per-cell
+   // TEOS-10 conversion from Eos, which EosTest checks against GSW-C
+   const SalinityConversion &SalinityConv = Eos::getInstance()->SalinityConv;
+   HostArray1DReal SpSlopeH = createHostMirrorCopy(SalinityConv.SpFromSaSlope);
+   HostArray1DReal SpOffsetH =
+       createHostMirrorCopy(SalinityConv.SpFromSaOffset);
+
    I4 TempErr  = 0;
    I4 SalinErr = 0;
 
@@ -444,8 +462,9 @@ int testUpdateExportFields(const I4 NSteps) {
          TempErr++;
       }
 
-      if (!Math::isApprox(AvgSalinH(Cell), ExpectedSalin(Cell) / Psu2Gpkg,
-                          RTol)) {
+      const Real ExpectedSp = Math::max(
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell), Real(0.0));
+      if (!Math::isApprox(AvgSalinH(Cell), ExpectedSp, RTol)) {
          SalinErr++;
       }
    }
@@ -488,7 +507,9 @@ int testExportToCoupler(const CouplingLayout Layout) {
    SfcCoupling *DefCoupling = SfcCoupling::getDefault();
    OceanState *DefState     = OceanState::getDefault();
    VertCoord *DefVertCoord  = VertCoord::getDefault();
-   Frazil *DefFrazil        = Frazil::getDefault();
+   // Frazil is disabled in the default config, so there is no default
+   // instance; create one so the frazil fluxes are accumulated and exported
+   Frazil *TestFrazil = Frazil::create("SfcCouplingTestFrazil");
 
    int NCells   = DefCoupling->NCellsOwned;
    int NImports = DefCoupling->NImportFields;
@@ -510,6 +531,28 @@ int testExportToCoupler(const CouplingLayout Layout) {
    HostArray1DReal ExpectedSsh =
        makeCellVarryingArray("ExpectedSsh", NCells, Real(SshIdx));
 
+   // Frazil salt flux in Omega's Absolute Salinity terms. updateExportFields
+   // negates FrazilSaltFlux to the export convention (positive out of the
+   // ocean), so seed it with the negative of the expected average.
+   const int FrazilSIdx = CouplingParams.ExportIdxMap.at("Fioo_frazils");
+   HostArray1DReal ExpectedFrazilSalt =
+       makeCellVarryingArray("ExpectedFrazilSalt", NCells, Real(FrazilSIdx));
+   HostArray1DReal FrazilSaltFluxH =
+       createHostMirrorCopy(TestFrazil->FrazilSaltFlux);
+   for (int Cell = 0; Cell < NCells; Cell++) {
+      FrazilSaltFluxH(Cell) = -ExpectedFrazilSalt(Cell);
+   }
+   deepCopy(TestFrazil->FrazilSaltFlux, FrazilSaltFluxH);
+
+   // Expected practical salinity from the per-cell TEOS-10 conversion. The
+   // device may fuse the multiply-add, so compare within roundoff rather than
+   // exactly.
+   const SalinityConversion &SalinityConv = Eos::getInstance()->SalinityConv;
+   HostArray1DReal SpSlopeH = createHostMirrorCopy(SalinityConv.SpFromSaSlope);
+   HostArray1DReal SpOffsetH =
+       createHostMirrorCopy(SalinityConv.SpFromSaOffset);
+   const Real SpRTol = sizeof(Real) == 4 ? 1e-6 : 1e-14;
+
    // Seed the averages through the public API: at NAccumSteps == 0,
    // Welford's update reduces to AvgSfc* := mocked value, so one call sets
    // the averages to exactly ExpectedTemp/ExpectedSalin.
@@ -526,7 +569,7 @@ int testExportToCoupler(const CouplingLayout Layout) {
    }
    Tracers::copyToDevice(0);
 
-   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), DefFrazil);
+   DefCoupling->updateExportFields(DefState, Tracers::getAll(0), TestFrazil);
 
    auto SshCellOwned =
        Kokkos::subview(DefVertCoord->SshCell, std::pair(0, NCells));
@@ -548,12 +591,20 @@ int testExportToCoupler(const CouplingLayout Layout) {
           ExpectedTemp(Cell) + TkFrz) {
          PackErr++;
       }
-      if (OcnToCplData[flatIdx(Layout, Cell, SalinIdx, NCells, NExports)] !=
-          ExpectedSalin(Cell) / Psu2Gpkg) {
+      const Real ExpectedSp = Math::max(
+          SpSlopeH(Cell) * ExpectedSalin(Cell) + SpOffsetH(Cell), Real(0.0));
+      if (!Math::isApprox(
+              OcnToCplData[flatIdx(Layout, Cell, SalinIdx, NCells, NExports)],
+              ExpectedSp, SpRTol)) {
          PackErr++;
       }
       if (OcnToCplData[flatIdx(Layout, Cell, SshIdx, NCells, NExports)] !=
           ExpectedSsh(Cell)) {
+         PackErr++;
+      }
+      // Frazil salt is exported in Practical terms
+      if (OcnToCplData[flatIdx(Layout, Cell, FrazilSIdx, NCells, NExports)] !=
+          ExpectedFrazilSalt(Cell) / Psu2Gpkg) {
          PackErr++;
       }
    }
@@ -566,6 +617,36 @@ int testExportToCoupler(const CouplingLayout Layout) {
       LOG_ERROR("SfcCouplingTest: exportToCoupler with {} layout FAIL - "
                 "{} packing errors",
                 toString(Layout), PackErr);
+   }
+
+   // Check 1b: salt that leaves as frazil and comes back as the sea ice salt
+   // flux is conserved, since export and import convert by the same uPS
+   const int SaltImportIdx = CouplingParams.ImportIdxMap.at("Fioi_salt");
+   std::vector<Real> RoundTripData(NCells * NImports, 0.0);
+   for (int Cell = 0; Cell < NCells; Cell++) {
+      RoundTripData[flatIdx(Layout, Cell, SaltImportIdx, NCells, NImports)] =
+          OcnToCplData[flatIdx(Layout, Cell, FrazilSIdx, NCells, NExports)];
+   }
+   DefCoupling->attachData(RoundTripData.data(), OcnToCplData.data());
+   DefCoupling->importFromCoupler();
+
+   const Real RoundTripRTol = sizeof(Real) == 4 ? 1e-6 : 1e-14;
+   int RoundTripErr         = 0;
+   for (int Cell = 0; Cell < NCells; Cell++) {
+      if (!Math::isApprox(DefCoupling->CplToOcn.SeaIceSaltFluxH(Cell),
+                          ExpectedFrazilSalt(Cell), RoundTripRTol)) {
+         RoundTripErr++;
+      }
+   }
+
+   if (RoundTripErr == 0) {
+      LOG_INFO("SfcCouplingTest: frazil salt round trip with {} layout PASS",
+               toString(Layout));
+   } else {
+      Err += RoundTripErr;
+      LOG_ERROR("SfcCouplingTest: frazil salt round trip with {} layout FAIL "
+                "- {} cells",
+                toString(Layout), RoundTripErr);
    }
 
    // Check 2: resetFields() zeroed the running-average accumulators
@@ -583,6 +664,10 @@ int testExportToCoupler(const CouplingLayout Layout) {
    int ResetErr = 0;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcTemperatureH, ZeroTempArray))
       ResetErr++;
+   // AvgSfcSalinityH holds Practical Salinity: a reset (Sa = 0) converts to the
+   // offset, which is zero outside the Baltic Sea and negative inside it. This
+   // check therefore also tests the clamp of exported salinity at zero, in
+   // the Baltic Sea cells of the test mesh.
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcSalinityH, ZeroArray))
       ResetErr++;
    if (!arraysEqual(DefCoupling->OcnToCpl.AvgSfcVelocityZonalH, ZeroArray))
@@ -606,6 +691,7 @@ int testExportToCoupler(const CouplingLayout Layout) {
    }
 
    SfcCoupling::clear();
+   Frazil::erase("SfcCouplingTestFrazil");
 
    return Err;
 }
