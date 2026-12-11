@@ -2,7 +2,7 @@ name: omega-buildnml
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, master]
     paths:
       - 'components/omega/cime_config/**'
       - '!components/omega/cime_config/*.xml'
@@ -11,7 +11,7 @@ on:
       - '.github/workflows/omega-buildnml-workflow.yml'
 
   pull_request:
-    branches: [develop]
+    branches: [develop, master]
     paths:
       - 'components/omega/cime_config/**'
       - '!components/omega/cime_config/*.xml'
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout Code Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

@@ -53,12 +53,19 @@ field_names:
   - p_ratio    := p_mid / P0
 ```
 
-A numeric literal has no units. Multiplying or dividing by one keeps the
-units of the field, so `p_mid/100` holds the pressure in hPa, but is written
-with the units of `p_mid`, which are Pa; nothing converts units for you.
-Adding a number to, or subtracting it from, a field with units is rejected when
-the stream is set up, since `+` and `-` need operands with the same units:
-`T_mid - 273.15` is an error.
+A numeric literal has no units of its own. Added to or subtracted from a
+field, it takes the field's units, so `T_mid - 273.15` is in K (and holds the
+temperature in degrees Celsius). Multiplying or dividing by one keeps the units
+of the field, so `p_mid/100` holds the pressure in hPa, but is written with the
+units of `p_mid`, which are Pa; nothing converts units for you. A named
+constant keeps its units: `T_mid - Tmelt` is in K, while `qv + Tmelt` is
+rejected when the stream is set up, since `+` and `-` need operands with the
+same units.
+
+An operation on constants alone is a constant too: `T_mid*(Rair/Cpair)` works, and
+so does `T_mid*kappa` with `kappa := Rair/Cpair` in `aliases:`. Literals alone stay
+literals, so `T_mid+(2+3)` is in K. Other rank-0 fields, like `ps.mean('col')`, are
+not scalars: use `ps - ps.mean('col').broadcast_like(ps)`.
 
 Precedence is the usual one, so `qc+qv*p_mid` is `qc+(qv*p_mid)`. When in
 doubt, parenthesize. (That example only illustrates grouping: `qc+(qv*p_mid)`
@@ -67,9 +74,12 @@ units, while `(qc+qv)*p_mid` is fine.)
 
 ## Functions
 
-Functions are written as methods on the field they act on, `X.f(..)`, and are
-named after their [xarray](https://docs.xarray.dev) counterparts wherever there
-is an honest analogue.
+Most functions are written as methods on the field they act on, `X.f(..)`, and
+are named after their [xarray](https://docs.xarray.dev) counterparts wherever
+there is an honest analogue. Elementwise math is written as plain functions,
+`f(X)`, as in numpy; see [Math functions](#math-functions). Each function has
+one spelling only: `X.log()` and `mean(X, 'lev')` are rejected, with a message
+saying how to write them.
 
 | Expression | Meaning |
 | ---------- | ------- |
@@ -83,15 +93,22 @@ is an honest analogue.
 | `X.mean('lev')` | vertical mean |
 | `X.sum('lev')` | vertical sum |
 | `X.mean('lev', weights='dp')` | vertical mean weighted by `dp` |
+| `X.sum('lev', weights=W)` | vertical sum weighted by the field `W` |
 | `X.where(qv>0.01)` | `X` where `qv>0.01`, missing elsewhere |
 | `X.derivative('p_mid')` | vertical derivative with respect to `p_mid` |
-| `X.histogram(bins=[0,1,2])` | histogram of `X` over the given bin edges |
+| `X.histogram(bins=[0,1,2])` | counts of `X` in the bins `[0,1)` and `[1,2]` |
 | `X.zonal_mean(bins=20)` | zonal mean in 20 latitude bins |
 | `X.shift(time=1)` | `X` at the previous step |
 | `X.over_dt()` | `X` divided by the timestep |
 | `X.tend()` | tendency of `X` over the last step |
 | `X.broadcast_like(Y)` | `X` broadcast to the layout of `Y` |
-| `p_mid.searchsorted(500, units='hPa')` | level indices bracketing 500 hPa |
+| `p_mid.searchsorted(500, units='hPa')` | index of the first level with pressure above 500 hPa |
+| `z_mid.searchsorted(1000)` | index of the first level below 1000 m above sea level |
+| `height_mid.searchsorted(100)` | index of the first level below 100 m above the surface |
+| `cldfrac_tot.aerocom_weights('top')` | per level, the probability that it is the cloud top (`'bot'`: bottom) |
+| `X.sum('lev', weights=cldfrac_tot.aerocom_weights('top'))` | `X` at cloud top |
+| `X.sum('lev', weights=cldfrac_tot.aerocom_weights('top', phase='liq'))` | `X` at liquid cloud top (`'ice'`: at ice cloud top) |
+| `cldfrac_tot.aerocom_weights('top').sum('lev')` | the cloud fraction seen from above |
 
 Notes:
 
@@ -137,7 +154,8 @@ Notes:
   `(qv*T_mid).tend()`; use an averaged stream. The shift of a model field
   (`T_mid.shift(time=1)`) is one model step in any stream.
 - `mean('col')` is always area weighted, so `weights` does not apply to it.
-  `weights` for `'lev'` is `'dp'` or `'dz'`.
+  `weights` for `'lev'` is `'dp'`, `'dz'`, or a field or expression `W`, such
+  as `cldfrac_tot`. `W` must not be masked.
 - `broadcast_like` repeats `X` along the dimensions of `Y` that `X` lacks, so that
   `X` can be combined with `Y`. E.g., `dp.broadcast_like(horiz_winds)` would produce
   a version of `dp` (call it `dp_bcast`) with layout `(ncol,2,lev)`, where
@@ -151,7 +169,8 @@ Notes:
   levels are skipped, and a column with none left has no sum; it is written as
   missing rather than as 0. `mean('lev')` behaves the same way. This is
   xarray's `sum('lev', min_count=1)`, not its default `sum('lev')`, which
-  would give 0.
+  would give 0. A sum weighted by a field, `X.sum('lev', weights=W)`, gives 0,
+  as xarray's weighted sum does.
 - **A scalar threshold is in the field's own units, as the model stores them.**
   `T_mid.where(T_mid<273.15)` is in kelvin, and `p_mid.where(p_mid>85000)` in
   pascals, not hectopascals. A comparison between two *fields* is checked when
@@ -184,15 +203,83 @@ Notes:
   per the bullet above cannot be multiplied.
 - `X.tend()` is shorthand for `(X - X.shift(time=1)).over_dt()`, and inherits
   the `over_dt` restriction above.
-- `searchsorted` gives, per column, the pair of level indices that bracket a
-  target pressure or height. Its receiver picks the coordinate: `p_mid`/`p_int` for a
-  pressure (`units` defaults to `Pa`), `z_mid`/`z_int` for a height above sea
-  level, and `height_mid`/`height_int` for a height above the surface (`units`
-  defaults to `m`). `interp(..)` is built on it, so fields interpolated to the
-  same target share one search. Its output has `int` data type, so like
-  `mask.where(..)` it cannot be written as is.
-- Histogram bin edges are numbers in increasing order. They may be negative,
-  and may be written with an exponent (`bins=[-1,0,1e-5,1e-4]`).
+- `searchsorted` gives, per column, the index of the first level whose pressure is
+  above the target pressure (for a height, which decreases with the level index,
+  the first level below the target); the index is `nlevs` if there is none. That is
+  numpy's `searchsorted(side='right')` along the level dimension. Its receiver picks
+  the coordinate: `p_mid`/`p_int` for a pressure (`units` defaults to `Pa`),
+  `z_mid`/`z_int` for a height above sea level, and `height_mid`/`height_int` for a
+  height above the surface (`units` defaults to `m`). `interp(..)` is built on it, so
+  fields interpolated to the same target share one search. Its output has `int` data
+  type, so like `mask.where(..)` it cannot be written as is.
+- `histogram` bins the way numpy's `histogram` and xhistogram do: n edges make
+  n-1 bins, each bin includes its lower edge, the last bin also includes its
+  upper edge, and values outside the edges are not counted. To count the tails,
+  add edges beyond any value the field takes, e.g.
+  `bins=[-1e30,0,1e-5,1e-4,1e30]`. Bin edges are numbers in increasing order;
+  they may be negative, and may be written with an exponent
+  (`bins=[-1,0,1e-5,1e-4]`). The counts are over every entry of `X` on every
+  rank, as with xhistogram's default `dim=None`.
+- `aerocom_weights` gives, per level, the AeroCom cloud-top (`'top'`) or
+  cloud-bottom (`'bot'`) weights: the probability that the level is the first
+  cloudy level seen from above (or below), under the maximum-random overlap
+  assumption, times, with `phase='liq'` (`'ice'`), the share of liquid (ice) in
+  its condensate. Its receiver must be `cldfrac_tot`. A field at cloud top is
+  the sum weighted by them, `X.sum('lev', weights=cldfrac_tot.aerocom_weights('top'))`
+  (a sum, not a mean), and their sum, `cldfrac_tot.aerocom_weights('top').sum('lev')`,
+  is the cloud fraction seen from above. `X` must be finite at every level,
+  including those with zero weight, since 0 times NaN is NaN. The in-cloud
+  droplet number per volume at liquid cloud top is
+  `(nc*pseudo_density/dz/gravit/cldfrac_tot.where(cldfrac_tot>0)).sum('lev', weights=cldfrac_tot.aerocom_weights('top', phase='liq'))`,
+  where the `where(..)` masks the levels with no cloud, which the sum skips.
+  Fields sampled at the same position and phase share one computation of the
+  weights. See [the AeroCom algorithm](../../technical/aerocom_cldtop.md).
+  In an output yaml, the `aliases:` section saves typing the weights in full
+  for every field:
+
+  ```yaml
+  aliases:
+    - liqtop := cldfrac_tot.aerocom_weights('top', phase='liq')
+    - icetop := cldfrac_tot.aerocom_weights('top', phase='ice')
+  field_names:
+    - rel_liqtop := eff_radius_qc.sum('lev', weights=liqtop)
+    - rei_icetop := eff_radius_qi.sum('lev', weights=icetop)
+  ```
+
+### Math functions
+
+| Expression | Meaning | Output units |
+| ---------- | ------- | ------------ |
+| `log(X)` | natural logarithm | none |
+| `exp(X)` | exponential | none |
+| `sqrt(X)` | square root | `sqrt(u)` |
+| `abs(X)` | absolute value | `u` |
+
+```yaml
+field_names:
+  - log_qv   := log(qv, invalid='mask')
+  - log_T    := log(T_mid, units='ignore')
+```
+
+Two keywords control what happens where the math does not:
+
+- **`invalid='nan'` or `'mask'`** (`log`, `sqrt`): what an entry outside the
+  function's domain becomes. That is `X<=0` for `log`, and `X<0` for `sqrt`.
+  - `'nan'`, the default, computes it anyway, giving NaN (or `-inf` for
+    `log(0)`). Use it when you do not expect any: with floating point exceptions
+    enabled, the run stops right there, which is the point.
+  - `'mask'` leaves it out: the entry is missing (the fill value) in the output,
+    as `where(..)` would make it.
+- **`units='check'` or `'ignore'`** (`log`, `exp`): with `'check'`, the default,
+  `X` must be dimensionless and unscaled (`kg/kg` is fine, `g/kg` and `K` are not). `'ignore'` skips
+  the check, and the output is unitless: `log(T_mid, units='ignore')` is the
+  log of the number in kelvin.
+
+Notes:
+
+- Entries that are already missing in `X` stay missing, and are not computed.
+- There is no `pow` (or `**`) yet. A square is `X*X`, and `sqrt(X)` is the
+  square root.
 
 Named quantities are not operations, and stay plain names in an expression:
 `LiqWaterPath`, `RelativeHumidity`, `z_mid`, `dz`, `precip_liq_surf_mass_flux`,
@@ -205,14 +292,16 @@ xarray, on the same arguments. The rest have no xarray spelling we could adopt:
 
 | | |
 | --- | --- |
-| `histogram` | not in xarray; the keyword follows [xhistogram](https://xhistogram.readthedocs.io) |
+| `histogram` | not in xarray; it is [xhistogram](https://xhistogram.readthedocs.io)'s `histogram(X, bins=..)`, with the same binning, and always reduces over every dimension |
+| `derivative` | deliberately not xarray's `differentiate` (numpy's `gradient`): it is a finite-volume layer mean, built on the model's own layer thicknesses (see [Vertical derivative](vert_derivative.md)), so that, weighted by the layer thickness (`dp` or `dz`), the levels sum to the difference between the bottom and top values |
 | `zonal_mean` | xarray would be `groupby_bins('lat', 20).mean()`, a call chain we cannot represent |
 | `over_dt`, `tend` | no xarray equivalent |
-| `mean('lev', weights=..)` | xarray would be `weighted(dp).mean('lev')`, again a chain |
-| `searchsorted` | named after numpy's, but gives the pair of levels bracketing the target (-1 where out of range) rather than one insertion index, and takes `units` |
+| `mean('lev', weights=..)` | xarray would be `weighted(W).mean('lev')`, again a chain |
+| `searchsorted` | named after numpy's (`side='right'`), but takes `units`, and for heights, which decrease with the level index, it looks for the first level below the target |
+| `aerocom_weights` | not in xarray; named after the AeroCom recommendation it follows |
 
-`X.mean('lev', weights='dp')` is `(X*dp).sum('lev')/dp.sum('lev')`, expressed as
-one diagnostic rather than as a graph of three.
+`X.mean('lev', weights=W)` is `(X*W).sum('lev')/W.sum('lev')` over the valid
+entries of `X`, computed as one diagnostic rather than as a graph of three.
 
 Two operand names have no xarray analogue at all, because they are not fields:
 `mask` and `lev`, both legal only inside `where(..)`. See the note above for what they mean and where they may
@@ -262,8 +351,9 @@ fails fast rather than at the moment a user first writes it.
 
 - `dexpr::validate_registry`, called where the registry is built, proves the
   example parses, matches the spec that declared it (arity, keyword names,
-  required keywords), and really calls that function. Declare `mean` as taking
-  no positional arguments while writing `T_mid.mean('lev')` and this catches it.
+  required keywords, and whether it is written `X.f(..)` or `f(..)`), and really
+  calls that function. Declare `mean` as taking no positional arguments while
+  writing `T_mid.mean('lev')` and this catches it.
 - The `dexpr_every_registered_function_is_buildable` case in
   `src/share/io/tests/create_diag.cpp` runs every example through
   `create_diagnostic`, so a function registered without a translator case is
