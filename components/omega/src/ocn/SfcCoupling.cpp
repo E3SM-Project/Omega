@@ -75,6 +75,7 @@ SfcCoupling::SfcCoupling(const std::string &Name_,
       NCellsOwned(Mesh->NCellsOwned), NEdgesAll(Mesh->NEdgesAll),
       NCouplerImports(Params.NCouplerImports),
       NCouplerExports(Params.NCouplerExports), Layout(Params.Layout),
+      StepperClock(Stepper->getClock()),
       AvgSfcTemperature("AvgSfcTemperature", NCellsOwned),
       AvgSfcSalinity("AvgSfcSalinity", NCellsOwned),
       MeltPotentialFlux("MeltPotentialFlux", NCellsOwned),
@@ -96,7 +97,6 @@ SfcCoupling::SfcCoupling(const std::string &Name_,
 
    // Allocate variables on stack for creating the CouplingAlarm
    std::string AlarmName = "CouplingAlarm";
-   Clock *StepperClock   = Stepper->getClock();
    TimeInstant StartTime = Stepper->getStartTime();
 
    // Avoid alarm name collisions on the shared clock for non-default instances
@@ -176,8 +176,8 @@ SfcCoupling *SfcCoupling::get(const std::string Name) {
    }
 }
 
-// Destructor
-SfcCoupling::~SfcCoupling() {}
+// Detaches CouplingAlarm from the clock; avoiding dangling pointer
+SfcCoupling::~SfcCoupling() { StepperClock->detachAlarm(&CouplingAlarm); }
 
 // Remove surface coupling object by name
 void SfcCoupling::erase(const std::string Name) { AllSfcCoupling.erase(Name); }
