@@ -273,6 +273,8 @@ void SfcCoupling::importFromCoupler(Forcing *ForcingState, VertCoord *VCoord) {
    OMEGA_SCOPE(LocSeaIceHeatFlux, TracerForcing.SeaIceHeatFluxCell);
    OMEGA_SCOPE(LocShortWaveHeatFlux, TracerForcing.ShortWaveHeatFluxCell);
    OMEGA_SCOPE(LocSeaIceSaltFlux, TracerForcing.SeaIceSaltFluxCell);
+   OMEGA_SCOPE(LocIceFrac, ForcingState->IceFractionCell);
+   OMEGA_SCOPE(LocWindSpeed10m, ForcingState->WindSpeed10mCell);
    OMEGA_SCOPE(LocSurfacePressure, VCoord->SurfacePressure);
 
    // copy data from the coupler's x2o buffer to the device
@@ -295,7 +297,11 @@ void SfcCoupling::importFromCoupler(Forcing *ForcingState, VertCoord *VCoord) {
           LocSeaIceHeatFlux(ICell)       = LocCplToOcn(Idx[Melth], ICell);
           LocShortWaveHeatFlux(ICell)    = LocCplToOcn(Idx[Swnet], ICell);
           LocSeaIceSaltFlux(ICell)       = LocCplToOcn(Idx[Salt], ICell);
+          LocIceFrac(ICell)              = LocCplToOcn(Idx[Ifrac], ICell);
 
+          // Duu10n is the square of the 10 m wind speed (m^2/s^2)
+          LocWindSpeed10m(ICell) =
+              Kokkos::sqrt(LocCplToOcn(Idx[Duu10n], ICell));
           // Limit sea ice basal pressure (Pa) to 5 m of seawater equivalent
           const Real SeaIcePressure = Kokkos::min(
               LocCplToOcn(Idx[Bpress], ICell), Real(MaxSeaIcePressure));
