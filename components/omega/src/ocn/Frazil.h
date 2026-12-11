@@ -168,15 +168,15 @@ class FrazilMelt {
       // this check on AccMIce and E should be done in the calling function, but
       // is here for safety we can do a better implementation of the checks
 
-      if (AccMIce <= 0.0_Real || AccMLiq <= 0.0_Real ||
+      // AccMLiq is zero, not positive, when Phi is zero
+      if (AccMIce <= 0.0_Real || AccMLiq < 0.0_Real ||
           AccEIce >= 0.0_Real) { // below calculations assume sign
          ABORT_ERROR("FrazilMelt: Invalid accumulator signs: AccMIce={}, "
                      "AccMLiq={}, AccELiq={}, AccEIce={}",
                      AccMIce, AccMLiq, AccELiq, AccEIce);
       }
 
-      if (AccMIce <= Eps ||
-          AccMLiq <= Eps) { // skipping melt calculation for noise-level AccMIce
+      if (AccMIce <= Eps) { // skipping melt calculation for noise-level AccMIce
          HTend = 0.0_Real;
          TTend = 0.0_Real;
          STend = 0.0_Real;
@@ -262,7 +262,7 @@ class FrazilFormation {
    FrazilFormation();
 
    /// Parameters for FrazilFormation (set by yaml file)
-   Real Phi;              ///< liquid mass fraction of new frazil (0 < Phi < 1)
+   Real Phi;              ///< liquid mass fraction of new frazil (0 <= Phi < 1)
    Real LayerMassFracMax; ///< layer mass fraction limit for thickness tendency
 
    //   The functor for FrazilFormation takes as inputs:
