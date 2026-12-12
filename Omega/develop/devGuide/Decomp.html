@@ -264,6 +264,14 @@ or CellsOnVertex for that edge/vertex. The remaining connectivity arrays
 are the redistributed to match the edge and vertex distributions. Halos
 are filled to ensure all necessary edge and vertex information for the
 cell decomposition (and cell halos) are present in the subdomain.</p>
+<p>After partitioning and constructing the local connectivity, Decomp can reorder
+owned elements to improve cache locality. The <code class="docutils literal notranslate"><span class="pre">ReorderMethod</span></code> configuration
+option selects <code class="docutils literal notranslate"><span class="pre">RCM</span></code> (the default) or <code class="docutils literal notranslate"><span class="pre">None</span></code>. RCM builds a graph from owned
+cells, performs a breadth-first traversal starting at low-degree cells, visits
+neighbors in increasing degree order, then reverses the traversal. Edge and
+vertex orderings are derived from the reordered cell connectivity. The
+permutations reorder owned entries and update remote halo indices and
+connectivity references; they do not change element ownership or global IDs.</p>
 <p>After the call to the Decomp initialization routine, a Decomp named
 Default has been created and can be retrieved with</p>
 <div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">Decomp</span><span class="w"> </span><span class="o">*</span><span class="n">DefDecomp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">Decomp</span><span class="o">::</span><span class="n">getDefault</span><span class="p">();</span>

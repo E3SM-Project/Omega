@@ -234,11 +234,11 @@ without the need to communicate.</p>
 libraries that can partition unstructured domains in a way that also optimizes
 communication. More details on the mesh, connectivity and partitioning can be
 found in the <a class="reference internal" href="../devGuide/Decomp.html#omega-dev-decomp"><span class="std std-ref">Developer’s Guide</span></a>.</p>
-<p>There are two parameters that are set by the user in the input configuration
-file. These are:</p>
+<p>The decomposition options are set in the input configuration file:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">Decomp</span><span class="p">:</span>
 <span class="w">   </span><span class="nt">HaloWidth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
 <span class="w">   </span><span class="nt">DecompMethod</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MetisKWay</span>
+<span class="w">   </span><span class="nt">ReorderMethod</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RCM</span>
 </pre></div>
 </div>
 <p>The HaloWidth is set to be able to compute all of the baroclinic terms in a
@@ -250,6 +250,10 @@ decomposition methods for Omega. The serial form (MetisKWay) is typically
 faster for small meshes and decompositions. The ParMetisKWay option is a
 parallel form that is faster and requires less memory than the serial option.
 Note that the two methods will not result in the same partition.</p>
+<p>After partitioning, <code class="docutils literal notranslate"><span class="pre">ReorderMethod</span></code> controls the local ordering of owned cells,
+edges, and vertices. <code class="docutils literal notranslate"><span class="pre">RCM</span></code> applies the Reverse Cuthill-McKee ordering to improve
+cache locality and is the default; <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves the partition’s ordering
+unchanged.</p>
 <p>An input mesh file must be provided that contains at a minimum</p>
 <ul class="simple">
 <li><p>the total number of cells, edges and vertices (NCells, NEdges, NVertices)</p></li>
