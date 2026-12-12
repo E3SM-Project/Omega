@@ -122,7 +122,9 @@ void initVertAdvTest() {
    IO::init(DefComm);
 
    // Create the default decomposition (initializes the decomposition)
-   Decomp::init();
+   // Do not allow element reordering, since this test arbitraly chooses
+   // elements with index 0
+   Decomp::init("", false);
 
    // Initialize streams
    Field::init(ModelClock);
@@ -181,6 +183,7 @@ int main(int argc, char *argv[]) {
       // Only need to test within one column or along one edge and with one
       // tracer
       DefVertAdv->NCellsOwned = 1;
+      DefVertAdv->NCellsHalo0 = 1;
       DefVertAdv->NCellsAll   = 1;
       DefVertAdv->NEdgesOwned = 1;
       DefVertAdv->NEdgesAll   = 1;

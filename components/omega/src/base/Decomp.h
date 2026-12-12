@@ -27,6 +27,11 @@
 ///    #    - MetisKWay
 ///    #    - ParMetisKway (Parallel implementation of KWay)
 ///    DecompMethod: MetisKWay
+///    # Method to use for reordering owned cells, edges, and vertices
+///    # Currently supported options are:
+///    #    - None
+///    #    - RCM (default)
+///    ReorderMethod: RCM
 /// \EndConfigInput
 //
 //===----------------------------------------------------------------------===//
@@ -47,17 +52,30 @@ namespace OMEGA {
 /// the adjacency graph.
 
 /// Supported partitioning methods
-enum PartMethod {
-   PartMethodUnknown,      ///< Unknown or undefined method
-   PartMethodMetisKWay,    ///< Metis K-way partitioning (default)
-   PartMethodParMetisKWay, ///< parallel version of K-way partitioning
-   PartMethodMetisRB       ///< Metis recursive bisection (not yet supported)
+enum class PartitioningMethod {
+   Unknown,      ///< Unknown or undefined method
+   MetisKWay,    ///< Metis K-way partitioning (default)
+   ParMetisKWay, ///< parallel version of K-way partitioning
+   MetisRB       ///< Metis recursive bisection (not yet supported)
+};
+
+/// Supported reordering methods for cache locality
+enum class ReorderingMethod {
+   Unknown, ///< Unknown or undefined method
+   None,    ///< No reordering
+   RCM      ///< Reverse Cuthill–McKee algorithm
 };
 
 /// Translates an input string for partition method option to the
 /// enum for later use
-PartMethod getPartMethodFromStr(
+PartitioningMethod getPartitioningMethodFromStr(
     const std::string &InMethod ///< [in] choice of partition method
+);
+
+/// Translates an input string for reordering method option to the
+/// enum for later use
+ReorderingMethod getReorderingMethodFromStr(
+    const std::string &InMethod ///< [in] choice of reordering method
 );
 
 /// Initial linear distribution of the NGlobal cells, edges or vertices of a
@@ -215,13 +233,43 @@ class Decomp {
        const std::vector<I4> &EdgesOnVertexInit  ///< [in] edges at each vertex
    );
 
+   /// Reorder owned elements and update halo indices and connectivity.
+   void reorderElements(ReorderingMethod ReorderMethod, const MachEnv *Env);
+
+   /// Return an old-to-new owned-cell permutation using Reverse Cuthill-McKee.
+   std::vector<I4> createCellPermRCM();
+
+   /// Build edge and vertex permutations from reordered cell connectivity.
+   void createEdgeVertexPermutations(std::vector<I4> &EdgePerm,
+                                     std::vector<I4> &VertexPerm);
+
+   /// Reorder owned cell entries and update cell references and halo indices.
+   void reorderCellArrays(const std::vector<I4> &CellPerm,
+                          const MachEnv *InEnv ///< [in] MachEnv with MPI info
+   );
+
+   /// Reorder owned edge entries and update edge references and halo indices.
+   void reorderEdgeArrays(const std::vector<I4> &EdgePerm,
+                          const MachEnv *InEnv ///< [in] MachEnv with MPI info
+   );
+
+   /// Reorder owned vertex entries and update vertex references and halo
+   /// indices.
+   void reorderVertexArrays(const std::vector<I4> &VertexPerm,
+                            const MachEnv *InEnv ///< [in] MachEnv with MPI info
+   );
+
+   /// Return the maximum local-index distance across owned cell neighbors.
+   int computeBandwidth();
+
    /// Construct a new decomposition across an input MachEnv with
    /// NPart partitions of a mesh that is read from a mesh file.
    Decomp(const std::string &Name, ///< [in] Name for new decomposition
           const MachEnv *InEnv,    ///< [in] MachEnv for the new partition
           I4 NParts,               ///< [in] num of partitions for new decomp
-          PartMethod Method,       ///< [in] method for partitioning
-          I4 InHaloWidth,          ///< [in] width of halo in new decomp
+          PartitioningMethod PartMethod,   ///< [in] method for partitioning
+          ReorderingMethod ReorderMethod,  ///< [in] method for reordering
+          I4 InHaloWidth,                  ///< [in] width of halo in new decomp
           const std::string &MeshFileName_ ///< [in] name of file with mesh info
    );
 
@@ -332,7 +380,8 @@ class Decomp {
    /// Initializes Omega decomposition info and creates the default
    /// decomposition based on the default MachEnv and configuration
    /// options.
-   static void init(const std::string &InMeshFileName = "");
+   static void init(const std::string &InMeshFileName = "",
+                    bool AllowReordering              = true);
 
    // Creates a new decomposition using the constructor and puts it in the
    // AllDecomps map
@@ -340,8 +389,9 @@ class Decomp {
    create(const std::string &Name, ///< [in] Name for new decomposition
           const MachEnv *Env,      ///< [in] MachEnv for the new partition
           I4 NParts,               ///< [in] num of partitions for new decomp
-          PartMethod Method,       ///< [in] method for partitioning
-          I4 HaloWidth,            ///< [in] width of halo in new decomp
+          PartitioningMethod PartMethod,  ///< [in] method for partitioning
+          ReorderingMethod ReorderMethod, ///< [in] method for reordering
+          I4 HaloWidth,                   ///< [in] width of halo in new decomp
           const std::string &MeshFileName ///< [in] name of file with mesh info
    );
 
