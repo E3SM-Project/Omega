@@ -28,6 +28,16 @@
 #include <limits>
 #include <vector>
 
+namespace {
+// Names of the write-only fields for the mesh connectivity, counts and global
+// IDs (see HorzMesh::defineConnectivityFields)
+const std::vector<std::string> ConnectivityFieldNames = {
+    "IndexToCellID", "IndexToEdgeID",     "IndexToVertexID", "NEdgesOnCell",
+    "NEdgesOnEdge",  "CellsOnCell",       "EdgesOnCell",     "VerticesOnCell",
+    "CellsOnEdge",   "EdgesOnEdge",       "VerticesOnEdge",  "CellsOnVertex",
+    "EdgesOnVertex", "NEdgesReconOnCell", "ReconStencilCell"};
+} // namespace
+
 namespace OMEGA {
 
 // create the static class members
@@ -142,6 +152,24 @@ HorzMesh::HorzMesh(const std::string &Name, //< [in] Name for new mesh
    // read populates the arrays attached to these fields.
    defineMeshFields();
 
+   // Add the connectivity, counts and global IDs to the mesh fields so that a
+   // file written with them is a valid mesh. These come from the
+   // decomposition and are not read with the other mesh fields, so they are
+   // only needed if a stream writes them. Otherwise, the copies of the
+   // connectivity with global IDs that Decomp keeps for this are freed.
+   std::string MeshSuffix = MeshName == "Default" ? "" : MeshName;
+   std::vector<std::string> WrittenNames = ConnectivityFieldNames;
+   WrittenNames.push_back("HorzMeshIn" + MeshSuffix);
+   if (IOStream::isInWriteStream(WrittenNames))
+      defineConnectivityFields(MeshDecomp);
+   else
+      MeshDecomp->freeGlobalConnectivity();
+
+   // Any file containing a mesh field gets the global mesh attributes
+   for (const auto &MeshFieldName :
+        FieldGroup::getFieldListFromGroup("HorzMeshIn" + MeshSuffix))
+      Field::get(MeshFieldName)->setGlobalMetaField(MeshMetaName);
+
    // Read the input mesh stream to fill most of the fields
    // Some global mesh attributes are needed - we define both current
    // and older MPAS names for back compatibility
@@ -232,6 +260,20 @@ HorzMesh::HorzMesh(const std::string &Name, //< [in] Name for new mesh
       }
    } else {
       ABORT_ERROR("OnSphere or on_a_sphere missing from mesh file");
+   }
+
+   // Record the global mesh attributes so that they are written to any file
+   // containing the mesh fields, which must carry them to be read back in as
+   // a mesh. The MPAS names are used, as in mesh files, and the values are
+   // the double-precision values read from the mesh file.
+   std::shared_ptr<Field> MeshMeta = Field::get(MeshMetaName);
+   MeshMeta->addMetadata("on_a_sphere", std::string(OnSphere ? "YES" : "NO"));
+   MeshMeta->addMetadata("is_periodic", std::string(IsPeriodic ? "YES" : "NO"));
+   if (OnSphere)
+      MeshMeta->addMetadata("sphere_radius", TmpRadius);
+   if (IsPeriodic) {
+      MeshMeta->addMetadata("x_period", TmpXPeriod);
+      MeshMeta->addMetadata("y_period", TmpYPeriod);
    }
 
    // Complete read arrays (fill halos and duplicate on host)
@@ -633,6 +675,99 @@ void HorzMesh::computeMedianCellWidth() {
 } // end computeMedianCellWidth
 
 //------------------------------------------------------------------------------
+// Create write-only fields for the mesh connectivity, counts and global IDs.
+// Decomp reads the connectivity from the mesh file and converts it to local
+// (zero-based) indices for its decomposition, deriving NEdgesOnCell rather
+// than reading it, so these fields are not read with the other mesh fields.
+// Instead, they are attached to the global IDs of each cell, edge and vertex,
+// the counts, and the copies of the connectivity with global IDs that Decomp
+// keeps for this purpose. These hold the one-based global IDs of the MPAS
+// mesh specification with 0 for a missing neighbor, so that any file written
+// with the mesh fields is a valid mesh. The arrays are attached as they are,
+// without copies, and only the entries for owned cells, edges and vertices
+// are written.
+void HorzMesh::defineConnectivityFields(
+    Decomp *MeshDecomp // [in] decomposition for this mesh
+) {
+
+   if (!MeshDecomp->hasGlobalConnectivity())
+      ABORT_ERROR("HorzMesh {}: cannot write the mesh connectivity because "
+                  "another mesh on the same decomposition freed it",
+                  MeshName);
+
+   std::string MeshSuffix = MeshName == "Default" ? "" : MeshName;
+   auto MeshGroupIn       = FieldGroup::get("HorzMeshIn" + MeshSuffix);
+
+   // Creates a write-only field, adds it to the mesh group and attaches an
+   // existing array without filling it with the fill value. Attaching without
+   // filling does not record the fill value, which writing needs, so it is
+   // added here.
+   auto defineField =
+       [&](const std::string &FieldName, const std::string &Description,
+           const std::vector<std::string> &DimNames, const auto &Array) {
+          auto NewField = Field::create(FieldName,   // field name
+                                        Description, // long name
+                                        "",          // units
+                                        "",          // CF standard name
+                                        0,           // min valid value
+                                        std::numeric_limits<I4>::max(), // max
+                                        static_cast<int>(DimNames.size()),
+                                        DimNames, // dimension names
+                                        false     // not time dependent
+          );
+          NewField->setWriteOnly(true);
+          MeshGroupIn->addField(FieldName);
+          NewField->attachData(Array, false);
+          NewField->addMetadata("_FillValue", FillValue<I4>);
+       };
+
+   defineField("IndexToCellID", "Global ID of each cell", {"NCells"},
+               MeshDecomp->CellIDH);
+   defineField("IndexToEdgeID", "Global ID of each edge", {"NEdges"},
+               MeshDecomp->EdgeIDH);
+   defineField("IndexToVertexID", "Global ID of each vertex", {"NVertices"},
+               MeshDecomp->VertexIDH);
+   defineField("NEdgesOnCell", "Number of edges on each cell", {"NCells"},
+               NEdgesOnCellH);
+   defineField("NEdgesOnEdge",
+               "Number of edges around the cells on either side of each edge",
+               {"NEdges"}, NEdgesOnEdgeH);
+   defineField("CellsOnCell", "Global IDs of the cells neighboring each cell",
+               {"NCells", "MaxEdges"}, MeshDecomp->CellsOnCellGlobH);
+   defineField("EdgesOnCell", "Global IDs of the edges on each cell",
+               {"NCells", "MaxEdges"}, MeshDecomp->EdgesOnCellGlobH);
+   defineField("VerticesOnCell", "Global IDs of the vertices on each cell",
+               {"NCells", "MaxEdges"}, MeshDecomp->VerticesOnCellGlobH);
+   defineField("CellsOnEdge",
+               "Global IDs of the cells on either side of each edge",
+               {"NEdges", "MaxCellsOnEdge"}, MeshDecomp->CellsOnEdgeGlobH);
+   defineField("EdgesOnEdge",
+               "Global IDs of the edges around the cells on either side of "
+               "each edge",
+               {"NEdges", "MaxEdges2"}, MeshDecomp->EdgesOnEdgeGlobH);
+   defineField("VerticesOnEdge",
+               "Global IDs of the vertices at either end of each edge",
+               {"NEdges", "MaxCellsOnEdge"}, MeshDecomp->VerticesOnEdgeGlobH);
+   defineField("CellsOnVertex", "Global IDs of the cells sharing each vertex",
+               {"NVertices", "VertexDegree"}, MeshDecomp->CellsOnVertexGlobH);
+   defineField("EdgesOnVertex", "Global IDs of the edges sharing each vertex",
+               {"NVertices", "VertexDegree"}, MeshDecomp->EdgesOnVertexGlobH);
+
+   // The vector reconstruction stencil is only on spherical meshes
+   if (OnSphere) {
+      defineField("NEdgesReconOnCell",
+                  "Number of edges in the vector reconstruction stencil of "
+                  "each cell",
+                  {"NCells"}, NEdgesReconOnCellH);
+      defineField("ReconStencilCell",
+                  "Global IDs of the edges in the vector reconstruction "
+                  "stencil of each cell",
+                  {"NCells", "MaxEdges2"}, MeshDecomp->ReconStencilCellGlobH);
+   }
+
+} // end defineConnectivityFields
+
+//------------------------------------------------------------------------------
 // Finish filling arrays read from a file by filling halos and copying to host
 void HorzMesh::completeReadArrays() {
 
@@ -760,6 +895,12 @@ void HorzMesh::defineMeshFields() {
 
    std::string MeshGroupName = "HorzMeshIn" + MeshSuffix;
    auto MeshGroupIn          = FieldGroup::create(MeshGroupName);
+
+   // Create a metadata-only field for the global mesh attributes. These are
+   // added once they have been read from the mesh file (see the constructor)
+   // and are written to any file that contains a mesh field.
+   MeshMetaName = "HorzMeshMeta" + MeshSuffix;
+   Field::create(MeshMetaName);
 
    // Check whether the file name in the input stream matches that of
    // the Decomp. They are typically different only for unit testing where

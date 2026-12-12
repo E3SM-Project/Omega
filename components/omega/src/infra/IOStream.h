@@ -106,6 +106,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace OMEGA {
 
@@ -323,6 +324,16 @@ class IOStream {
    //---------------------------------------------------------------------------
    // Retrieve the Alarm for a given stream
    static Alarm *getAlarm(const std::string &StreamName ///< [in] name of stream
+   );
+
+   //---------------------------------------------------------------------------
+   /// Determines whether the contents of any write stream list one of the
+   /// given names (fields or field groups) as they appear in the stream
+   /// configuration. Group names are expanded when a stream is validated, so
+   /// this is meant for use during initialization, before validation, to
+   /// decide whether fields that are only needed for output must be created.
+   static bool
+   isInWriteStream(const std::vector<std::string> &Names ///< [in] names
    );
 
    //---------------------------------------------------------------------------
