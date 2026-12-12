@@ -19,6 +19,7 @@
 #include "Eos.h"
 #include "Field.h"
 #include "FillValues.h"
+#include "FloatExcept.h"
 #include "HorzMesh.h"
 #include "IO.h"
 #include "IOStream.h"
@@ -1615,11 +1616,13 @@ void vertMixTest() {
 int main(int argc, char *argv[]) {
 
    MPI_Init(&argc, &argv);
+   enableFloatExceptionsInTests();
    Kokkos::initialize(argc, argv);
    Pacer::initialize(MPI_COMM_WORLD);
    Pacer::setPrefix("Omega:");
 
    vertMixTest();
+   disableFloatExceptions();
 
    LOG_INFO("------ Vertical Mixing Unit Tests Successful ------");
    Kokkos::finalize();
