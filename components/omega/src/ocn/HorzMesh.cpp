@@ -28,6 +28,16 @@
 #include <limits>
 #include <vector>
 
+namespace {
+// Names of the write-only fields for the mesh connectivity, counts and global
+// IDs (see HorzMesh::defineConnectivityFields)
+const std::vector<std::string> ConnectivityFieldNames = {
+    "IndexToCellID", "IndexToEdgeID",     "IndexToVertexID", "NEdgesOnCell",
+    "NEdgesOnEdge",  "CellsOnCell",       "EdgesOnCell",     "VerticesOnCell",
+    "CellsOnEdge",   "EdgesOnEdge",       "VerticesOnEdge",  "CellsOnVertex",
+    "EdgesOnVertex", "NEdgesReconOnCell", "ReconStencilCell"};
+} // namespace
+
 namespace OMEGA {
 
 // create the static class members
@@ -143,12 +153,19 @@ HorzMesh::HorzMesh(const std::string &Name, //< [in] Name for new mesh
    defineMeshFields();
 
    // Add the connectivity, counts and global IDs to the mesh fields so that a
-   // file written with them is a valid mesh. These are computed from the
-   // decomposition, not read with the other mesh fields.
-   defineConnectivityFields(MeshDecomp);
+   // file written with them is a valid mesh. These come from the
+   // decomposition and are not read with the other mesh fields, so they are
+   // only needed if a stream writes them. Otherwise, the copies of the
+   // connectivity with global IDs that Decomp keeps for this are freed.
+   std::string MeshSuffix = MeshName == "Default" ? "" : MeshName;
+   std::vector<std::string> WrittenNames = ConnectivityFieldNames;
+   WrittenNames.push_back("HorzMeshIn" + MeshSuffix);
+   if (IOStream::isInWriteStream(WrittenNames))
+      defineConnectivityFields(MeshDecomp);
+   else
+      MeshDecomp->freeGlobalConnectivity();
 
    // Any file containing a mesh field gets the global mesh attributes
-   std::string MeshSuffix = MeshName == "Default" ? "" : MeshName;
    for (const auto &MeshFieldName :
         FieldGroup::getFieldListFromGroup("HorzMeshIn" + MeshSuffix))
       Field::get(MeshFieldName)->setGlobalMetaField(MeshMetaName);
@@ -662,23 +679,32 @@ void HorzMesh::computeMedianCellWidth() {
 // Decomp reads the connectivity from the mesh file and converts it to local
 // (zero-based) indices for its decomposition, deriving NEdgesOnCell rather
 // than reading it, so these fields are not read with the other mesh fields.
-// Instead, they are filled here from the global-ID copies Decomp keeps, as
-// the one-based global IDs of the MPAS mesh specification with 0 for a
-// missing neighbor, so that any file written with the mesh fields is a valid
-// mesh. Only the entries for owned cells, edges and vertices are written.
+// Instead, they are attached to the global IDs of each cell, edge and vertex,
+// the counts, and the copies of the connectivity with global IDs that Decomp
+// keeps for this purpose. These hold the one-based global IDs of the MPAS
+// mesh specification with 0 for a missing neighbor, so that any file written
+// with the mesh fields is a valid mesh. The arrays are attached as they are,
+// without copies, and only the entries for owned cells, edges and vertices
+// are written.
 void HorzMesh::defineConnectivityFields(
     Decomp *MeshDecomp // [in] decomposition for this mesh
 ) {
 
+   if (!MeshDecomp->hasGlobalConnectivity())
+      ABORT_ERROR("HorzMesh {}: cannot write the mesh connectivity because "
+                  "another mesh on the same decomposition freed it",
+                  MeshName);
+
    std::string MeshSuffix = MeshName == "Default" ? "" : MeshName;
    auto MeshGroupIn       = FieldGroup::get("HorzMeshIn" + MeshSuffix);
 
-   // Creates a write-only field, adds it to the mesh group and attaches its
-   // array. Attaching fills the array with the fill value, so it must come
-   // before the array is filled below.
+   // Creates a write-only field, adds it to the mesh group and attaches an
+   // existing array without filling it with the fill value. Attaching without
+   // filling does not record the fill value, which writing needs, so it is
+   // added here.
    auto defineField =
        [&](const std::string &FieldName, const std::string &Description,
-           const std::vector<std::string> &DimNames, auto &Array) {
+           const std::vector<std::string> &DimNames, const auto &Array) {
           auto NewField = Field::create(FieldName,   // field name
                                         Description, // long name
                                         "",          // units
@@ -691,122 +717,52 @@ void HorzMesh::defineConnectivityFields(
           );
           NewField->setWriteOnly(true);
           MeshGroupIn->addField(FieldName);
-          NewField->attachData(Array);
+          NewField->attachData(Array, false);
+          NewField->addMetadata("_FillValue", FillValue<I4>);
        };
 
-   IndexToCellIDOut   = HostArray1DI4("IndexToCellID", NCellsSize);
-   IndexToEdgeIDOut   = HostArray1DI4("IndexToEdgeID", NEdgesSize);
-   IndexToVertexIDOut = HostArray1DI4("IndexToVertexID", NVerticesSize);
-   NEdgesOnCellOut    = HostArray1DI4("NEdgesOnCell", NCellsSize);
-   NEdgesOnEdgeOut    = HostArray1DI4("NEdgesOnEdge", NEdgesSize);
-   CellsOnCellOut     = HostArray2DI4("CellsOnCell", NCellsSize, MaxEdges);
-   EdgesOnCellOut     = HostArray2DI4("EdgesOnCell", NCellsSize, MaxEdges);
-   VerticesOnCellOut  = HostArray2DI4("VerticesOnCell", NCellsSize, MaxEdges);
-   CellsOnEdgeOut = HostArray2DI4("CellsOnEdge", NEdgesSize, MaxCellsOnEdge);
-   EdgesOnEdgeOut = HostArray2DI4("EdgesOnEdge", NEdgesSize, MaxEdges2);
-   VerticesOnEdgeOut =
-       HostArray2DI4("VerticesOnEdge", NEdgesSize, MaxCellsOnEdge);
-   CellsOnVertexOut =
-       HostArray2DI4("CellsOnVertex", NVerticesSize, VertexDegree);
-   EdgesOnVertexOut =
-       HostArray2DI4("EdgesOnVertex", NVerticesSize, VertexDegree);
-
    defineField("IndexToCellID", "Global ID of each cell", {"NCells"},
-               IndexToCellIDOut);
+               MeshDecomp->CellIDH);
    defineField("IndexToEdgeID", "Global ID of each edge", {"NEdges"},
-               IndexToEdgeIDOut);
+               MeshDecomp->EdgeIDH);
    defineField("IndexToVertexID", "Global ID of each vertex", {"NVertices"},
-               IndexToVertexIDOut);
+               MeshDecomp->VertexIDH);
    defineField("NEdgesOnCell", "Number of edges on each cell", {"NCells"},
-               NEdgesOnCellOut);
+               NEdgesOnCellH);
    defineField("NEdgesOnEdge",
                "Number of edges around the cells on either side of each edge",
-               {"NEdges"}, NEdgesOnEdgeOut);
+               {"NEdges"}, NEdgesOnEdgeH);
    defineField("CellsOnCell", "Global IDs of the cells neighboring each cell",
-               {"NCells", "MaxEdges"}, CellsOnCellOut);
+               {"NCells", "MaxEdges"}, MeshDecomp->CellsOnCellGlobH);
    defineField("EdgesOnCell", "Global IDs of the edges on each cell",
-               {"NCells", "MaxEdges"}, EdgesOnCellOut);
+               {"NCells", "MaxEdges"}, MeshDecomp->EdgesOnCellGlobH);
    defineField("VerticesOnCell", "Global IDs of the vertices on each cell",
-               {"NCells", "MaxEdges"}, VerticesOnCellOut);
+               {"NCells", "MaxEdges"}, MeshDecomp->VerticesOnCellGlobH);
    defineField("CellsOnEdge",
                "Global IDs of the cells on either side of each edge",
-               {"NEdges", "MaxCellsOnEdge"}, CellsOnEdgeOut);
+               {"NEdges", "MaxCellsOnEdge"}, MeshDecomp->CellsOnEdgeGlobH);
    defineField("EdgesOnEdge",
                "Global IDs of the edges around the cells on either side of "
                "each edge",
-               {"NEdges", "MaxEdges2"}, EdgesOnEdgeOut);
+               {"NEdges", "MaxEdges2"}, MeshDecomp->EdgesOnEdgeGlobH);
    defineField("VerticesOnEdge",
                "Global IDs of the vertices at either end of each edge",
-               {"NEdges", "MaxCellsOnEdge"}, VerticesOnEdgeOut);
+               {"NEdges", "MaxCellsOnEdge"}, MeshDecomp->VerticesOnEdgeGlobH);
    defineField("CellsOnVertex", "Global IDs of the cells sharing each vertex",
-               {"NVertices", "VertexDegree"}, CellsOnVertexOut);
+               {"NVertices", "VertexDegree"}, MeshDecomp->CellsOnVertexGlobH);
    defineField("EdgesOnVertex", "Global IDs of the edges sharing each vertex",
-               {"NVertices", "VertexDegree"}, EdgesOnVertexOut);
-
-   // Decomp keeps the connectivity with global IDs (one-based) for writing,
-   // since its local arrays lose the IDs of neighbors outside this task's
-   // owned and halo entries. An invalid or missing entry is written as 0.
-   I4 NCellsGlob = MeshDecomp->NCellsGlobal;
-   I4 NEdgesGlob = MeshDecomp->NEdgesGlobal;
-   I4 NVrtxGlob  = MeshDecomp->NVerticesGlobal;
-   auto validID  = [](I4 ID, I4 NGlobal) {
-      return (ID > 0 and ID <= NGlobal) ? ID : 0;
-   };
-
-   for (int Cell = 0; Cell < NCellsAll; ++Cell) {
-      IndexToCellIDOut(Cell) = MeshDecomp->CellIDH(Cell);
-      NEdgesOnCellOut(Cell)  = NEdgesOnCellH(Cell);
-      for (int I = 0; I < MaxEdges; ++I) {
-         CellsOnCellOut(Cell, I) =
-             validID(MeshDecomp->CellsOnCellGlobH(Cell, I), NCellsGlob);
-         EdgesOnCellOut(Cell, I) =
-             validID(MeshDecomp->EdgesOnCellGlobH(Cell, I), NEdgesGlob);
-         VerticesOnCellOut(Cell, I) =
-             validID(MeshDecomp->VerticesOnCellGlobH(Cell, I), NVrtxGlob);
-      }
-   }
-   for (int Edge = 0; Edge < NEdgesAll; ++Edge) {
-      IndexToEdgeIDOut(Edge) = MeshDecomp->EdgeIDH(Edge);
-      NEdgesOnEdgeOut(Edge)  = NEdgesOnEdgeH(Edge);
-      for (int I = 0; I < MaxCellsOnEdge; ++I) {
-         CellsOnEdgeOut(Edge, I) =
-             validID(MeshDecomp->CellsOnEdgeGlobH(Edge, I), NCellsGlob);
-         VerticesOnEdgeOut(Edge, I) =
-             validID(MeshDecomp->VerticesOnEdgeGlobH(Edge, I), NVrtxGlob);
-      }
-      for (int I = 0; I < MaxEdges2; ++I)
-         EdgesOnEdgeOut(Edge, I) =
-             validID(MeshDecomp->EdgesOnEdgeGlobH(Edge, I), NEdgesGlob);
-   }
-   for (int Vrtx = 0; Vrtx < NVerticesAll; ++Vrtx) {
-      IndexToVertexIDOut(Vrtx) = MeshDecomp->VertexIDH(Vrtx);
-      for (int I = 0; I < VertexDegree; ++I) {
-         CellsOnVertexOut(Vrtx, I) =
-             validID(MeshDecomp->CellsOnVertexGlobH(Vrtx, I), NCellsGlob);
-         EdgesOnVertexOut(Vrtx, I) =
-             validID(MeshDecomp->EdgesOnVertexGlobH(Vrtx, I), NEdgesGlob);
-      }
-   }
+               {"NVertices", "VertexDegree"}, MeshDecomp->EdgesOnVertexGlobH);
 
    // The vector reconstruction stencil is only on spherical meshes
    if (OnSphere) {
-      NEdgesReconOnCellOut = HostArray1DI4("NEdgesReconOnCell", NCellsSize);
-      ReconStencilCellOut =
-          HostArray2DI4("ReconStencilCell", NCellsSize, MaxEdges2);
       defineField("NEdgesReconOnCell",
                   "Number of edges in the vector reconstruction stencil of "
                   "each cell",
-                  {"NCells"}, NEdgesReconOnCellOut);
+                  {"NCells"}, NEdgesReconOnCellH);
       defineField("ReconStencilCell",
                   "Global IDs of the edges in the vector reconstruction "
                   "stencil of each cell",
-                  {"NCells", "MaxEdges2"}, ReconStencilCellOut);
-      for (int Cell = 0; Cell < NCellsAll; ++Cell) {
-         NEdgesReconOnCellOut(Cell) = NEdgesReconOnCellH(Cell);
-         for (int I = 0; I < MaxEdges2; ++I)
-            ReconStencilCellOut(Cell, I) =
-                validID(MeshDecomp->ReconStencilCellGlobH(Cell, I), NEdgesGlob);
-      }
+                  {"NCells", "MaxEdges2"}, MeshDecomp->ReconStencilCellGlobH);
    }
 
 } // end defineConnectivityFields

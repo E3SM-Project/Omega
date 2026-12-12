@@ -163,6 +163,23 @@ Alarm *IOStream::getAlarm(const std::string &StreamName ///< [in] name of stream
 }
 
 //------------------------------------------------------------------------------
+// Determines whether the contents of any write stream list one of the given
+// names (fields or field groups) as they appear in the stream configuration
+bool IOStream::isInWriteStream(
+    const std::vector<std::string> &Names ///< [in] field or group names
+) {
+   for (const auto &[StreamName, StreamPtr] : AllStreams) {
+      if (StreamPtr->Mode != IO::ModeWrite)
+         continue;
+      for (const auto &Name : Names) {
+         if (StreamPtr->Contents.count(Name) > 0)
+            return true;
+      }
+   }
+   return false;
+}
+
+//------------------------------------------------------------------------------
 // Changes the filename associated with a stream (eg during unit testing)
 void IOStream::changeFilename(
     const std::string &StreamName, ///< [in] name of stream to modify

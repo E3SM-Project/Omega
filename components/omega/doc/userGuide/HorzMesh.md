@@ -73,9 +73,12 @@ the counts ``NEdgesOnCell`` and ``NEdgesOnEdge``, the global IDs
 sphere, the reconstruction stencil (``NEdgesReconOnCell`` and
 ``ReconStencilCell``). As in the MPAS mesh specification, the connectivity
 holds one-based global IDs, with 0 for a missing neighbor.
-Omega does not read these connectivity variables through the ``HorzMeshIn``
-stream: the decomposition reads the connectivity itself (under either the
-Omega or the older MPAS names, e.g. ``cellsOnCell``) and computes the counts.
+Omega does not read these variables through the ``HorzMeshIn`` stream: the
+decomposition reads the connectivity, ``NEdgesOnEdge`` and the reconstruction
+stencil itself (under either the Omega or the older MPAS names, e.g.
+``cellsOnCell``) and computes ``NEdgesOnCell``. Omega only keeps what it needs
+to write these variables if a write stream in the configuration has
+``HorzMeshIn``, or one of these variables, in its contents.
 
 In the future, the Mesh class will optionally compute internally those fields
 the specification marks as *could be computed internally* — the areas, lengths,

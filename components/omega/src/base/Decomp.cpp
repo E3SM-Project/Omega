@@ -686,31 +686,38 @@ Decomp::Decomp(
    rearrangeVertexArrays(InEnv, CellsOnVertexInit, EdgesOnVertexInit);
    TimerFlag = Pacer::stop("Decomp rearrange vertices", 2) && TimerFlag;
 
+   // Keep copies of the connectivity with global IDs for writing the mesh,
+   // since translating to local indices loses the IDs of any neighbors
+   // outside this task's owned and halo entries. As in the MPAS mesh
+   // specification, invalid or missing entries are 0 in the copies. HorzMesh
+   // frees them (see freeGlobalConnectivity) if no stream writes the mesh.
+   auto copyGlobal = [](const HostArray2DI4 &Array, I4 NGlobal) {
+      HostArray2DI4 Copy(Array.label() + "Glob", Array.extent(0),
+                         Array.extent(1));
+      for (int I = 0; I < Array.extent_int(0); ++I) {
+         for (int J = 0; J < Array.extent_int(1); ++J) {
+            I4 ID      = Array(I, J);
+            Copy(I, J) = (ID > 0 and ID <= NGlobal) ? ID : 0;
+         }
+      }
+      return Copy;
+   };
+   CellsOnCellGlobH    = copyGlobal(CellsOnCellH, NCellsGlobal);
+   EdgesOnCellGlobH    = copyGlobal(EdgesOnCellH, NEdgesGlobal);
+   VerticesOnCellGlobH = copyGlobal(VerticesOnCellH, NVerticesGlobal);
+   CellsOnEdgeGlobH    = copyGlobal(CellsOnEdgeH, NCellsGlobal);
+   EdgesOnEdgeGlobH    = copyGlobal(EdgesOnEdgeH, NEdgesGlobal);
+   VerticesOnEdgeGlobH = copyGlobal(VerticesOnEdgeH, NVerticesGlobal);
+   CellsOnVertexGlobH  = copyGlobal(CellsOnVertexH, NCellsGlobal);
+   EdgesOnVertexGlobH  = copyGlobal(EdgesOnVertexH, NEdgesGlobal);
+   if (OnSphere)
+      ReconStencilCellGlobH = copyGlobal(ReconStencilCellH, NEdgesGlobal);
+
    // Convert global addresses to local addresses. Create the global to
    // local address ordered maps to simplify and optimize searches.
    // Invalid/non-existent edges have been assigned NXxGlobal+1 and we want
    // to map that to the local NXxAll+1 (NXxSize). We insert that value
    // first in the map so that later attempts to change will be ignored.
-
-   // Keep copies of the connectivity with global IDs for writing the mesh,
-   // since translating to local indices loses the IDs of any neighbors
-   // outside this task's owned and halo entries
-   auto copyHost = [](const HostArray2DI4 &Array) {
-      HostArray2DI4 Copy(Array.label() + "Glob", Array.extent(0),
-                         Array.extent(1));
-      deepCopy(Copy, Array);
-      return Copy;
-   };
-   CellsOnCellGlobH    = copyHost(CellsOnCellH);
-   EdgesOnCellGlobH    = copyHost(EdgesOnCellH);
-   VerticesOnCellGlobH = copyHost(VerticesOnCellH);
-   CellsOnEdgeGlobH    = copyHost(CellsOnEdgeH);
-   EdgesOnEdgeGlobH    = copyHost(EdgesOnEdgeH);
-   VerticesOnEdgeGlobH = copyHost(VerticesOnEdgeH);
-   CellsOnVertexGlobH  = copyHost(CellsOnVertexH);
-   EdgesOnVertexGlobH  = copyHost(EdgesOnVertexH);
-   if (OnSphere)
-      ReconStencilCellGlobH = copyHost(ReconStencilCellH);
 
    TimerFlag = Pacer::start("Decomp construct global to local", 2) && TimerFlag;
    std::map<I4, I4> GlobToLocCell;
@@ -995,6 +1002,28 @@ void Decomp::clear() {
    DefaultDecomp = nullptr; // prevent dangling pointer
 
 } // end decomp clear
+
+//------------------------------------------------------------------------------
+// Frees the copies of the connectivity with global IDs, which are only needed
+// to write the mesh
+void Decomp::freeGlobalConnectivity() {
+   CellsOnCellGlobH      = HostArray2DI4();
+   EdgesOnCellGlobH      = HostArray2DI4();
+   VerticesOnCellGlobH   = HostArray2DI4();
+   CellsOnEdgeGlobH      = HostArray2DI4();
+   EdgesOnEdgeGlobH      = HostArray2DI4();
+   VerticesOnEdgeGlobH   = HostArray2DI4();
+   CellsOnVertexGlobH    = HostArray2DI4();
+   EdgesOnVertexGlobH    = HostArray2DI4();
+   ReconStencilCellGlobH = HostArray2DI4();
+}
+
+//------------------------------------------------------------------------------
+// Determines whether the copies of the connectivity with global IDs are still
+// available
+bool Decomp::hasGlobalConnectivity() const {
+   return CellsOnCellGlobH.is_allocated();
+}
 
 // Retrieval functions
 //------------------------------------------------------------------------------

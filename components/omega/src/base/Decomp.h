@@ -331,8 +331,9 @@ class Decomp {
    // The connectivity above with global (one-based) IDs rather than local
    // indices, as read from the mesh file, kept on the host for writing the
    // mesh. Unlike the local arrays, these keep the IDs of neighbors outside
-   // this task's owned and halo entries. Invalid or missing entries are
-   // NCellsGlobal+1 (NEdgesGlobal+1, NVerticesGlobal+1).
+   // this task's owned and halo entries. As in the MPAS mesh specification,
+   // invalid or missing entries are 0. They are empty once
+   // freeGlobalConnectivity has been called.
    HostArray2DI4 CellsOnCellGlobH;      ///< global IDs of cells on cell
    HostArray2DI4 EdgesOnCellGlobH;      ///< global IDs of edges on cell
    HostArray2DI4 VerticesOnCellGlobH;   ///< global IDs of vertices on cell
@@ -370,6 +371,14 @@ class Decomp {
 
    /// Clear - removes all defined decompositions to clean up
    static void clear();
+
+   /// Frees the copies of the connectivity with global IDs (the *GlobH
+   /// arrays), which are only needed to write the mesh
+   void freeGlobalConnectivity();
+
+   /// Determines whether the copies of the connectivity with global IDs are
+   /// still available (see freeGlobalConnectivity)
+   bool hasGlobalConnectivity() const;
 
    // Retrieval functions
 
