@@ -290,7 +290,9 @@ velocity. The <code class="docutils literal notranslate"><span class="pre">Total
 includes corrections applied to the <code class="docutils literal notranslate"><span class="pre">VerticalPseudoVelocity</span></code>. The <code class="docutils literal notranslate"><span class="pre">VertFlux</span></code> and
 <code class="docutils literal notranslate"><span class="pre">LowOrderVertFlux</span></code> store tracer fluxes at layer interfaces. The specific
 numerical algorithms to compute these fluxes are chosen by the user through
-configuration options.</p>
+configuration options. <code class="docutils literal notranslate"><span class="pre">LowOrderVertFlux</span></code> is only allocated, and only
+registered as a field in the <code class="docutils literal notranslate"><span class="pre">VertAdv</span></code> group, when flux-corrected transport is
+enabled.</p>
 </section>
 <section id="methods">
 <h2>Methods<a class="headerlink" href="#methods" title="Permalink to this heading"></a></h2>
