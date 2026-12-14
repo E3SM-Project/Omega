@@ -63,9 +63,9 @@ enum class CoriolisTendMode {
 /// velocity, and tracer tendencies within the timestepping algorithm.
 class Tendencies {
  public:
-   using CustomTendencyType =
-       std::function<void(Array2DReal, const OceanState *,
-                          const AuxiliaryState *, int, int, TimeInstant)>;
+   using CustomTendencyType = std::function<void(
+       Array2DReal, const OceanState *, const AuxiliaryState *, int, int,
+       const TimeInstant &)>;
    // Arrays for accumulating tendencies
    Array2DReal PseudoThicknessTend;
    Array2DReal NormalVelocityTend;
@@ -119,31 +119,34 @@ class Tendencies {
                                          const AuxiliaryState *AuxState,
                                          const Array3DReal &TracerArray,
                                          int ThickTimeLevel, int VelTimeLevel,
-                                         TimeInstant Time, TimeInterval ProjDt);
+                                         const TimeInstant &Time,
+                                         const TimeInterval &ProjDt);
    void computeVelocityTendencies(const OceanState *State,
                                   const AuxiliaryState *AuxState,
                                   const Array3DReal &TracerArray,
                                   int ThickTimeLevel, int VelTimeLevel,
-                                  int TracerTimeLevel, TimeInstant Time,
-                                  TimeInterval ProjDt);
+                                  int TracerTimeLevel, const TimeInstant &Time,
+                                  const TimeInterval &ProjDt);
    void computeTracerTendencies(const OceanState *State,
                                 const AuxiliaryState *AuxState,
                                 const Array3DReal &TracerArray,
                                 int ThickTimeLevel, int VelTimeLevel,
-                                TimeInstant Time, TimeInterval ProjDt,
+                                const TimeInstant &Time,
+                                const TimeInterval &ProjDt,
                                 Real FinalUpdateWeight = 1.0_Real);
    void computeAllTendencies(const OceanState *State,
                              const AuxiliaryState *AuxState,
                              const Array3DReal &TracerArray, int ThickTimeLevel,
                              int VelTimeLevel, int TracerTimeLevel,
-                             TimeInstant Time, TimeInterval ProjDt,
+                             const TimeInstant &Time,
+                             const TimeInterval &ProjDt,
                              Real FinalUpdateWeight = 1.0_Real);
 
    void computeAllTendenciesOnly(const OceanState *State,
                                  const AuxiliaryState *AuxState,
                                  const Array3DReal &TracerArray,
                                  int ThickTimeLevel, int VelTimeLevel,
-                                 int TracerTimeLevel, TimeInstant Time,
+                                 int TracerTimeLevel, const TimeInstant &Time,
                                  Real FinalUpdateWeight = 1.0_Real);
 
    void computePseudoThicknessTendenciesOnly(const OceanState *State,
@@ -160,7 +163,7 @@ class Tendencies {
                                     const AuxiliaryState *AuxState,
                                     const Array3DReal &TracerArray,
                                     int ThickTimeLevel, int VelTimeLevel,
-                                    TimeInstant Time,
+                                    const TimeInstant &Time,
                                     Real FinalUpdateWeight = 1.0_Real);
    void computeCoriolisAccelerationOnEdge(
        const Array2DReal &Tend,          ///< [inout] velocity tendency
@@ -181,16 +184,16 @@ class Tendencies {
 
    // Create a non-default group of tendencies
    static Tendencies *
-   create(const std::string &Name, ///< [in] Name for tendencies
-          const HorzMesh *Mesh,    ///< [in] Horizontal mesh
-          VertCoord *VCoord,       ///< [in] Vertical coordinate
-          VertAdv *VAdv,           ///< [in] Vertical advection
-          PressureGrad *PGrad,     ///< [in] Pressure gradient
-          Eos *EqState,            ///< [in] Equation of state
-          VertMix *VMix,           ///< [in] Vertical mixing
-          int NTracersIn,          ///< [in] Number of tracers
-          TimeInterval TimeStep,   ///< [in] Time step
-          Config *Options,         ///< [in] Configuration options
+   create(const std::string &Name,      ///< [in] Name for tendencies
+          const HorzMesh *Mesh,         ///< [in] Horizontal mesh
+          VertCoord *VCoord,            ///< [in] Vertical coordinate
+          VertAdv *VAdv,                ///< [in] Vertical advection
+          PressureGrad *PGrad,          ///< [in] Pressure gradient
+          Eos *EqState,                 ///< [in] Equation of state
+          VertMix *VMix,                ///< [in] Vertical mixing
+          int NTracersIn,               ///< [in] Number of tracers
+          const TimeInterval &TimeStep, ///< [in] Time step
+          Config *Options,              ///< [in] Configuration options
           CustomTendencyType CustomThicknessTend = CustomTendencyType{},
           CustomTendencyType CustomVelocityTend  = CustomTendencyType{});
 
@@ -223,16 +226,16 @@ class Tendencies {
 
  private:
    // Construct a new tendency object
-   Tendencies(const std::string &Name, ///< [in] Name for tendencies
-              const HorzMesh *Mesh,    ///< [in] Horizontal mesh
-              VertCoord *VCoord,       ///< [in] Vertical coordinate
-              VertAdv *VAdv,           ///< [in] Vertical advection
-              PressureGrad *PGrad,     ///< [in] Pressure gradient
-              Eos *EqState,            ///< [in] Equation of state
-              VertMix *VMix,           ///< [in] Vertical mixing
-              int NTracersIn,          ///< [in] Number of tracers
-              TimeInterval TimeStep,   ///< [in] Time step
-              Config *Options,         ///< [in] Configuration options
+   Tendencies(const std::string &Name,      ///< [in] Name for tendencies
+              const HorzMesh *Mesh,         ///< [in] Horizontal mesh
+              VertCoord *VCoord,            ///< [in] Vertical coordinate
+              VertAdv *VAdv,                ///< [in] Vertical advection
+              PressureGrad *PGrad,          ///< [in] Pressure gradient
+              Eos *EqState,                 ///< [in] Equation of state
+              VertMix *VMix,                ///< [in] Vertical mixing
+              int NTracersIn,               ///< [in] Number of tracers
+              const TimeInterval &TimeStep, ///< [in] Time step
+              Config *Options,              ///< [in] Configuration options
               CustomTendencyType InCustomThicknessTend,
               CustomTendencyType InCustomVelocityTend);
 

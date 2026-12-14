@@ -318,7 +318,12 @@ who have an `omega_dev` conda environment can delete it.
   `// cppcheck-suppress checkId` for `cppcheck`. Each suppression gives a brief
   reason on the same or the preceding line (Requirement 2.7).
 - A check that is noisy across the whole code base is disabled in the
-  configuration rather than suppressed line by line.
+  configuration rather than suppressed line by line. `cppcheck`'s
+  `useInitializationList` is disabled this way: fixing its findings would
+  restructure most of Omega's constructors for a negligible gain. The
+  `cppcheck` suppressions file can also disable a check for a group of files,
+  such as its cross-file one-definition-rule check for the tests, each of
+  which is a separate executable.
 
 The configuration files are the authoritative list of enabled checks. The
 developer's guide ({ref}`omega-dev-linting`) explains how to run the tools and
@@ -331,13 +336,18 @@ Each stage leaves `develop` clean for every check that is enabled (Requirement
 
 1. **Tool baseline.** Pin LLVM 23, switch `clang-format` to the pinned hook,
    remove unused tools from the environment, and reformat.
-2. **Fixes for issues found during evaluation.** These include
-   `[[noreturn]]` on `OMEGA::Error::abort()`, logging macros that behave as
-   single statements, compile-time type selection in global reductions, a
-   test range check that can never fail, and null-pointer checks that continue
-   after logging an error.
-3. **`cppcheck`.** Enable the warning-level checks with their fixes, followed
-   closely by the performance checks with theirs.
+2. **Fixes for `cppcheck`'s findings.** These include the issues found during
+   evaluation: `[[noreturn]]` on `OMEGA::Error::abort()`, logging macros that
+   behave as single statements, compile-time type selection in global
+   reductions, a test range check that can never fail, and null-pointer checks
+   that continue after logging an error. They also include what `cppcheck`'s
+   warning and performance checks report on `develop`: default initializers
+   for members that could be left uninitialized, and strings, `Config` and
+   time types passed and returned by const reference. All of Omega's source
+   changes for `cppcheck` are made in this stage, so that they are tested
+   together.
+3. **`cppcheck`.** Add the hook and its configuration, with the warning and
+   performance checks enabled. This stage changes no source code.
 4. **`clang-tidy`.** Drop the conda fallback (Section 4.5). Add the lint
    project, the `tidy` pixi environment (moving `clang-tools` and `clang`
    there from the default environment), `.clang-tidy`, the CI workflow, the

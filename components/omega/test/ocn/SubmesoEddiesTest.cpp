@@ -97,7 +97,7 @@ KOKKOS_FUNCTION Real shapeFunctionDeriv(Real Z, Real H) {
    }
 }
 
-Error initSubmesoEddiesTest(MPI_Comm Comm, const std::string MeshFile,
+Error initSubmesoEddiesTest(MPI_Comm Comm, const std::string &MeshFile,
                             int NVertLayers) {
    Error Err;
 
@@ -686,7 +686,8 @@ Error testEddyVelocity(const Array2DReal &GeomZInterfaceEdge,
    return Err;
 }
 
-Error testSubmesoEddies(MPI_Comm Comm, std::string MeshFile, int NVertLayers) {
+Error testSubmesoEddies(MPI_Comm Comm, const std::string &MeshFile,
+                        int NVertLayers) {
    Error Err;
 
    // Initialize Omega modules needed for this test

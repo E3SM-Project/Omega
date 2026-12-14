@@ -142,7 +142,7 @@ template <typename ArrayT> class ExtractRegionOp : public AnalysisOperator {
       std::string RegionName = MaskFieldName;
       if (RegionName.size() > 4 &&
           RegionName.substr(RegionName.size() - 4) == "Mask") {
-         RegionName = RegionName.substr(0, RegionName.size() - 4);
+         RegionName.resize(RegionName.size() - 4);
       }
 
       std::string OutputFieldName =

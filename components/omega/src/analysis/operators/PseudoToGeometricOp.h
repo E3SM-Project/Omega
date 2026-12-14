@@ -70,8 +70,8 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    /// the output Field. The output Field name is constructed as InputName +
    /// "_Geometric".
    PseudoToGeometricOp(const std::vector<std::string>
-                           &UpstreamNames, ///< [in] input field names
-                       Config Options      ///< [in] operator config
+                           &UpstreamNames,   ///< [in] input field names
+                       const Config &Options ///< [in] operator config
                        )
        : AnalysisOperator("PseudoToGeometric") {
 
@@ -355,7 +355,7 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    /// interpolation of SpecVol.
    struct HorizInterpFunctor {
       Array2DReal SpecVolData;
-      IndexSpace IndexSpaceType;
+      IndexSpace IndexSpaceType{};
       Array2DI4 CellsOnEdge;
       Array2DI4 CellsOnVertex;
       I4 VertexDegree;
@@ -402,7 +402,7 @@ template <typename ArrayT> class PseudoToGeometricOp : public AnalysisOperator {
    I4 NVertSize;
 
    /// Type of horizontal index space (cell, edge, or vertex)
-   IndexSpace IndexSpaceType;
+   IndexSpace IndexSpaceType{};
 
    /// Connectivity: cells adjacent to each edge (for edge-based fields)
    Array2DI4 CellsOnEdge;

@@ -24,7 +24,7 @@ static std::string stripDefault(const std::string &Name) {
 // fields with IOStreams
 AuxiliaryState::AuxiliaryState(const std::string &Name, const HorzMesh *Mesh,
                                Halo *MeshHalo, VertCoord *VCoord, VertAdv *VAdv,
-                               int NTracers, TimeInterval TimeStep)
+                               int NTracers, const TimeInterval &TimeStep)
     : Mesh(Mesh), MeshHalo(MeshHalo), VCoord(VCoord), VAdv(VAdv),
       Name(stripDefault(Name)), KineticAux(stripDefault(Name), Mesh, VCoord),
       PseudoThicknessAux(stripDefault(Name), Mesh, VCoord),
@@ -207,7 +207,7 @@ void AuxiliaryState::computeTransportVelocity(
 // Compute the auxiliary variables needed for pseudo-thickness equation
 void AuxiliaryState::computePseudoThicknessAux(
     const OceanState *State, const Array3DReal &TracerArray, int ThickTimeLevel,
-    int VelTimeLevel, const TimeInterval ProjDt) const {
+    int VelTimeLevel, const TimeInterval &ProjDt) const {
 
    Array2DReal PseudoThickCell = State->getPseudoThickness(ThickTimeLevel);
    Array2DReal NormalVelEdge   = State->getNormalVelocity(VelTimeLevel);
@@ -248,7 +248,7 @@ void AuxiliaryState::computePseudoThicknessAux(
 void AuxiliaryState::computeMomAux(const OceanState *State,
                                    const Array3DReal &TracerArray,
                                    int ThickTimeLevel, int VelTimeLevel,
-                                   const TimeInterval ProjDt) const {
+                                   const TimeInterval &ProjDt) const {
 
    Array2DReal PseudoThickCell = State->getPseudoThickness(ThickTimeLevel);
    Array2DReal NormalVelEdge   = State->getNormalVelocity(VelTimeLevel);
@@ -365,7 +365,7 @@ void AuxiliaryState::computeMomAux(const OceanState *State,
 void AuxiliaryState::computeTracerAux(const OceanState *State,
                                       const Array3DReal &TracerArray,
                                       int ThickTimeLevel, int VelTimeLevel,
-                                      const TimeInterval ProjDt) const {
+                                      const TimeInterval &ProjDt) const {
 
    OMEGA_SCOPE(LocPseudoThicknessAux, PseudoThicknessAux);
    OMEGA_SCOPE(LocTracerAux, TracerAux);
@@ -438,7 +438,7 @@ void AuxiliaryState::computeTracerAux(const OceanState *State,
 void AuxiliaryState::computeAll(const OceanState *State,
                                 const Array3DReal &TracerArray,
                                 int ThickTimeLevel, int VelTimeLevel,
-                                const TimeInterval ProjDt) const {
+                                const TimeInterval &ProjDt) const {
    Array2DReal PseudoThickCell = State->getPseudoThickness(ThickTimeLevel);
    Array2DReal NormalVelEdge   = State->getNormalVelocity(VelTimeLevel);
 
@@ -498,13 +498,13 @@ void AuxiliaryState::computeAll(const OceanState *State,
 
 void AuxiliaryState::computeAll(const OceanState *State,
                                 const Array3DReal &TracerArray, int TimeLevel,
-                                const TimeInterval ProjDt) const {
+                                const TimeInterval &ProjDt) const {
    computeAll(State, TracerArray, TimeLevel, TimeLevel, ProjDt);
 }
 
 void AuxiliaryState::computePseudoThicknessTracerAux(
     const OceanState *State, const Array3DReal &TracerArray, int ThickTimeLevel,
-    int VelTimeLevel, const TimeInterval ProjDt,
+    int VelTimeLevel, const TimeInterval &ProjDt,
     const Array2DReal &TransportVelocityAdd) const {
 
    Array2DReal PseudoThickCell = State->getPseudoThickness(ThickTimeLevel);
@@ -582,7 +582,7 @@ AuxiliaryState *AuxiliaryState::create(const std::string &Name,
                                        const HorzMesh *Mesh, Halo *MeshHalo,
                                        VertCoord *VCoord, VertAdv *VAdv,
                                        const int NTracers,
-                                       TimeInterval TimeStep) {
+                                       const TimeInterval &TimeStep) {
    OMEGA_REQUIRE(
        Mesh, "Null HorzMesh pointer in AuxiliaryState::create with Name = {}",
        Name);

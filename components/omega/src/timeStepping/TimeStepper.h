@@ -256,7 +256,7 @@ class TimeStepper {
    );
 
    /// Get name of time stepper from instance
-   std::string getName() const;
+   const std::string &getName() const;
 
    /// Get type (enum) of time stepper from instance
    TimeStepperType getType() const;
@@ -265,22 +265,22 @@ class TimeStepper {
    int getNTimeLevels() const;
 
    /// Get time step
-   TimeInterval getTimeStep() const;
+   const TimeInterval &getTimeStep() const;
 
    /// Get start option
    TimeStepperStartType getStartType() const;
 
    /// Get start time
-   TimeInstant getStartTime() const;
+   const TimeInstant &getStartTime() const;
 
    /// Get stop option
    TimeStepperStopType getStopType() const;
 
    /// Get stop time
-   TimeInstant getStopTime() const;
+   const TimeInstant &getStopTime() const;
 
    /// Get duration of run segment
-   TimeInterval getDuration() const;
+   const TimeInterval &getDuration() const;
 
    /// Get a pointer to the clock
    Clock *getClock();
@@ -304,33 +304,33 @@ class TimeStepper {
    /// Updates state using tendency terms
    /// State1(TimeLevel1) = State2(TimeLevel2) + Coeff * Tend
    void updateStateByTend(
-       OceanState *State1, ///< [out] updated state
-       int TimeLevel1,     ///< [in] time level index for new time
-       OceanState *State2, ///< [in] state data for current time
-       int TimeLevel2,     ///< [in] time level index for current time
-       TimeInterval Coeff  ///< [in] time-related coeff for tendency
+       OceanState *State1,       ///< [out] updated state
+       int TimeLevel1,           ///< [in] time level index for new time
+       OceanState *State2,       ///< [in] state data for current time
+       int TimeLevel2,           ///< [in] time level index for current time
+       const TimeInterval &Coeff ///< [in] time-related coeff for tendency
    ) const;
 
    /// Updates pseudo-thickness using tendency terms
    /// PseudoThickness1(TimeLevel1) = PseudoThickness2(TimeLevel2) +
    ///                               Coeff * PseudoThicknessTend
    void updateThicknessByTend(
-       OceanState *State1, ///< [out] updated pseudo-thickness in state
-       int TimeLevel1,     ///< [in] time level index for new time
-       OceanState *State2, ///< [in] state (thickness) for current time
-       int TimeLevel2,     ///< [in] time level index for current time
-       TimeInterval Coeff  ///< [in] time-related coeff for tendency
+       OceanState *State1,       ///< [out] updated pseudo-thickness in state
+       int TimeLevel1,           ///< [in] time level index for new time
+       OceanState *State2,       ///< [in] state (thickness) for current time
+       int TimeLevel2,           ///< [in] time level index for current time
+       const TimeInterval &Coeff ///< [in] time-related coeff for tendency
    ) const;
 
    /// Updates velocity using tendency terms
    /// NormalVelocity1(TimeLevel1) = NormalVelocity2(TimeLevel2) +
    ///                               Coeff * NormalVelocityTend
    void updateVelocityByTend(
-       OceanState *State1, ///< [out] updated state (velocity)
-       int TimeLevel1,     ///< [in] time level index for new time
-       OceanState *State2, ///< [in] state (velocity) for current time
-       int TimeLevel2,     ///< [in] time level index for current time
-       TimeInterval Coeff  ///< [in] time-related coeff for tendency
+       OceanState *State1,       ///< [out] updated state (velocity)
+       int TimeLevel1,           ///< [in] time level index for new time
+       OceanState *State2,       ///< [in] state (velocity) for current time
+       int TimeLevel2,           ///< [in] time level index for current time
+       const TimeInterval &Coeff ///< [in] time-related coeff for tendency
    ) const;
 
    /// Resets the pseudo-thickness at the working time level to the initial
@@ -366,11 +366,11 @@ class TimeStepper {
    void updateTracersByTend(
        const Array3DReal &NextTracers, ///< [out] updated tracers
        const Array3DReal &CurTracers,  ///< [in]  current tracers
-       OceanState *State1, ///< [in] state (thickness) at updated time
-       int TimeLevel1,     ///< [in] time level index for new time
-       OceanState *State2, ///< [in] state (thickness) for current time
-       int TimeLevel2,     ///< [in] time level index for current time
-       TimeInterval Coeff  ///< [in] time-related coeff for tendency
+       OceanState *State1,       ///< [in] state (thickness) at updated time
+       int TimeLevel1,           ///< [in] time level index for new time
+       OceanState *State2,       ///< [in] state (thickness) for current time
+       int TimeLevel2,           ///< [in] time level index for current time
+       const TimeInterval &Coeff ///< [in] time-related coeff for tendency
    ) const;
 
    /// couple tracer array to pseudo-thickness
@@ -385,7 +385,7 @@ class TimeStepper {
    /// each Runge-Kutta stage
    void accumulateTracersUpdate(
        const Array3DReal &AccumTracer, ///< [inout] accumulated tracers
-       TimeInterval Coeff ///< [in] time-related coeff for accumulation
+       const TimeInterval &Coeff ///< [in] time-related coeff for accumulation
    ) const;
 
    /// normalize tracer array so final array stores concentrations
@@ -461,21 +461,21 @@ class TimeStepper {
    mutable I8 StepCount = 0;
 
    /// Prescribe state configuration
-   PrescribeStateType PrescribeThicknessMode;
-   PrescribeStateType PrescribeVelocityMode;
+   PrescribeStateType PrescribeThicknessMode{};
+   PrescribeStateType PrescribeVelocityMode{};
 
    // Pointers to objects needed by every time stepper
-   Tendencies *Tend;         /// Ptr to tendency terms
-   AuxiliaryState *AuxState; /// Ptr to auxiliary state data
-   HorzMesh *Mesh;           /// Ptr to horizontal mesh info
-   VertCoord *VCoord;        /// Ptr to vertical coordinate
-   Halo *MeshHalo;           /// Ptr to defined halos
+   Tendencies *Tend{};         /// Ptr to tendency terms
+   AuxiliaryState *AuxState{}; /// Ptr to auxiliary state data
+   HorzMesh *Mesh{};           /// Ptr to horizontal mesh info
+   VertCoord *VCoord{};        /// Ptr to vertical coordinate
+   Halo *MeshHalo{};           /// Ptr to defined halos
 
    // Flag that indicates prepareFirstStep has been called
    bool PrepareFirstStepCalled = false;
 
    // Time step projection factor of the first time stepper stage
-   Real FirstProjFactor;
+   Real FirstProjFactor{};
 
    /// Reset frazil fluxes accumulated across the current outer ocean step.
    void resetFrazilFluxes() const;

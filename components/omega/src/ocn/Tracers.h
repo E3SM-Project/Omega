@@ -171,8 +171,8 @@ class Tracers {
 
    /// check if a tracer is a member of group by tracer index
    static bool
-   isGroupMemberByIndex(const I4 TracerIndex,       ///< [in] tracer index
-                        const std::string GroupName ///< [in] group name
+   isGroupMemberByIndex(const I4 TracerIndex,        ///< [in] tracer index
+                        const std::string &GroupName ///< [in] group name
    );
 
    /// check if a tracer is a member of group by tracer name

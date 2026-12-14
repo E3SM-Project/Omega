@@ -42,21 +42,21 @@ class SubmesoEddies {
    // Public member variables
 
    // Enable the parametrization
-   bool Enable;
+   bool Enable{};
 
    // Parametrization constants
 
    // Minimum width of submesoscale fronts
-   Real LfMin;
+   Real LfMin{};
 
    // Efficiency coefficient
-   Real Ce;
+   Real Ce{};
 
    // Maximum edge length
-   Real DsMax;
+   Real DsMax{};
 
    // Time scale constant
-   Real Tau;
+   Real Tau{};
 
    // Buoyancy gradient
    Array2DReal GradBuoyEdgeInterface;

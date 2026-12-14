@@ -267,7 +267,7 @@ class Config {
 
    /// Adds a complete subconfiguration to an existing configuration
    /// Aborts if the group already exists
-   void add(const Config SubConfig ///< [in] Config to add
+   void add(const Config &SubConfig ///< [in] Config to add
    );
 
    /// Adds a new variable to a configuration

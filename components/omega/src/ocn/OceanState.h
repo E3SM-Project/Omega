@@ -200,7 +200,7 @@ class OceanState {
 
    static OceanState *getDefault();
 
-   static OceanState *get(std::string name);
+   static OceanState *get(const std::string &name);
 
 }; // end class OceanState
 

@@ -96,26 +96,26 @@ AnalysisOperator::~AnalysisOperator() {
 
 //------------------------------------------------------------------------------
 // Returns the operator type name (e.g., "SpatialMax", "TimeMean")
-const std::string AnalysisOperator::getOperatorType() {
+const std::string &AnalysisOperator::getOperatorType() {
    return OperatorTypeName;
 } // end getOperatorType
 
 //------------------------------------------------------------------------------
 // Returns the unique instance name for this operator (e.g.,
 // "Temperature_SpatialMean")
-const std::string AnalysisOperator::getName() {
+const std::string &AnalysisOperator::getName() {
    return InstanceName;
 } // end getName
 
 //------------------------------------------------------------------------------
 // Returns the list of input field names required by this operator
-const std::vector<std::string> AnalysisOperator::getInputFieldNames() {
+const std::vector<std::string> &AnalysisOperator::getInputFieldNames() {
    return InputNames;
 } // end getInputFieldNames
 
 //------------------------------------------------------------------------------
 // Returns the list of output field names produced by this operator
-const std::vector<std::string> AnalysisOperator::getOutputFieldNames() {
+const std::vector<std::string> &AnalysisOperator::getOutputFieldNames() {
    return OutputNames;
 } // end getOutputFieldNames
 

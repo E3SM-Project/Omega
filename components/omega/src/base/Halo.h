@@ -82,13 +82,13 @@ class Halo {
 
    const Decomp *MyDecomp{nullptr}; /// Pointer to decomposition object
 
-   I4 NNghbr;           /// number of neighboring tasks
-   I4 MyTask;           /// local MPI Task ID
-   I4 HaloWidth;        /// cell width of halo
-   I4 NumLayers;        /// number of halo layers for current exchange
-   I4 TotSize;          /// Array size at each mesh element for current exchange
-   MPI_Comm MyComm;     /// MPI communicator handle
-   MeshElement CurElem; /// index space of current array
+   I4 NNghbr;       /// number of neighboring tasks
+   I4 MyTask;       /// local MPI Task ID
+   I4 HaloWidth;    /// cell width of halo
+   I4 NumLayers;    /// number of halo layers for current exchange
+   I4 TotSize{};    /// Array size at each mesh element for current exchange
+   MPI_Comm MyComm; /// MPI communicator handle
+   MeshElement CurElem{}; /// index space of current array
 
    /// Forward Declaration of Neighbor class, defined below
    class Neighbor;
@@ -116,7 +116,7 @@ class Halo {
       /// Array containing number of mesh elements in each halo layer
       std::vector<I4> NHalo;
       /// Total number of elements in ExchList, sum of NList
-      I4 NTot;
+      I4 NTot{};
       /// Host and device arrays containing starting indices in the
       /// buffer for each halo layer
       HostArray1DI4 OffsetsH;
@@ -130,7 +130,7 @@ class Halo {
       /// The constructor for the ExchList class takes as input an array of
       /// vectors, each containing a list of indices to be sent or received for
       /// each halo layer for a particular neighbor
-      ExchList(const std::vector<std::vector<I4>> List);
+      ExchList(const std::vector<std::vector<I4>> &List);
 
       /// Empty constructor for ExchList class
       ExchList();
@@ -291,7 +291,7 @@ class Halo {
    static Halo *getDefault();
 
    /// Retrieves a pointer to a Halo object by Name
-   static Halo *get(std::string Name ///< [in] name of halo to retrieve
+   static Halo *get(const std::string &Name ///< [in] name of halo to retrieve
    );
 
    /// Retrieves MPI communicator from a Halo object

@@ -587,7 +587,7 @@ OceanState *OceanState::getDefault() { return OceanState::DefaultOceanState; }
 
 //------------------------------------------------------------------------------
 // Get state by name
-OceanState *OceanState::get(const std::string Name ///< [in] Name of state
+OceanState *OceanState::get(const std::string &Name ///< [in] Name of state
 ) {
 
    // look for an instance of this name

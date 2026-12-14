@@ -39,7 +39,7 @@ class RungeKutta4Stepper : public TimeStepper {
    static constexpr int NStages = 4;
 
    /// Provisional state
-   OceanState *ProvisState;
+   OceanState *ProvisState{};
 
    /// Provisional tracers
    Array3DReal ProvisTracers;

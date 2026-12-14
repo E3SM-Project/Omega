@@ -135,7 +135,7 @@ SfcCoupling *SfcCoupling::getDefault() {
 }
 
 // Get a surface coupling object by name
-SfcCoupling *SfcCoupling::get(const std::string Name) {
+SfcCoupling *SfcCoupling::get(const std::string &Name) {
    // look for an instance of this name
    auto it = AllSfcCoupling.find(Name);
 
@@ -156,7 +156,7 @@ SfcCoupling *SfcCoupling::get(const std::string Name) {
 SfcCoupling::~SfcCoupling() {}
 
 // Remove surface coupling object by name
-void SfcCoupling::erase(const std::string Name) { AllSfcCoupling.erase(Name); }
+void SfcCoupling::erase(const std::string &Name) { AllSfcCoupling.erase(Name); }
 
 // Remove all surface coupling objects
 void SfcCoupling::clear() {

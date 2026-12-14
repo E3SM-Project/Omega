@@ -45,7 +45,7 @@ class AnalysisGroup {
    virtual ~AnalysisGroup() = default;
 
    /// Returns the name of this AnalysisGroup instance
-   std::string getName();
+   const std::string &getName();
 
    /// Groups operator chains by output period and type (time reduction vs.
    /// instantaneous output intervals), validates temporal reduction periods
@@ -66,8 +66,8 @@ class AnalysisGroup {
    struct OpChainInfo {
       std::string ChainStr; ///< Operator instance name (output Field name)
       std::string FreqStr;  ///< Period/frequency string (e.g., "1Day", "6Hour")
-      bool IsTimeReduction; ///< true for temporal reduction; false for
-                            ///< instantaneous output
+      bool IsTimeReduction{}; ///< true for temporal reduction; false for
+                              ///< instantaneous output
    };
 
    /// Aggregated metadata for a single output stream within this AnalysisGroup.
@@ -76,9 +76,9 @@ class AnalysisGroup {
    /// Created by grouping OpChainInfo objects in createAnalysisGroupStreams().
    struct StreamInfo {
       std::vector<std::string> OpNames; ///< Operator instance names to include
-      std::string FreqStr;  ///< Period/frequency string (e.g., "1Day", "6Hour")
-      bool IsTimeReduction; ///< true for temporal reduction; false for
-                            ///< instantaneous output
+      std::string FreqStr; ///< Period/frequency string (e.g., "1Day", "6Hour")
+      bool IsTimeReduction{}; ///< true for temporal reduction; false for
+                              ///< instantaneous output
    };
 
    /// Sets the IOName metadata on an output Field so IOStream writes it under
