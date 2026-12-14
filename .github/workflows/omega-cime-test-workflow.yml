@@ -44,9 +44,11 @@ permissions:
   contents: read
 
 jobs:
-  # Inputdata depends only on the grid and compset, so download it once and share it
-  # with the test jobs through the Actions cache. Starts from the latest cache and
-  # fetches only what is missing, so changes to the input files are picked up.
+  # Download the inputdata of every test once and share it with the test jobs through the
+  # Actions cache. Starts from the latest cache and fetches only what is missing, so
+  # changes to the input files are picked up. The tests are set up as create_test would,
+  # PEM's second case with half the tasks included, so the list of files matches what
+  # they run with.
   cache-inputdata:
     if: ${{ !github.event.pull_request.draft &&
             github.repository == 'E3SM-Project/Omega' }}
@@ -61,6 +63,8 @@ jobs:
       key: ${{ steps.key.outputs.key }}
     env:
       IMAGE: ghcr.io/e3sm-project/e3sm-image:gnu13-openmpi4
+      # Keep in sync with the tests in cime-test's matrix
+      TESTS: ERS_D_Ln5 PEM_D_Ln5 PET_D_Ln5
     steps:
       - name: Checkout Code Repository
         uses: actions/checkout@v7
@@ -88,13 +92,17 @@ jobs:
         run: |
           mkdir -p inputdata scratch
           sudo chown -R 1000:1000 . inputdata scratch
+          tests=()
+          for test in $TESTS; do
+            tests+=("$test.${{ matrix.grid_compset }}")
+          done
           rc=0
           docker run --rm \
             -v "$PWD:/projects/e3sm/work/Omega" \
             -v "$PWD/inputdata:/projects/e3sm/data/inputdata" \
             -v "$PWD/scratch:/home/e3sm/e3sm_scratch" \
             "$IMAGE" bash -l /projects/e3sm/work/Omega/components/omega/ci/get-inputdata.sh \
-            "${{ matrix.grid_compset }}" \
+            "${tests[@]}" \
             || rc=$?
           sudo chown -R "$(id -u):$(id -g)" . inputdata scratch
           exit "$rc"
@@ -162,7 +170,8 @@ jobs:
             components/mpas-seaice/src/icepack \
             components/omega/external
 
-      # Saved by cache-inputdata; anything missing is downloaded by the test
+      # Saved by cache-inputdata. Anything missing is downloaded by the test, which then
+      # fails at the end (see below).
       - name: Restore cached inputdata
         uses: actions/cache/restore@v6
         with:
@@ -177,8 +186,10 @@ jobs:
       # As the image's default user (uid 1000). The runner's own uid is 1001, so hand it
       # what the test writes to, and take it back after for the logs.
       - name: Run CIME test
+        id: run-test
         run: |
           mkdir -p inputdata scratch
+          (cd inputdata && find . -type f | sort) > "$RUNNER_TEMP/inputdata-before.txt"
           sudo chown -R 1000:1000 . inputdata scratch
           rc=0
           docker run --rm --shm-size=1g \
@@ -190,6 +201,23 @@ jobs:
             || rc=$?
           sudo chown -R "$(id -u):$(id -g)" . inputdata scratch
           exit "$rc"
+
+      # The test jobs never save to the cache, so a file the test had to download (from
+      # LCRC) means cache-inputdata missed it, and the test would fail whenever the server
+      # is down. Fail here even if the test passed, so that is fixed in get-inputdata.sh.
+      - name: Check that no inputdata was downloaded
+        if: ${{ !cancelled() && steps.run-test.outcome != 'skipped' }}
+        run: |
+          (cd inputdata && find . -type f | sort) > "$RUNNER_TEMP/inputdata-after.txt"
+          new=$(comm -13 "$RUNNER_TEMP/inputdata-before.txt" "$RUNNER_TEMP/inputdata-after.txt")
+          if [ -n "$new" ]; then
+            while read -r f; do
+              echo "::error::inputdata not in the cache, downloaded by the test: ${f#./}"
+            done <<< "$new"
+            echo "get-inputdata.sh does not download everything this test needs"
+            exit 1
+          fi
+          echo "all inputdata came from the cache"
 
       # Into the job log rather than an artifact, so nothing is stored beyond the run's
       # logs. CIME gzips most of them, hence zcat -f.
