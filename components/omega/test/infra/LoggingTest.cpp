@@ -10,10 +10,14 @@
 //
 //===-----------------------------------------------------------------------===/
 
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
 
 #include "Logging.h"
 #include "MachEnv.h"
+#include "mpi.h"
 
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/ringbuffer_sink.h"
@@ -238,6 +242,56 @@ int testKokkosDataTypes(bool LogEnabled) {
    return RetVal;
 }
 
+int testMultiRankLogFilenames(OMEGA::MachEnv *DefEnv) {
+
+   int RetVal               = 0;
+   OMEGA::I4 TaskId         = DefEnv->getMyTask();
+   bool IsMaster            = DefEnv->isMasterTask();
+   const char *OrigLogTask  = std::getenv("OMEGA_LOG_TASKS");
+   bool HadOrigLogTask      = (OrigLogTask != nullptr);
+   std::string SavedLogTask = HadOrigLogTask ? std::string(OrigLogTask) : "";
+   auto PrevLogger          = spdlog::default_logger();
+
+   std::string BasePath     = "tmplog_multi.log";
+   std::string MasterWithId = "tmplog_multi_" + std::to_string(TaskId) + ".log";
+   std::string ExpectedPath = IsMaster ? BasePath : MasterWithId;
+
+   std::remove(ExpectedPath.c_str());
+   if (IsMaster)
+      std::remove(MasterWithId.c_str());
+
+   setenv("OMEGA_LOG_TASKS", "*", 1);
+   int InitRet = initLogging(DefEnv, BasePath, false);
+   if (InitRet == 1)
+      spdlog::default_logger()->flush();
+   spdlog::set_default_logger(PrevLogger);
+   spdlog::drop("*");
+
+   bool Pass = (InitRet == 1) && std::ifstream(ExpectedPath).good();
+   if (IsMaster && DefEnv->getNumTasks() > 1)
+      Pass = Pass && !std::ifstream(MasterWithId).good();
+
+   if (Pass) {
+      if (IsMaster)
+         std::cout << "Multi-rank master log filename: PASS" << std::endl;
+   } else {
+      std::cout << "Multi-rank master log filename (task " << TaskId
+                << "): FAIL" << std::endl;
+      ++RetVal;
+   }
+
+   std::remove(ExpectedPath.c_str());
+   if (IsMaster)
+      std::remove(MasterWithId.c_str());
+
+   if (HadOrigLogTask)
+      setenv("OMEGA_LOG_TASKS", SavedLogTask.c_str(), 1);
+   else
+      unsetenv("OMEGA_LOG_TASKS");
+
+   return RetVal;
+}
+
 int main(int argc, char **argv) {
 
    int RetVal = 0;
@@ -270,6 +324,7 @@ int main(int argc, char **argv) {
 
       RetVal += testDefaultLogLevel(LogEnabled);
       RetVal += testKokkosDataTypes(LogEnabled);
+      RetVal += testMultiRankLogFilenames(DefEnv);
 
    } catch (const std::exception &Ex) {
       std::cout << Ex.what() << ": FAIL" << std::endl;

@@ -75,9 +75,10 @@ run from. A different name or path can be requested at run time with the
 export OMEGA_LOG_FILE=mylogs/run1.log
 ```
 
-When more than one MPI rank writes a log (see `OMEGA_LOG_TASKS`), the rank
-number is inserted into the name, so `omega.log` becomes `omega_0.log`,
-`omega_1.log` and so on. The log file is truncated when Omega starts, so it
+When more than one MPI rank writes a log (see `OMEGA_LOG_TASKS`), the master
+rank still writes to the base file (`omega.log`) and each additional logging
+rank has its rank number inserted into the name, such as `omega_1.log`,
+`omega_2.log` and so on. The log file is truncated when Omega starts, so it
 always contains only the messages from the current run.
 
 The Omega unit tests use this variable to give each test its own log file,

@@ -292,13 +292,14 @@ int initLogging(
    if (ThisTaskLogs) {
       try {
          // create log file name/path and set default (*) logger. When more than
-         // one rank logs, append the rank id to keep per-rank files distinct.
-         // An empty path means the caller wants the default name, which may be
+         // one rank logs, keep the master rank on the base path and insert the
+         // rank id for non-master ranks to keep per-rank files distinct. An
+         // empty path means the caller wants the default name, which may be
          // supplied by the environment.
          NewLogFilePath =
              LogFilePath.empty() ? getDefaultLogFilePath() : LogFilePath;
 
-         if (NumLogging > 1)
+         if (NumLogging > 1 && !DefEnv->isMasterTask())
             NewLogFilePath = addTaskIdToPath(NewLogFilePath, TaskId);
 
          // Start the run with an empty log file so that it only ever holds
