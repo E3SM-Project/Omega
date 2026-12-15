@@ -252,37 +252,51 @@ int testMultiRankLogFilenames(OMEGA::MachEnv *DefEnv) {
    std::string SavedLogTask = HadOrigLogTask ? std::string(OrigLogTask) : "";
    auto PrevLogger          = spdlog::default_logger();
 
-   std::string BasePath     = "tmplog_multi.log";
-   std::string MasterWithId = "tmplog_multi_" + std::to_string(TaskId) + ".log";
-   std::string ExpectedPath = IsMaster ? BasePath : MasterWithId;
-
-   std::remove(ExpectedPath.c_str());
-   if (IsMaster)
-      std::remove(MasterWithId.c_str());
-
    setenv("OMEGA_LOG_TASKS", "*", 1);
-   int InitRet = initLogging(DefEnv, BasePath, false);
-   if (InitRet == 1)
-      spdlog::default_logger()->flush();
-   spdlog::set_default_logger(PrevLogger);
-   spdlog::drop("*");
 
-   bool Pass = (InitRet == 1) && std::ifstream(ExpectedPath).good();
-   if (IsMaster && DefEnv->getNumTasks() > 1)
-      Pass = Pass && !std::ifstream(MasterWithId).good();
+   auto checkCase = [&](std::string const &TestName,
+                        std::string const &BasePath,
+                        std::string const &ExpectedPath,
+                        std::string const &UnexpectedPath) {
+      std::remove(ExpectedPath.c_str());
+      if (!UnexpectedPath.empty())
+         std::remove(UnexpectedPath.c_str());
 
-   if (Pass) {
-      if (IsMaster)
-         std::cout << "Multi-rank master log filename: PASS" << std::endl;
-   } else {
-      std::cout << "Multi-rank master log filename (task " << TaskId
-                << "): FAIL" << std::endl;
-      ++RetVal;
-   }
+      int InitRet = initLogging(DefEnv, BasePath, false);
+      if (InitRet == 1)
+         spdlog::default_logger()->flush();
+      spdlog::set_default_logger(PrevLogger);
+      spdlog::drop("*");
 
-   std::remove(ExpectedPath.c_str());
-   if (IsMaster)
-      std::remove(MasterWithId.c_str());
+      bool Pass = (InitRet == 1) && std::ifstream(ExpectedPath).good();
+      if (!UnexpectedPath.empty())
+         Pass = Pass && !std::ifstream(UnexpectedPath).good();
+
+      if (Pass) {
+         if (IsMaster)
+            std::cout << TestName << ": PASS" << std::endl;
+      } else {
+         std::cout << TestName << " (task " << TaskId << "): FAIL" << std::endl;
+         ++RetVal;
+      }
+
+      std::remove(ExpectedPath.c_str());
+      if (!UnexpectedPath.empty())
+         std::remove(UnexpectedPath.c_str());
+   };
+
+   std::string MasterWithId = "tmplog_multi_" + std::to_string(TaskId) + ".log";
+   checkCase("Multi-rank master log filename", "tmplog_multi.log",
+             IsMaster ? "tmplog_multi.log" : MasterWithId,
+             (IsMaster && DefEnv->getNumTasks() > 1) ? MasterWithId : "");
+
+   std::string CimeBase = "tmplog_ocn.log.6181733.261214-184025";
+   std::string CimeRank =
+       "tmplog_ocn_" + std::to_string(TaskId) + ".log.6181733.261214-184025";
+   std::string CimeWrong =
+       "tmplog_ocn.log.6181733_" + std::to_string(TaskId) + ".261214-184025";
+   checkCase("Multi-rank CIME log filename", CimeBase,
+             IsMaster ? CimeBase : CimeRank, IsMaster ? "" : CimeWrong);
 
    if (HadOrigLogTask)
       setenv("OMEGA_LOG_TASKS", SavedLogTask.c_str(), 1);
