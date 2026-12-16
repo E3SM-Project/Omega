@@ -7,9 +7,9 @@ and take precedence over it where the two differ.
 ## Source of truth
 
 - Style is enforced by `pre-commit`, configured in the root
-  `.pre-commit-config.yaml`, with `.clang-format`, `ruff.toml`, `mypy.cfg`
-  and `.fortitude.toml` in this directory. If anything here conflicts with
-  these tools, follow the tools.
+  `.pre-commit-config.yaml`, with `.clang-format`, `ruff.toml`, `mypy.cfg`,
+  `.fortitude.toml` and `.markdownlint.yaml` in this directory. If
+  anything here conflicts with these tools, follow the tools.
 - The Developer's and User's Guides in `doc/` (published at
   <https://docs.e3sm.org/Omega/>) describe how Omega works. Read the
   relevant page before changing a part of the code, and link to it rather

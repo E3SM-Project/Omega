@@ -100,6 +100,33 @@ pre-commit run fortitude --all-files
 
 You can specify one more more files instead of `--all-files`.
 
+## Linting Markdown
+
+Markdown files, including the documentation, are linted with
+[markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2). It
+follows E3SM's rules in `docs/.markdownlint.json`, with the changes in
+`components/omega/.markdownlint.yaml`. The most noticeable of these is that
+lines may be at most 120 characters long, except in code blocks and tables.
+Wrapping prose at about 80 characters leaves room to edit it later.
+
+The hook fixes what it can, such as missing blank lines around headings,
+lists and code blocks. Other problems, such as a code block without a
+language, have to be fixed by hand.
+
+Most design documents written before Markdown was linted do not pass these
+checks. They record designs as they were agreed and are not edited, so CI,
+which lints only the files a pull request changes, does not check them.
+`pre-commit run --all-files` does, and it changes them where it can. Discard
+those changes rather than committing them.
+
+You can run this tool individually if you need to:
+
+```bash
+pre-commit run markdownlint-cli2 --all-files
+```
+
+You can specify one more more files instead of `--all-files`.
+
 ## Updating the linting pacakge
 
 To update the linting packages, you just need to update the development
