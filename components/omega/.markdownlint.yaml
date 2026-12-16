@@ -1,0 +1,21 @@
+# Omega follows E3SM's markdownlint rules, with the changes below.
+extends: ../../docs/.markdownlint.json
+
+# MyST labels, such as (omega-dev-linting)=, come before a page's heading.
+first-line-heading: false
+
+# Links to MyST labels, such as [Linting](#omega-dev-linting), are not
+# headings, so markdownlint cannot check them. Sphinx does.
+link-fragments: false
+
+# Pages may repeat a heading, such as "Notes", under different sections.
+no-duplicate-heading:
+  siblings_only: true
+
+# Do not require table pipes to line up.
+table-column-style: false
+
+line-length:
+  line_length: 120
+  code_blocks: false
+  tables: false

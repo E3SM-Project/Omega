@@ -15,6 +15,7 @@ for each local point along the dimension. Typically this is the zero-based
 ID of the location in the global mesh. A negative value is used for any halo
 regions that will not participate in IO. For example, the NCells dimension
 is created using:
+
 ```c++
    Decomp *DefDecomp = Decomp::getDefault();
 
@@ -38,10 +39,12 @@ is created using:
 
 For dimensions that are local (eg the vertical dimension or MaxEdgeOnCell),
 only the name and length are needed for creation using:
+
 ```c++
    std::shared_ptr<Dimension> LocalDim =
       Dimension::create("MyDimName", LengthOfDim);
 ```
+
 The offset array is computed internally for these dimensions and is simply
 the array index along the dimension.
 
@@ -53,14 +56,17 @@ not expected to be used elsewhere in Omega.
 
 Dimension information is available through retrieval functions. These can be
 retrieved by dimension name as in:
+
 ```c++
    I4 LengthGlob  = Dimension::getDimLengthGlobal("MyDimName");
    I4 LengthLoc   = Dimension::getDimLengthLocal("MyDimName");
    bool DistrbDim = Dimension::isDistributedDim("MyDimName");
    HostArray1DI4 MyOffset = Dimension::getDimOffset("MyDimName");
 ```
+
 or it can be retrieved from an instance directly using member retrieval
 functions:
+
 ```c++
    std::shared_ptr<Dimension> MyDim = Dimension::get("MyDimName");
    I4 LengthGlob = MyDim->getLengthGlobal();
@@ -68,7 +74,9 @@ functions:
    bool DistrbDim = MyDim->isDistributed();
    HostArray1DI4 MyOffset = MyDim->getOffset();
 ```
+
 An iterator is also provided to enable looping over all defined dimensions:
+
 ```c++
    for (auto Iter = Dimension::begin(); Iter != Dimension::end(); ++Iter) {
       std::string MyDimName = Iter->first;
@@ -79,11 +87,14 @@ An iterator is also provided to enable looping over all defined dimensions:
 ```
 
 As in other classes, a Dimension can be removed using:
+
 ```c++
    Dimension::destroy("MyDimName");
 ```
+
 and all dimensions should be removed during Omega finalization before exiting
 the Kokkos environment using:
+
 ```c++
    Dimension::clear();
 ```

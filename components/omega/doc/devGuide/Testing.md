@@ -18,7 +18,6 @@ least one CPU and one GPU machine before submitting pull requests.
 For instructions on how to build Omega and run CTest unit tests, see
 {ref}`omega-dev-quick-start-build-test`.
 
-
 ## Running the Polaris `omega_pr` Test Suite
 
 The CTest unit tests on their own are not sufficient to ensure that changes
@@ -72,6 +71,7 @@ and [activating the environment](https://docs.e3sm.org/polaris/main/developers_g
 
 Then, with the Polaris environment active, you can set up the baseline
 `omega_pr` suite as follows:
+
 ``` bash
 BASELINE_BUILD=/path/to/build/from/polaris/e3sm_submodules/Omega
 POLARIS_SCRATCH=/path/to/scratch/polaris_testing/
@@ -79,6 +79,7 @@ polaris suite -c ocean -t omega_pr --model omega \
   -w $POLARIS_SCRATCH/baseline_omega_pr \
   -p $BASELINE_BUILD
 ```
+
 where `$POLARIS_SCRATCH` is a directory within your scratch space that is
 useful for setting up and running the Polaris test suites and
 `$BASELINE_BUILD` is the directory where you built Omega from the Omega
@@ -96,6 +97,7 @@ polaris suite -c ocean -t omega_pr --model omega \
     -w $POLARIS_SCRATCH/my_branch_omega_pr \
   -p $PR_BUILD
 ```
+
 Here, `$POLARIS_SCRATCH` is the same scratch directory as above,
 `$PR_BUILD` is the directory where you build Omega from your
 development branch (or where the CTest utility built for you), and
@@ -105,16 +107,20 @@ were testing.
 ### Running the suite
 
 First, run the baseline, e.g. for Slurm systems:
+
 ``` bash
 cd $POLARIS_SCRATCH/baseline_omega_pr
 sbatch job_script.omega_pr.sh
 ```
+
 Note the job ID for the next step.  Next, run the suite for the test branch,
 waiting until the baseline is done:
+
 ``` bash
 cd $POLARIS_SCRATCH/my_branch_omega_pr
 sbatch --kill-on-invalid-dep=yes --dependency=afterok:$JOBID job_script.omega_pr.sh
 ```
+
 where `$JOBID` is the JOB ID of the baseline slurm job.
 
 Monitor the jobs (e.g. `squeue -j $JOBID`) and take a look at combined
@@ -152,10 +158,12 @@ failures may related to changes that are required in Polaris, see
 #### Diffs between your branch and baseline
 
 If diffs are expected:
+
 - Document the diffs (in Omega PR comment)
 - Update `e3sm_submodules/Omega` in Polaris (after merge of Omega PR)
 
 If *not* expected:
+
 - Debug and eliminate
 
 If you see errors related to comparisons with the baseline, you will need to
@@ -179,7 +187,6 @@ You may want to look at Polaris'
 [bisect](https://github.com/E3SM-Project/polaris/blob/main/utils/bisect/README.md)
 utility to help debug which commit introduced the unexpected differences.
 
-
 (omega-dev-testing-update-polaris)=
 
 ### Updating Polaris
@@ -202,6 +209,7 @@ For more details, see the Polaris
 [Ocean Framework documentation](https://docs.e3sm.org/polaris/main/developers_guide/ocean/framework.html).
 
 For example:
+
 ```yaml
 dimensions:
   Time: time
@@ -212,6 +220,7 @@ variables:
   salinity: Salinity
   ssh: SshCell
 ```
+
 In each case, the keys are the MPAS-Ocean names and the values are the
 corresponding Omega names.
 
@@ -226,6 +235,7 @@ Whenever possible, we try to use a mapping between MPAS-Ocean namelist options
 and Omega config options within
 [mpaso_to_omega.yaml](https://github.com/E3SM-Project/polaris/blob/main/polaris/ocean/model/mpaso_to_omega.yaml).
 For example:
+
 ```yaml
 config:
 - section:
@@ -249,6 +259,7 @@ options and streams in each test case, and you may need to update each one
 with your changes.  Here is an example exerpt from the
 [manufactured_solution](https://github.com/E3SM-Project/polaris/blob/main/polaris/tasks/ocean/manufactured_solution/forward.yaml)
 test:
+
 ```yaml
 Omega:
   Tendencies:
@@ -279,6 +290,7 @@ Omega:
       - PseudoThickness
       - SshCell
 ```
+
 For more details on updating either the map or the YAML files for individual
 tests, see the Polaris
 [Ocean Framework documentation](https://docs.e3sm.org/polaris/main/developers_guide/ocean/framework.html).
@@ -518,6 +530,7 @@ tracked in `TestStatus` and `TestStatus.log`.
 
 If a test fails, you do **not** need to set up a new manual case to diagnose or
 fix the issue:
+
 1. Navigate directly into the generated test case directory.
 2. Inspect `TestStatus` to identify the failing phase (e.g., `MODEL_BUILD`, `RUN`, `COMPARE_base_rest`).
 3. Check the logs:
@@ -526,6 +539,7 @@ fix the issue:
      (`e3sm.log.*`, `ocn.log.*` , `cpl.log.*`).
 4. Fix the bug directly in the repository source code checkout used to set up the test.
 5. Rebuild and resubmit right from within the existing test case directory:
+
    ```bash
    # Recompile only modified components
    ./case.build -m

@@ -15,20 +15,26 @@ declared in `OceanDriver.h`.
 Omega module (including the default `TimeStepper`, which owns the model
 `Clock` and `EndAlarm`), reads the `InitialState` or `RestartRead` IOStream,
 and updates halo/host arrays for the resulting state:
+
 ```c++
 int ocnInit(MPI_Comm Comm);
 ```
+
 `ocnRun` advances the model, calling the default `TimeStepper`'s `doStep`
 once per ocean time step, until the `EndAlarm` attached to the model
 `Clock` rings:
+
 ```c++
 int ocnRun(TimeInstant &CurrTime);
 ```
+
 `ocnFinalize` cleans up all Omega objects; `CurrTime` is passed in case a
 final restart needs to be written:
+
 ```c++
 int ocnFinalize(const TimeInstant &CurrTime);
 ```
+
 The standalone `main` (`src/drivers/standalone/OceanDriver.cpp`) wraps
 these three calls with `MPI_Init`/`Kokkos::initialize` and their shutdown
 counterparts.
@@ -47,6 +53,7 @@ points below.
 Init is split into two phases because the coupler needs Omega's
 decomposition (`NCellsOwned`) before it can size and allocate the MCT
 attribute vectors (`x2o`/`o2x`) that `SfcCoupling` attaches to:
+
 ```c++
 int ocnInit1(MPI_Comm Comm, const int OcnId, const std::string &ConfigFile,
              const std::string &LogFile, const StartType StartType,
@@ -54,13 +61,16 @@ int ocnInit1(MPI_Comm Comm, const int OcnId, const std::string &ConfigFile,
              const CouplingInitParams &CouplingParams);
 int ocnInit2(const Real *CplToOcnData, Real *OcnToCplData);
 ```
+
 `ocnInit1` initializes every Omega module, using the coupled overload of
 `initOmegaModules(Comm, TimeParams, CouplingParams)`, which also calls
 `SfcCoupling::init`. It then reads the `InitialState` or `RestartRead`
 IOStream based on `StartType`:
+
 ```c++
 enum class StartType { StartUp, Continue, Branch };
 ```
+
 converted from the coupler's integer start-type code by
 `safeIntToStartType`. On restart/branch, the simulation time is taken from
 the restart file rather than the coupler (which only knows the case start
@@ -80,6 +90,7 @@ rather than to the end of the simulation: it imports coupler fields into
 ocean time step), and exports the accumulated fields back to the coupler.
 `WriteRestart` is set by the coupler (from its own restart alarm) to force
 a restart write at the end of the interval:
+
 ```c++
 int ocnRun(TimeInstant &CurrTime, bool WriteRestart);
 ```
@@ -104,6 +115,7 @@ for how those maps are used.
 Before the coupler-owned buffers exist, the Fortran bridge needs Omega's
 decomposition to build its MCT `gsMap` and domain. These bridge-only
 queries expose that information and have no dependency on `SfcCoupling`:
+
 ```c++
 int omega_get_ncells_local();
 int omega_get_ncells_global();

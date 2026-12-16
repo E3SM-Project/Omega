@@ -33,6 +33,7 @@ of C++'s std::format function. For example, the following code writes a
 ```c
 LOG_TRACE("Hello, {}!", "World");
 ```
+
 For more information about the syntax of logmsg, please see the spdlog documentation.
 
 Here is a table that summarizes the different log severities and their meanings:
@@ -51,7 +52,6 @@ Here is a table that summarizes the different log severities and their meanings:
 6. `LOG_TRACE`: Used to provide the most detailed level of information,
    including function calls and variable values, and is typically used for deep
    analysis and debugging.
-
 
 You can replace the string "World" with any variable whose type is
 a C++ basic data type, such as an int, a float, or a string. You can

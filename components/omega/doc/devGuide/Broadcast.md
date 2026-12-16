@@ -10,12 +10,14 @@ can be used to broadcast a string vector element-wise. All functions are
 simple wrappers around the relevant `MPI_Bcast` function.
 
 To broadcast a scalar of any type, there are several supported interfaces:
+
 ```c++
 Broadcast(MyScalar);
 Broadcast(MyScalar, FromTask);
 Broadcast(MyScalar, AltMachEnv);
 Broadcast(MyScalar, AltMachEnv, FromTask);
 ```
+
 The first broadcasts a scalar from the master task to all other tasks in
 the default machine environment (set of MPI tasks). The second allows the
 user to broadcast from a task other than the master task, but still in the
@@ -27,12 +29,14 @@ implemented using a combination of optional arguments and specific interfaces.
 
 Omega also provides for the broadcasts of a `std::vector` of any supported
 data type except strings. The interfaces are identical to those for scalars:
+
 ```c++
 Broadcast(MyVector);
 Broadcast(MyVector, FromTask);
 Broadcast(MyVector, AltMachEnv);
 Broadcast(MyVector, AltMachEnv, FromTask);
 ```
+
 The implementation of a boolean vector is slightly different from the others
 because a `std::vector<bool>` uses an optimal packing that does not allow
 certain assumptions of storage for the MPI call. Instead, the boolean vector

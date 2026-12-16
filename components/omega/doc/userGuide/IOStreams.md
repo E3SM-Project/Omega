@@ -65,6 +65,7 @@ Omega:
 Each stream has a number of required and optional parameters for customizing
 input and output. These options are indented below the stream name as shown
 in the sample YAML entries above. They include:
+
 - **UsePointerFile:** A required flag that is either true or false. A pointer
 file is used for cases like restart files where the last file written can
 be stored for the next job submission so that the configuration file does
@@ -94,9 +95,9 @@ a template can be:
    defined for such cases as in the examples above.
 - **IfExists:** A required field for write streams that determines behavior
    if the file already exists. Acceptable options are:
-   - Fail if you want the code to exit with an error
-   - Replace if you want to replace the existing file with the new file
-   - Append if you want to write multiple time slices to a file. When
+  - Fail if you want the code to exit with an error
+  - Replace if you want to replace the existing file with the new file
+  - Append if you want to write multiple time slices to a file. When
      re-running an existing time interval, this will also over-write existing
      slices corresponding to the simulation time if they exist in the file.
      For this option, both FileFreq and FileFreqUnits must be supplied to
@@ -115,20 +116,20 @@ a template can be:
    input/output in units determined by the next FreqUnits entry.
 - **FreqUnits:** A required field that, combined with the integer frequency,
    determines the frequency of input/output. Acceptable values include:
-   - OnStartup for files read/written once on startup
-   - OnShutdown for files read/written only once on model exit
-   - AtTime or OnTime or Time or TimeInstant for a one-time read or write
+  - OnStartup for files read/written once on startup
+  - OnShutdown for files read/written only once on model exit
+  - AtTime or OnTime or Time or TimeInstant for a one-time read or write
      at the time specified in the StartTime entry
-   - Never if the stream should not be used but you wish to retain the
+  - Never if the stream should not be used but you wish to retain the
      entry in the config file (a warning will be output to log file)
-   - OnDemand for streams registered but never written/read automatically;
+  - OnDemand for streams registered but never written/read automatically;
      only a forced `IOStream::write`/`read` call triggers them
-   - Years for a frequency every Freq years (*not* Freq times per year)
-   - Months for a frequency every Freq months (*not* Freq times per month)
-   - Days for a frequency every Freq days (*not* Freq times per day)
-   - Hours for a frequency every Freq hours (*not* Freq times per hour)
-   - Minutes for a frequency every Freq minutes (*not* Freq times per minute)
-   - Seconds for a frequency every Freq seconds (*not* Freq times per seconds)
+  - Years for a frequency every Freq years (*not* Freq times per year)
+  - Months for a frequency every Freq months (*not* Freq times per month)
+  - Days for a frequency every Freq days (*not* Freq times per day)
+  - Hours for a frequency every Freq hours (*not* Freq times per hour)
+  - Minutes for a frequency every Freq minutes (*not* Freq times per minute)
+  - Seconds for a frequency every Freq seconds (*not* Freq times per seconds)
 - **FileFreq:** An entry determining the frequency of file writes when
    including multiple time slices in a single file. This is only required if the
    IfExists append option is used and is only supported for output presently.

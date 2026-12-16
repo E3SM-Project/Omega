@@ -11,24 +11,29 @@ to vertical advection.
 The default `VertAdv` instance is created by calling `VertAdv::init()` method.
 The default `HorzMesh`, `VertCoord`, and `Tracers` objects must be initialized
 first. The default instance is retrieved by:
-```
+
+```c++
 VertAdv *DefVertAdv = VertAdv::getDefault();
 ```
 
 Additional instances can be created with the `create` method, which calls the
 constructor and places the new instance in a map identified with the label
 `Name`:
-```
+
+```c++
 VertAdv *VertAdv::create(const std::string &Name, ///< [in] name for new VertAdv
                          const HorzMesh *Mesh,    ///< [in] associated HorzMesh
                          const VertCoord *VCoord, ///< [in] associated VertCoord
                          Config *Options          ///< [in] configuration options
 )
 ```
+
 This instance is retrieved with the get method:
-```
+
+```c++
 VertAdv *NewVertAdv = VertAdv::get("Name");
 ```
+
 The constructor reads configuration options, stores some info from the
 `HorzMesh`, `VertCoord`, and `Tracers` objects, allocates needed arrays,
 and defines `Field` metadata.
@@ -58,9 +63,11 @@ enabled.
 
 The `VerticalPseudoVelocity` and `TotalVerticalPseudoVelocity` arrays are
 computed by calling the `computeVerticalPseudoVelocity` method:
-```
+
+```c++
 VertAdv::computeVerticalPseudoVelocity(NormalVelocity, FluxPseudoThickEdge);
 ```
+
 This method takes as input the `NormalVelocity` field from the `OceanState`
 object, and the `FluxPseudoThickEdge` field from the `AuxiliaryState`. At
 present, `TotalVerticalPseudoVelocity` is equivalent to
@@ -77,13 +84,15 @@ in place (inout).
 
 Only the thickness tendency array is passed to the `computePseudoThicknessVAdvTend`
 method:
-```
+
+```c++
 VertAdv::computePseudoThicknessVAdvTend(ThickTend);
 ```
 
 The `computeVelocityVAdvTend` method requires the `NormalVelocity` and
 `FluxPseudoThickEdge` fields, in addition to the velocity tendency array:
-```
+
+```c++
 VertAdv::computeVelocityVAdvTend(VelTend, NormalVelocity, FluxPseudoThickEdge);
 ```
 
@@ -92,9 +101,11 @@ The `computeTracerVAdvTend` method takes as arguments the full 3D array of
 tracers, a thickness array (selected based on the configured advection
 algorithm) and a `TimeInterval` representing the time step, along with the
 tracer tendency array:
-```
+
+```c++
 VertAdv::computeTracerVAdvTend(TracerTend, TracerArray, Thickness, TimeStep);
 ```
+
 For the standard advection algorithm, `PseudoThickness` from the `OceanState` is
 passed as the thickness argument; for the FCT algorithm, the `ProvPseudoThickness`
 from the `AuxiliaryState` is used instead.

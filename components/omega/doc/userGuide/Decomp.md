@@ -18,12 +18,14 @@ communication. More details on the mesh, connectivity and partitioning can be
 found in the [Developer's Guide](#omega-dev-decomp).
 
 The decomposition options are set in the input configuration file:
+
 ```yaml
 Decomp:
    HaloWidth: 3
    DecompMethod: MetisKWay
    ReorderMethod: RCM
 ```
+
 The HaloWidth is set to be able to compute all of the baroclinic terms in a
 timestep without communication and for higher-order tracer advection terms,
 this currently must be at least 3.
@@ -41,8 +43,9 @@ cache locality and is the default; `None` leaves the partition's ordering
 unchanged.
 
 An input mesh file must be provided that contains at a minimum
-  - the total number of cells, edges and vertices (NCells, NEdges, NVertices)
-  - the mesh connectivity contained in the arrays CellsOnCell, EdgesOnCell
+
+- the total number of cells, edges and vertices (NCells, NEdges, NVertices)
+- the mesh connectivity contained in the arrays CellsOnCell, EdgesOnCell
     VerticesOnCell, CellsOnEdge, EdgesOnEdge, CellsOnVertex, EdgesOnVertex.
 For spherical meshes, the vector reconstruction stencil arrays
 NEdgesReconOnCell and ReconStencilCell are also required.

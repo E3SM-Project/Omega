@@ -12,16 +12,18 @@ implemented as a C++ class.
 Each auxiliary group class has the same basic structure. It is a light-weight
 class, since it needs to be copied to the GPU to perform computations. Each
 class contains:
- - a constructor
- - public arrays for the auxiliary variables
- - public member function(s) that compute the variables
- - member functions for adding metadata and registering with IO
- - static strings that contain the names used for metadata and IO
+
+- a constructor
+- public arrays for the auxiliary variables
+- public member function(s) that compute the variables
+- member functions for adding metadata and registering with IO
+- static strings that contain the names used for metadata and IO
 
 Additionally, there may be enum members that store user-configurable options.
 
 As an example, the class `KineticAuxVars` that groups kinetic energy and
 velocity divergence has the following structure:
+
 ```c++
 class KineticAuxVars {
  public:
@@ -55,6 +57,7 @@ class KineticAuxVars {
 Some auxiliary variables have user-configurable options. In that case, for each
 option an enum is defined in the auxiliary group header file. For example, the
 flux thickness choice is represented using
+
 ```c++
 enum FluxThickEdgeOption { Center, Upwind };
 ```
@@ -62,6 +65,7 @@ enum FluxThickEdgeOption { Center, Upwind };
 ## Constructor
 
 The constructor takes in a mesh, and does the following:
+
 - allocates the auxiliary variable arrays
 - grabs the neccessary data from the mesh
 - retrieves configuration options
@@ -74,18 +78,22 @@ take a team member, the element index, and input arrays, which may contain state
 variables or other auxiliary variables. They write results directly to member
 arrays. A group can provide separate functions for variables on different mesh
 elements. For example, `VorticityAuxVars` provides:
+
 ```c++
 void computeVarsOnVertex(const TeamMember &Team, int IVertex,
                          const Array2DReal &PseudoThickCell,
                          const Array2DReal &NormalVelEdge);
 void computeVarsOnEdge(const TeamMember &Team, int IEdge);
 ```
+
 because the vorticity variables are first computed on vertices and then
 averaged to edges. Note that the edge compute function doesn't take any array
 arguments, because it operates only on the class member arrays.
 
 ## Implemented groups
+
 The following auxiliary variable groups are currently implemented:
+
 | Group | Auxiliary Variable | Available options |
 | ----- | ------------------- | ------- |
 | KineticAuxVars | KineticEnergyCell ||

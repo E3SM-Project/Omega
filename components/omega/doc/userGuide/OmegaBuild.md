@@ -73,10 +73,10 @@ location. All three libraries should be static libraries.
 Once the command completes successfully, several scripts will be created
 in the build directory.
 
-* omega\_env.sh   : load specific modules and set env. variables read from CIME
-* omega\_build.sh : run `make` command after sourcing `omega_env.sh`
-* omega\_run.sh   : run `./src/omega.exe` after sourcing `omega_env.sh`
-* omega\_ctest.sh : run `ctest` after sourcing `omega_env.sh`
+- omega\_env.sh   : load specific modules and set env. variables read from CIME
+- omega\_build.sh : run `make` command after sourcing `omega_env.sh`
+- omega\_run.sh   : run `./src/omega.exe` after sourcing `omega_env.sh`
+- omega\_ctest.sh : run `ctest` after sourcing `omega_env.sh`
 
 Run omega\_build.sh in the build directory to build Omega.
 

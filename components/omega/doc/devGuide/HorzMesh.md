@@ -6,10 +6,12 @@ The Omega horizontal mesh uses the [MPAS Mesh
 Specification](https://mpas-dev.github.io/files/documents/MPAS-MeshSpec.pdf).
 A mesh object is created by the `init` method, which assumes that `Decomp` has
 already been initialized.
+
 ```c++
 OMEGA::Decomp::init();
 OMEGA::HorzMesh::init(ModelClock);
 ```
+
 The model clock should be the ocean model clock and is required by the IOStream
 routines that read the HorzMesh variables from the input stream
 [HorzMeshIn](#omega-user-horz-mesh).
@@ -32,19 +34,23 @@ dependent mesh variables will be computed from the minimum set of required mesh
 information.
 
 After initialization, the default mesh object can be retrieved via:
-```
+
+```c++
 OMEGA::HorzMesh *HMesh = OMEGA::HorzMesh::getDefault();
 ```
+
 Once this retrieval has been performed, public member variables can be accessed
 using:
-```
+
+```c++
 OMEGA::I4 NCellsOwned = HMesh->NCellsOwned;
 OMEGA::Array1DR8 AreaCell = HMesh->AreaCell;
 ```
 
 The HorzMesh is meant to be a container that allows the mesh information to be
 passed to the PDE solver routines:
-```
+
+```c++
 void computeFluxTendency(OMEGA::HorzMesh *HMesh, ...) {
 OMEGA::parallelFor({HMesh->NCellsOwned,HMesh->MaxEdges},
                       KOKKOS_LAMBDA (int Cell, int Edge) {
@@ -57,9 +63,11 @@ OMEGA::parallelFor({HMesh->NCellsOwned,HMesh->MaxEdges},
 `MaxEdges` is read from the mesh file and is therefore only known at run time.
 Kernels that need a fixed-size per-thread array indexed by edge should size it
 with the compile-time bound instead:
-```
+
+```c++
 OMEGA::Real Weights[OMEGA::HorzMesh::MaxEdgesBound];
 ```
+
 `MaxEdgesBound` is a single shared upper bound on `MaxEdges`; meshes exceeding
 it are rejected. Do not introduce a local copy of this limit.
 

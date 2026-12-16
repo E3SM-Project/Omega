@@ -15,7 +15,10 @@ layer. Instead these separate sources are added directly to the KPP diagnosed
 diffusivity and viscosity.  Matching can be enabled via the `MatchTechnique` parameter to
 `MatchBoth` in the Omega yaml file.  Boundary layer depth is computed as the depth
 where the bulk Richardson number exceeds a critical value.  It is then smoothed horizontally.
-KPP diffusivity, viscosity, and non local fluxes are computed based on this boundary layer.  Unlike MPAS-Ocean, the boundary layer depth, vertical vicosity and vertical diffusivity are calculated at the beginning of a time step to ensure consistency of the nonlocal and local parts of the KPP scheme.
+KPP diffusivity, viscosity, and non local fluxes are computed based on this
+boundary layer. Unlike MPAS-Ocean, the boundary layer depth, vertical vicosity
+and vertical diffusivity are calculated at the beginning of a time step to
+ensure consistency of the nonlocal and local parts of the KPP scheme.
 
 Omega KPP is implemented in `KPPMix` as a singleton with two major compute
 phases:
@@ -39,7 +42,9 @@ to be no shallower than the bottom of the first active layer.
 
 ## KPP Notation
 
-KPP splits the water column at the ocean surface boundary layer (OSBL) depth `h`. Inside the OSBL, diffusivity and viscosity are prescribed via a cubic shape function
+KPP splits the water column at the ocean surface boundary layer (OSBL) depth
+`h`. Inside the OSBL, diffusivity and viscosity are prescribed via a cubic shape
+function
 scaled by `h` and a turbulent velocity scale; below it, only interior mixing
  applies (e.g., shear instability driven mixing).
 
@@ -220,7 +225,9 @@ behavior in experiments.
   name.
 - `MatchBoth` needs interior coefficients to be passed in; without them
   `ShapeAtBase` is zero and it degenerates exactly to `SimpleShapes`.
-- `Interptype2` accepts `LMD94`, `Linear`, `Quadratic`, and `Cubic`, but `LMD94` is strongly recommended.  For `MatchBoth` other options can result in negative diffusivities and viscosities.
+- `Interptype2` accepts `LMD94`, `Linear`, `Quadratic`, and `Cubic`, but
+  `LMD94` is strongly recommended. For `MatchBoth` other options can result in
+  negative diffusivities and viscosities.
 - When `DebugDiagnostics` is enabled in debug builds, targeted diagnostic
   logging is available; behavior is compile/build-mode aware.
 

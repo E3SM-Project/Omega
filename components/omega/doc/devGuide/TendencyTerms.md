@@ -7,6 +7,7 @@ private member variables to store any constant data needed for computation.
 This data is initialized during construction and comes from either an instance
 of the `HorzMesh` class or a `Config` object, which are passed as arguments to
 the constructor:
+
 ```c++
    auto Mesh = OMEGA::HorzMesh::getDefault();
    auto VCoord = OMEGA::VertCoord::getDefault();
@@ -18,6 +19,7 @@ element. It takes the mesh element index and arrays computed by
 [Auxiliary Variables](#omega-dev-aux-vars) classes. The tendency array is
 updated with the contribution from that term. Functors are used in an outer
 parallel loop over mesh elements:
+
 ```c++
    OMEGA::parallelForOuter(
        "thickness-flux-divergence", {Mesh->NCellsOwned},
@@ -29,6 +31,7 @@ parallel loop over mesh elements:
 
 The following tendency terms for the shallow water equations are currently
 implemented:
+
 - `PseudoThicknessFluxDivOnCell`
 - `PotentialVortHAdvOnEdge`
 - `KEGradOnEdge`

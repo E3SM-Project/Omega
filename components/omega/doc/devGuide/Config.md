@@ -25,9 +25,11 @@ so that the syntax is cleaner.
 
 Within Omega, the full configuration file is read just after the MachEnv
 initialization using:
+
 ```c++
 Config::readAll("omega.yml");
 ```
+
 The full Omega configuration is stored in a static variable for later
 retrievals.
 
@@ -36,6 +38,7 @@ first retrieving the stored Omega configuration, then retrieving the module
 configuration (multiple times if the module is nested under a parent)
 and finally retrieving the variable by name. The sequence might look like
 this for the example shown in the User Guide:
+
 ```c++
 // Get pointer to full configuration
 Config *OmegaConfig = OMEGA::Config::getOmegaConfig;
@@ -51,16 +54,19 @@ Err += HmixConfig.get("MaxMeshDensity"   , MaxMeshDensity);
 Err += HmixConfig.get("HmixUseRefWidth"  , HmixUseRefWidth);
 Err += HmixConfig.get("HmixRefWidth"     , HmixRefWidth);
 ```
+
 All Config get/set/add functions support variables of all Omega data
 types (I4, I8, R4, R8, Real, bool, std::string) and also
 std::vector vectors of any of those supported types.
 If the module is deeper in the hierarchy (eg an HmixDel2 module
 under the Hmix module), you would need an additional call to extract
 the subconfiguration, like:
+
 ```c++
 OMEGA::Config HmixDel2Config; // creates and empty config for Hmix Del2
 Err += HmixConfig.get(HmixDel2Config);
 ```
+
 If the variable cannot be found in the input configuration, a failure
 error code is returned.  Existence can also be checked with the bool
 functions existsGroup or existsVar, where the variable name is provided.
@@ -70,15 +76,18 @@ if it is required. In some cases, it may be sufficient to issue a warning
 and set the value of the variable to an internal default.
 In this latter case, it is a good idea to add the variable and its value to
 the configuration using the add function. For example:
+
 ```c++
 HmixConfig.add("HmixNewVar", value);
 ```
+
 Then it will be included in any future writing of the configuration in
 order to save provenance. Similarly, an existing value can be changed using
 the ``set`` function that has an analogous form. There is also a remove
 function that can remove a variable or subconfiguration from any Config -
 only the name needs to be supplied. Finally, any configuration can be
 written using the write function with a filename supplied as in
+
 ```c++
 OmegaConfig.write("FileName");
 ```
@@ -89,6 +98,7 @@ Config file. In these cases, a module must loop through the entries,
 retrieving the name of each entry. Then the variable or sub-configuration
 can be retrieved by name for further processing. The streams example might
 then look like:
+
 ```c++
 // extract streams sub-configuration from full Omega config
 Config StreamsConfig; // creates an empty config for streams
@@ -107,6 +117,7 @@ for (auto It=StreamsConfig->begin(); It != StreamsConfig->end(); ++It) {
    // Extract info from ThisStreamConfig as needed
 }
 ```
+
 The Config iterator is identical to a `YAML::const_iterator` which in
 turn behaves like the `std::map` iterator and they can be used in a
 similar manner. For example, you can retrive the key and value of a
@@ -129,6 +140,7 @@ In order to support the automatic generation of a default Config file,
 we request all modules include the default configuration as comments in
 the header file, using a backslash ConfigInput to delimit the lines to
 extract into a default Config input. For example:
+
 ```c++
 /// \ConfigInput
 /// #
@@ -148,6 +160,7 @@ extract into a default Config input. For example:
 ///
 /// \EndConfigInput (might not be necessary?)
 ```
+
 The automated tool (not yet developed) can extract these into a default
 input config file and optionally remove the comment lines for a more
 compact input. User's can then modify this default file to configure their

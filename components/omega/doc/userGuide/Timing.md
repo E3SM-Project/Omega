@@ -11,6 +11,7 @@ The `omega.timing.0` show timing result only from the first rank.
 
 There are four parameters that are set by the user in the input configuration
 file that control the timing behavior. These are:
+
 ```yaml
 Timing:
    Level: 2
@@ -18,6 +19,7 @@ Timing:
    TimingBarriers: false
    PrintAllRanks: false
 ```
+
 The `Level` parameter is a non-negative integer that determines the granularity of timers.
 Increasing it will turn on more timers.
 Having more timers provides more detailed information, but it also comes with increased overhead,
@@ -46,6 +48,7 @@ Currently, this is only implemented on systems with NVIDIA GPUs using NVTX.
 This allows, for example, to use the Nsight Compute kernel profiler to obtain
 detailed kernel information for all kernels enclosed in the `Tend:computeVelocityTendencies`
 Omega timer.
+
 ```bash
 mpirun -np 1 ncu --nvtx --nvtx-include "Tend:computeVelocityTendencies/" omega.exe
 ```

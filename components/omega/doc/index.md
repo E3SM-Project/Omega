@@ -1,4 +1,5 @@
 (omega-home)=
+
 # Omega
 
 The Ocean Model for E3SM Global Applications (Omega) initially is an eddy-resolving,
@@ -13,8 +14,7 @@ models on unstructured meshes. The first version of Omega will primarily be a di
 of the [MPAS-Ocean](https://e3sm.org/model/e3sm-model-description/v1-description/v1-ocean-sea-ice-land-ice/)
 component of E3SM for comparison purposes.
 
-Development is taking place at https://github.com/E3SM-Project/Omega.
-
+Development is taking place at <https://github.com/E3SM-Project/Omega>.
 
 ```{toctree}
 :caption: User's guide

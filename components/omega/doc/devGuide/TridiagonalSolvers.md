@@ -14,12 +14,14 @@ The solvers implement the same user interface for CPUs and GPUs, so users
 should be able to ignore which algorithm is used.
 Two type aliases are provided that resolve to the optimal solver for a given
 architecture:
+
 - `TriDiagSolver` for general systems
 - `TriDiagDiffSolver` for diffusion-type systems
 
 ## Representations of tridiagonal systems
 
 ### General tridiagonal system
+
 A general tridiagonal system is represented by three vectors
 `DL`, `D`, `DU`, representing the lower, main, and upper diagonal, respectively, and a right-hand-side vector `X`
 $$
@@ -36,6 +38,7 @@ $$
 ## Using tridiagonal solvers
 
 There are two main ways to use Omega batched tridiagonal solvers:
+
 - Create global arrays storing the coefficients of all systems and call the top-level `solve` method
 - Use a team-level solver inside a parallel loop using Kokkos team policy
 
@@ -51,22 +54,27 @@ To solve `NBatch` systems of size `NRow` using the general solver
 four arrays `DL`, `D`, `DU`, and `X` need to be defined.
 All arrays are of size (`NBatch`, `NRow`) and contain the
 coefficients for each of the systems.
+
 ```c++
 Array2DReal DL("DL", NBatch, NRow); // DL(n, :) = lower diagonal of system n
 Array2DReal D("D", NBatch, NRow);   // D(n, :)  = main diagonal of system n
 Array2DReal DU("DU", NBatch, NRow); // DU(n, :) = upper diagonal of system n
 Array2DReal X("X", NBatch, NRow);   // X(n, :)  = rhs of system n
 ```
+
 Once these arrays are filled with the coefficients, to solve the systems the
 static `TriDiagSolver:solve` method is called
-```
+
+```c++
 TriDiagSolver::solve(DL, D, DU, X);
 ```
+
 After this call, the rhs array `X` contains the solution.
 
 Solving diffusion-type systems is similar, except the input arrays contain coefficients in the
 form presented [above](#diffusion-type-tridiagonal-system)
 and the static `TriDiagDiffSolver::solve` method is called
+
 ```c++
 Array2DReal G("G", NBatch, NRow); // G(n, :) = coefficients G_i of system n
 Array2DReal H("H", NBatch, NRow); // H(n, :) = coefficients H_i of system n
@@ -86,15 +94,18 @@ At the end, an example of using the specialized solver is presented.
 The team-level solvers need to be used inside a parallel loop using Kokkos team
 policy. To create a team policy for solving `NBatch` systems of size `NRow`
 the static member function `makeTeamPolicy` is used
+
 ```c++
 TeamPolicy Policy = TriDiagSolver::makeTeamPolicy(NBatch, NRow);
 ```
+
 Every team of threads except the last is responsible for solving `VecLength` systems.
 Since the total number of systems likely doesn't evenly divide `VecLength`, the last
 team solves fewer than `VecLength` systems. Hence, it is necessary to handle that with
 if statements.
 
 Typically, the parallel loop consists of three main parts:
+
 - defining the system
 - solving the system
 - using the solution
@@ -109,6 +120,7 @@ These arrays need to be filled with the coefficients of `VecLength` systems solv
 This is done in a parallel loop over system size (using `TeamThreadRange`)
 and a serial loop over `VecLength`.
 Overall, the code that defines the systems coefficients looks typically like this:
+
 ```c++
 parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
    // create scratch data
@@ -131,11 +143,13 @@ parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
       ...
    });
 ```
+
 To perform a team-level solve a different overload of the static member function `TriDiagSolver::solve`
 needs to be called.
 This overload takes the team member `Member` and the filled scratch struct `Scratch`.
 This call needs to be surrounded by barriers to ensure that the
 parallel loop setting the coefficients has finished and to make the computed solution available to all threads.
+
 ```c++
 parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
    // previous code
@@ -148,7 +162,9 @@ parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
    ...
 });
 ```
+
 After the call to `solve` the solution is available in `Scratch.X`. It can be manipulated further or simply stored.
+
 ```cpp
 parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
    // previous code
@@ -174,8 +190,10 @@ parallel_for(Policy, KOKKOS_LAMBDA (TeamMember &member) {
    });
 });
 ```
+
 The team-level specialized diffusion solver can be used similarly, the only substantial difference is in the form
 of the coefficients. A minimal complete example of using it is shown below.
+
 ```cpp
 // create team policy
 TeamPolicy Policy = TriDiagDiffSolver::makeTeamPolicy(NBatch, NRow);

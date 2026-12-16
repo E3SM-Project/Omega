@@ -11,9 +11,11 @@ messages will be output to a single log file (omega.log by default, see the
 task is requested with `OMEGA_LOG_TASKS`, in which case each logging task
 writes its own file. Each message
 will have the format
-```
+
+```text
 [*level] [file:line number] error message
 ```
+
 where level is the severity (warn, error, critical) and file and line number
 refer to the source code line where the error occurs. The error facility
 sometimes accumulates multiple error messages before aborting. In

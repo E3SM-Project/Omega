@@ -16,9 +16,11 @@ environment from `components/omega/dev-conda.txt` instead.
 ## Installing pixi
 
 If you have not already done so, install pixi:
+
 ```bash
 curl -fsSL https://pixi.sh/install.sh | sh
 ```
+
 This installs `pixi` in `${HOME}/.pixi/bin` and adds that directory to your
 `PATH` in your `.bashrc`. Start a new shell (or `source ~/.bashrc`) before
 using it. Pixi is a single small executable, so it can stay in your home
@@ -40,9 +42,11 @@ Home directories on HPC machines usually have small quotas.
 
 To avoid this, add a line like the following to your `.bashrc` on each
 machine, pointing at a directory with plenty of space:
+
 ```bash
 export PIXI_CACHE_DIR=/path/with/space/pixi/cache
 ```
+
 Set `PIXI_CACHE_DIR` explicitly even if the default location would have room.
 On some network file systems, pixi otherwise caches packages inside each
 workspace, so every branch or worktree gets its own copy of every package.
@@ -52,22 +56,27 @@ it from. If your Omega branches are not on the same file system as
 `PIXI_CACHE_DIR` (for example, if your branches are in your home directory but
 the cache is on a project file system), also tell pixi to put its environments
 next to the cache:
+
 ```bash
 pixi config set --global detached-environments /path/with/space/pixi/envs
 ```
+
 You only need to run this once on each machine. It is saved in
 `${HOME}/.pixi/config.toml`.
 
 For example, on Perlmutter, the home directory is too small for Omega branches,
 so we recommend cloning Omega somewhere under `/global/cfs/cdirs/e3sm/${USER}`.
 Then put the cache on the same file system:
+
 ```bash
 # in ~/.bashrc
 export PIXI_CACHE_DIR=/global/cfs/cdirs/e3sm/${USER}/pixi/cache
 ```
+
 If you do keep Omega branches in your home directory, this cache alone would
 make pixi copy packages into each environment in your home directory. In that
 case, also put the environments on CFS:
+
 ```bash
 # once
 pixi config set --global detached-environments /global/cfs/cdirs/e3sm/${USER}/pixi/envs
@@ -90,10 +99,12 @@ On a laptop or workstation, the default locations are usually fine.
 ## Creating the environment
 
 From the root of an Omega branch, run:
+
 ```bash
 cd components/omega/
 pixi install
 ```
+
 Pixi solves for the packages in `pixi.toml` and installs them. It also writes a
 `pixi.lock` file recording exactly what it installed. Omega does not commit
 this file to the repository (it is in `.gitignore`), so each branch gets the
@@ -104,24 +115,30 @@ latest compatible packages when its environment is created.
 ## Activating the environment
 
 To activate the environment, run:
+
 ```bash
 cd components/omega/
 pixi shell
 ```
+
 This starts a new shell with the environment activated. You can then move
 around the repository (or anywhere else) and use the tools in the environment.
 Type `exit` to leave the shell. You can also run `pixi shell` from the root of
 the branch with:
+
 ```bash
 pixi shell --manifest-path components/omega/pixi.toml
 ```
+
 If you have not run `pixi install` yet, `pixi shell` will create the
 environment first.
 
 The first time you set up the environment, you need to initiate `pre-commit`:
+
 ```bash
 pre-commit install
 ```
+
 This needs to be done once per environment, so re-run it as necessary if you
 re-create the development environment.
 
@@ -140,6 +157,7 @@ If `pixi.toml` changes (for example, after you merge or rebase onto a newer
 
 To update the packages to their latest compatible versions without any change
 to `pixi.toml`, run:
+
 ```bash
 cd components/omega/
 pixi update
@@ -154,6 +172,7 @@ If you add, remove or change the version constraint of a package in
 `components/omega/ci/check_dev_envs.py` to make sure the two files list the
 same packages and version constraints. You can run it yourself before you
 commit:
+
 ```bash
 cd components/omega/
 ci/check_dev_envs.py
@@ -169,10 +188,12 @@ If you use the default location, the environment is in
 If you set `detached-environments`, the environment is outside the branch and
 outlives it. Before you delete a branch or worktree, remove its environment
 with `pixi clean`, which needs the branch's `pixi.toml`:
+
 ```bash
 pixi clean --manifest-path <worktree>/components/omega/pixi.toml
 git worktree remove <worktree>
 ```
+
 `pixi clean` removes the environments but leaves a small directory behind
 (a few KB).
 
@@ -180,6 +201,7 @@ If you have already deleted a branch or worktree without running `pixi clean`,
 pixi has no command to find its environment. Each environment records the
 `pixi.toml` it was created from, so you can list the environments whose
 `pixi.toml` no longer exists:
+
 ```bash
 envs_dir=/global/cfs/cdirs/e3sm/${USER}/pixi/envs
 for meta in "${envs_dir}"/*/envs/*/conda-meta/pixi; do
@@ -189,6 +211,7 @@ for meta in "${envs_dir}"/*/envs/*/conda-meta/pixi; do
   fi
 done | sort -u
 ```
+
 Set `envs_dir` to your `detached-environments` directory. This lists
 environments from other pixi workspaces, such as Polaris, as well as Omega.
 Check the list, then delete those directories with `rm -rf`. It is worth doing
@@ -215,10 +238,12 @@ as `pixi.toml`.
 
 If you have not already done so, you will install
 [Miniforge3](https://github.com/conda-forge/miniforge#miniforge3):
+
 ```bash
 curl -L -O "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
 bash Miniforge3-$(uname)-$(uname -m).sh
 ```
+
 If you have the space to do so, we recommend installing Miniforge3 somewhere in
 our home directory.  Typically, this file system will be faster than on a
 scratch space spaces.  Also, a conda environment will be rendered useless if

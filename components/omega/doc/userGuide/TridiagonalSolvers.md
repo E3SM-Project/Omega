@@ -4,6 +4,7 @@
 
 OMEGA provides two types of solvers for solving many tridiagonal systems of equations
 in one go:
+
 - `TriDiagSolver` for general tridiagonal systems
 - `TriDiagDiffSolver` for diffusion-type tridiagonal systems
 

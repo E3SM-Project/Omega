@@ -38,6 +38,8 @@ Inline, one point and a suggestion:
 > `create_mirror_view_and_copy` already does the right thing (does not
 > copy) when the execution space passed to it is accessible.
 
+Another, naming the choices:
+
 > Intel compiler (correctly) flagged this as a duplicate of the same
 > function in Decomp, so we can either rename them, protect them with a
 > namespace or break these out into a utility module somewhere.

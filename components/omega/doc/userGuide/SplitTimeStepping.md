@@ -73,7 +73,6 @@ name `SplitExplicitRK2` describes its RK2 structure, rather than a guarantee of
 second-order convergence of the complete split scheme: the current time-stepper
 test checks first-order convergence for its split configuration.
 
-
 For `UnsplitRK2`, a configuration block with all applicable default values
 explicitly specified is as follows:
 
@@ -96,7 +95,7 @@ number, so it is never longer than `BtrTimeStep`. The resolved values are
 written to the log at initialization. For the `SplitExplicitRK2` example above,
 the `omega.log` shows:
 
-```
+```text
 SplitExplicitRK2: TimeStep=600 s, BtrTimeStep=20 s, NBtrSubcycles=30, BtrDt=20 s, NTimeStepIteration=2, NBclCoriolisIteration=2
 ```
 
