@@ -65,6 +65,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Dimension.html">Dimension</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Equation of State (EOS)</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#teos-10-helper-conversions">TEOS-10 Helper Conversions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#practical-salinity">Practical Salinity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#first-derivatives-of-specific-volume">First Derivatives of Specific Volume</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#displaced-specific-volume">Displaced Specific Volume</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#squared-brunt-vaisala-frequency">Squared Brunt Vaisala Frequency</a></li>
@@ -265,6 +266,11 @@ if the ocean state reaches negative salinity.</p>
 <p>These helper methods are available through the EOS implementation but do not
 replace the standard <code class="docutils literal notranslate"><span class="pre">computeSpecVol</span></code>, <code class="docutils literal notranslate"><span class="pre">computeSpecVolDisp</span></code>, or
 <code class="docutils literal notranslate"><span class="pre">computeBruntVaisalaFreqSq</span></code> calculations.</p>
+</section>
+<section id="practical-salinity">
+<h2>Practical Salinity<a class="headerlink" href="#practical-salinity" title="Permalink to this heading"></a></h2>
+<p>Omega’s salinity tracer is Absolute Salinity (in <span class="math notranslate nohighlight">\(\textrm{g/kg}\)</span>), but other E3SM components expect Practical Salinity, so the surface salinity sent to the coupler is converted. This conversion happens only at the coupler, so standalone runs and model output stay in Absolute Salinity. The conversion follows TEOS-10 (<code class="docutils literal notranslate"><span class="pre">gsw_sp_from_sa</span></code> in the GSW toolbox at zero pressure): Practical Salinity is <span class="math notranslate nohighlight">\(S_A / (u_{PS} (1 + R_{\delta}))\)</span>, where <span class="math notranslate nohighlight">\(u_{PS} = 35.16504/35\ \textrm{g/kg}\)</span> and <span class="math notranslate nohighlight">\(R_{\delta}\)</span> is the Absolute Salinity Anomaly Ratio from the TEOS-10 atlas, with a separate relation in the Baltic Sea. Using zero pressure means the effect of surface pressure (from sea ice and the atmosphere) on the conversion is neglected; the exported temperature, potential temperature referenced to zero pressure, neglects it in the same way. In the Baltic Sea, Absolute Salinity below about <span class="math notranslate nohighlight">\(0.087\ \textrm{g/kg}\)</span> would convert to negative Practical Salinity, so the exported value is clamped at zero. The atlas does not extend south of <span class="math notranslate nohighlight">\(86^{\circ}\textrm{S}\)</span>, so for cells further south the conversion is computed as if they were at <span class="math notranslate nohighlight">\(86^{\circ}\textrm{S}\)</span>, at the same longitude. The conversion is the same for every <code class="docutils literal notranslate"><span class="pre">EosType</span></code>, and it has no configuration options. On planar meshes, the constant <span class="math notranslate nohighlight">\(S_A / u_{PS}\)</span> is used instead.</p>
+<p>Compared with the constant <span class="math notranslate nohighlight">\(S_A / u_{PS}\)</span>, the conversion lowers Practical Salinity by up to about 0.01 in the open ocean (most in the Black Sea and Mediterranean), and by about 0.07 at <span class="math notranslate nohighlight">\(S_A = 7\ \textrm{g/kg}\)</span> in the Baltic Sea.</p>
 </section>
 <section id="first-derivatives-of-specific-volume">
 <h2>First Derivatives of Specific Volume<a class="headerlink" href="#first-derivatives-of-specific-volume" title="Permalink to this heading"></a></h2>
