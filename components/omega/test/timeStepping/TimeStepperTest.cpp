@@ -64,7 +64,7 @@ struct DecayVelocityTendency {
 
    void operator()(Array2DReal NormalVelTend, const OceanState *State,
                    const AuxiliaryState *AuxState, int ThickTimeLevel,
-                   int VelTimeLevel, TimeInstant Time) const {
+                   int VelTimeLevel, const TimeInstant &Time) const {
 
       auto *Mesh                = HorzMesh::getDefault();
       auto NVertLayers          = NormalVelTend.extent_int(1);
@@ -233,13 +233,12 @@ int initTimeStepperTest(const std::string &mesh) {
        AuxiliaryState::create("TestAuxState", DefMesh, DefHalo, DefVertCoord,
                               DefVAdv, NTracers, PosTimeStep);
 
+   if (!TestAuxState) {
+      ABORT_ERROR("TimeStepperTest: error creating test auxiliary state");
+   }
+
    Config *OmegaConfig = Config::getOmegaConfig();
    TestAuxState->readConfigOptions(OmegaConfig);
-
-   if (!TestAuxState) {
-      Err++;
-      LOG_ERROR("TimeStepperTest: error creating test auxiliary state");
-   }
 
    Config Options;
 
@@ -295,8 +294,8 @@ int adjustTimeStep(TimeStepper *Stepper, Real TimeEnd) {
    return NSteps;
 }
 
-void timeLoop(TimeStepper *Stepper, OceanState *State, TimeInstant TimeStart,
-              Real TimeEnd) {
+void timeLoop(TimeStepper *Stepper, OceanState *State,
+              const TimeInstant &TimeStart, Real TimeEnd) {
    const int NSteps            = adjustTimeStep(Stepper, TimeEnd);
    const TimeInterval TimeStep = Stepper->getTimeStep();
    TimeInstant CurTime         = Stepper->getStartTime();

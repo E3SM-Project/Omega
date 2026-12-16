@@ -94,7 +94,7 @@ void Tracers::init() {
                         "Tracers: error retrieving tracer names for group {}",
                         GroupName);
 
-      for (auto _TracerName : _TracerNames) {
+      for (const auto &_TracerName : _TracerNames) {
          TracerIndexes[_TracerName] = TracerIndex;
          TracerIndex++;
       }
@@ -151,7 +151,7 @@ void Tracers::init() {
                         "Tracers: error retrieving tracer names for group {}",
                         GroupName);
 
-      for (auto _TracerName : _TracerNames) {
+      for (const auto &_TracerName : _TracerNames) {
          std::string TracerFieldName = _TracerName;
 
          // add tracer Field to field group
@@ -372,7 +372,7 @@ I4 Tracers::getGroupRange(std::pair<I4, I4> &GroupRange,
 }
 
 bool Tracers::isGroupMemberByIndex(const I4 TracerIndex,
-                                   const std::string GroupName) {
+                                   const std::string &GroupName) {
    auto it = TracerGroups.find(GroupName);
    if (it != TracerGroups.end()) {
       I4 StartIndex  = it->second.first;

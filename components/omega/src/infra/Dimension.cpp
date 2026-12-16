@@ -154,7 +154,7 @@ Dimension::get(const std::string &Name // [in] Name of dimension
 
 //------------------------------------------------------------------------------
 // Get name of dimension from instance (iterator)
-std::string Dimension::getName() const { return DimName; }
+const std::string &Dimension::getName() const { return DimName; }
 
 //------------------------------------------------------------------------------
 // Check whether dimension is distributed

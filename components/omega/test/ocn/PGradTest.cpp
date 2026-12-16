@@ -792,7 +792,7 @@ Real setupProfileState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
                        I4 NVertLayers,    ///< [in] Number of layers
                        Real DC,           ///< [in] Distance between cells
                        Real BulgePress,   ///< [in] interface offset, in Pa
-                       PGradProfile Prof, ///< [in] prescribed profile
+                       const PGradProfile &Prof, ///< [in] prescribed profile
                        Real SurfPressDiff ///< [in] surface pressure contrast
 ) {
 
@@ -895,14 +895,15 @@ Real setupProfileState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
 // layer apart in pressure, which is what terrain-following layers over a steep
 // slope produce and what the anchor's comparison against the deeper column's
 // own interface is for.
-void setupSlopingFloorState(HorzMesh *Mesh,    ///< [in] Horizontal mesh
-                            VertCoord *VCoord, ///< [inout] Vertical coord
-                            OceanState *State, ///< [inout] Ocean state
-                            Eos *EqState,      ///< [inout] Equation of state
-                            I4 NVertLayers,    ///< [in] Number of layers
-                            Real DC,           ///< [in] Distance between cells
-                            Real FloorPressDiff, ///< [in] floor offset, in Pa
-                            PGradProfile Prof    ///< [in] prescribed profile
+void setupSlopingFloorState(
+    HorzMesh *Mesh,          ///< [in] Horizontal mesh
+    VertCoord *VCoord,       ///< [inout] Vertical coord
+    OceanState *State,       ///< [inout] Ocean state
+    Eos *EqState,            ///< [inout] Equation of state
+    I4 NVertLayers,          ///< [in] Number of layers
+    Real DC,                 ///< [in] Distance between cells
+    Real FloorPressDiff,     ///< [in] floor offset, in Pa
+    const PGradProfile &Prof ///< [in] prescribed profile
 ) {
 
    const I4 NCellsAll = Mesh->NCellsAll;
@@ -1246,9 +1247,8 @@ Real runFiniteVolume(HorzMesh *Mesh, VertCoord *VCoord, OceanState *State,
    PGradConfig.set("PressureGradType", std::string("Centered"));
    // create returns null if an instance of this name already exists, and
    // dereferencing that gives a segmentation fault rather than a message
-   CHECK_ERROR_ABORT(
-       Error(FVPGrad ? ErrorCode::Success : ErrorCode::Fail, ""),
-       "PGradTest: could not create the TestFV pressure gradient");
+   OMEGA_REQUIRE(FVPGrad,
+                 "PGradTest: could not create the TestFV pressure gradient");
 
    Array2DReal Tend("TendFV", Mesh->NEdgesSize, NVertLayers);
    deepCopy(Tend, 0.0_Real);
@@ -2039,11 +2039,11 @@ int testPGradConfig(const HorzMesh *Mesh,   ///< [in] Horizontal mesh
 
    PressureGrad *FVPGrad =
        PressureGrad::create("TestFiniteVolume", Mesh, VCoord, Options);
-   CHECK_ERROR_ABORT(
-       Error(FVPGrad ? ErrorCode::Success : ErrorCode::Fail, ""),
+   OMEGA_REQUIRE(
+       FVPGrad,
        "PGradTest: could not create the TestFiniteVolume pressure gradient");
 
-   if (FVPGrad && FVPGrad->getType() == PressureGradType::FiniteVolume) {
+   if (FVPGrad->getType() == PressureGradType::FiniteVolume) {
       LOG_INFO("PGradTest: FiniteVolume PressureGradType parse PASS");
    } else {
       LOG_ERROR("PGradTest: FiniteVolume PressureGradType parse FAIL");

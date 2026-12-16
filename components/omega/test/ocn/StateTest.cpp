@@ -242,12 +242,15 @@ int main(int argc, char *argv[]) {
 
       // Test retrieval of the default state
       OceanState *DefState = OceanState::getDefault();
-      int NVertLayers      = DefState->NVertLayers;
-      int NCellsAll        = DefState->NCellsAll;
-      int NEdgesAll        = DefState->NEdgesAll;
-      int CurTime          = 0;
-      int NewTime          = 1;
-      if (DefState and NVertLayers > 0) {
+      if (!DefState) {
+         ABORT_ERROR("State: Default state retrieval FAIL");
+      }
+      int NVertLayers = DefState->NVertLayers;
+      int NCellsAll   = DefState->NCellsAll;
+      int NEdgesAll   = DefState->NEdgesAll;
+      int CurTime     = 0;
+      int NewTime     = 1;
+      if (NVertLayers > 0) {
          LOG_INFO("State: Default state retrieval PASS");
       } else {
          RetVal += 1;
@@ -267,8 +270,8 @@ int main(int argc, char *argv[]) {
          for (int Layer = 0; Layer < NVertLayers; Layer++) {
             R8 val = PseudoThickHDef(Cell, Layer);
             if (val != 0.0)
-               ++Count1;                     // check for all-zero array
-            if (val < 0.0 and val > 300.0) { // out of range
+               ++Count1;                    // check for all-zero array
+            if (val < 0.0 or val > 300.0) { // out of range
                Count2++;
             }
          }

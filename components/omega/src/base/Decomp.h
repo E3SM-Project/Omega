@@ -417,7 +417,7 @@ class Decomp {
    static Decomp *getDefault();
 
    /// Retrieve a decomposition by name.
-   static Decomp *get(std::string name);
+   static Decomp *get(const std::string &name);
 
    /// Get mesh file name
    std::string getMeshFileName() const;

@@ -225,7 +225,7 @@ int main(int argc, char *argv[]) {
           "OmegaMesh.nc");
 
       OMEGA_REQUIRE(Decomp::get("AnotherDecomp"),
-                    "DecompTest: another decomp create FAIL")
+                    "DecompTest: another decomp create FAIL");
 
       // Test another decomp
       testDecomp(AnotherDecomp);

@@ -121,22 +121,22 @@ class AnalysisOperator {
    virtual ~AnalysisOperator();
 
    /// Returns the operator type name (e.g., "SpatialMax", "TimeMean")
-   const std::string getOperatorType();
+   const std::string &getOperatorType();
 
    /// Returns the unique instance name for this operator, derived from the
    /// concatenated upstream field names and operator type. For example,
    /// "Temperature_SpatialMean" for a SpatialMean operator with
    /// Temperature input.
-   const std::string getName();
+   const std::string &getName();
 
    /// Returns the names of input fields required by this operator. These
    /// names are used during dependency resolution to link operators in the
    /// dependency graph.
-   const std::vector<std::string> getInputFieldNames();
+   const std::vector<std::string> &getInputFieldNames();
 
    /// Returns the names of output fields produced by this operator. These
    /// are the Field registry names where the operator writes its results.
-   const std::vector<std::string> getOutputFieldNames();
+   const std::vector<std::string> &getOutputFieldNames();
 
    /// Returns true if the operator's output is already valid for the given
    /// timestamp (cache hit). Used by computeRecursive to avoid redundant
@@ -274,9 +274,9 @@ class AnalysisOperator {
       return false;
    } // end shouldSample
 
-   const HorzMesh *Mesh;    ///< Horizontal mesh for spatial operations
-   const VertCoord *VCoord; ///< Vertical coordinate for vertical ops
-   MPI_Comm Comm;           ///< MPI communicator for parallel reductions
+   const HorzMesh *Mesh{};    ///< Horizontal mesh for spatial operations
+   const VertCoord *VCoord{}; ///< Vertical coordinate for vertical ops
+   MPI_Comm Comm;             ///< MPI communicator for parallel reductions
 
    std::string OperatorTypeName;        ///< Operator type (e.g., "SpatialMean")
    std::string InstanceName;            ///< Unique instance name
@@ -284,7 +284,7 @@ class AnalysisOperator {
    std::vector<std::string> OutputNames; ///< Produced output field names
 
    TimeInstant LastComputed; ///< Timestamp of last compute for caching
-   bool FieldComputed;       ///< Flag indicating whether output is valid
+   bool FieldComputed{};     ///< Flag indicating whether output is valid
 
    /// Normalized sampling interval between accumulated samples within a
    /// reduction period. Only meaningful when HasSamplingInterval is true.

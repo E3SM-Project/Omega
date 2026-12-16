@@ -59,34 +59,34 @@ class Field {
    Metadata FieldMeta;
 
    /// Number of dimensions for the field (0 if scalar field or global metadata)
-   int NDims;
+   int NDims{};
 
    /// Dimension names for retrieval of dimension info
    /// These must be in the same index order as the stored data
    std::vector<std::string> DimNames;
 
    /// Data type for field data
-   ArrayDataType DataType;
+   ArrayDataType DataType{};
 
    /// Location of data
-   ArrayMemLoc MemLoc;
+   ArrayMemLoc MemLoc{};
 
    /// Flag for whether this is a time-dependent field that needs the
    /// Unlimited time dimension added during IO
-   bool TimeDependent;
+   bool TimeDependent{};
 
    /// Flag for whether this is a field that is distributed across tasks
    /// or whether it is entirely local
-   bool Distributed;
+   bool Distributed{};
 
    /// Flag for whether full precision needs to be maintained in IO
    /// operations when reduced precision is requested
-   bool RetainPrecision;
+   bool RetainPrecision{};
 
    /// Flag for whether this field may be absent from an input file. When true,
    /// a read stream that does not contain this field's variable skips it
    /// (leaving the attached array at its fill value) instead of failing.
-   bool OptionalRead;
+   bool OptionalRead{};
 
    /// How a time mean of this field is weighted (see setTimeMeanWeight).
    /// Empty for the default mass weighting of a layered field.
@@ -197,7 +197,7 @@ class Field {
 
    //---------------------------------------------------------------------------
    /// Retrieve field name
-   std::string getName() const;
+   const std::string &getName() const;
 
    //---------------------------------------------------------------------------
    // Retrieve data type of field

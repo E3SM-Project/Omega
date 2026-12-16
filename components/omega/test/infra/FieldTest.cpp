@@ -38,8 +38,11 @@ const std::string RefStr = "Reference String";
 //------------------------------------------------------------------------------
 // A simple test evaluation function
 template <typename T>
-void TstEval(const std::string &TestName, T TestVal, T ExpectVal, Error &Err) {
+void TstEval(const std::string &TestName, const T &TestVal, const T &ExpectVal,
+             Error &Err) {
 
+   // cppcheck takes a literal false passed as ExpectVal for a null pointer
+   // cppcheck-suppress ctunullpointer
    if (TestVal != ExpectVal) {
       std::string ErrMsg = TestName + ": FAIL";
       Err += Error(ErrorCode::Fail, ErrMsg);
