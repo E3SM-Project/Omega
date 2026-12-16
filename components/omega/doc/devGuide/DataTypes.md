@@ -20,6 +20,7 @@ accuracy in single precision mode. In some cases creating literal values
 of type Real is necessary to avoid unwanted promotions. For that purpose
 a user-defined literal `_Real` is provided. As an example, we can compute
 the inverse area of a cell using only the Real type as follows:
+
 ```c++
     Real InvAreaCell = 1._Real / AreaCell(ICell);
 ```
@@ -41,22 +42,28 @@ supports Fortran ordering, we use C ordering for array indices.
 Within Omega, the default location for an Array should be on the device
 with a similar type HostArrayNDTT defined for arrays needed on the host.
 As an example, we can define and allocate a device and host array using:
+
 ```c++
    Array3dReal Temperature("Temperature",nTimeLevels, nCells, nVertLayers);
    HostArray3dReal TemperatureHost("Temperature",nTimeLevels, nCells, nVertLayers);
 ```
+
 Alternatively, you can use the copy functions to create a host copy
 from the device or vice versa.
+
 ```c++
    auto TemperatureHost = OMEGA::createHostMirrorCopy(Temperature);
 ```
+
 Note that MirrorCopy will perform a deep copy on creation, but will not
 automatically synchronize the copies during later computations. The
 synchronization must be performed manually after any changes to host or
 device arrays using a deepCopy call:
+
 ```c++
    deepCopy(destinationArray, sourceArray);
 ```
+
 Finally, arrays can be deallocated explicity using the class
 deallocate method, eg `Temperature.deallocate();` or if they are local
 to a routine, they will be automatically deallocated when they fall out

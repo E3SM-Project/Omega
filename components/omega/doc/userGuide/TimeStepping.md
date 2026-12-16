@@ -1,9 +1,11 @@
 (omega-user-time-stepping)=
 
 # Time stepping
+
 Time stepper refers to the means by which a simulation is advanced in time.
 The configuration of a simulation is set by the ``TimeIntegration`` section
 of the Omega configuration file:
+
 ```yaml
   TimeIntegration:
     CalendarType: No Leap
@@ -20,6 +22,7 @@ of the Omega configuration file:
       NBclCoriolisIteration: 2
       ReinitSplitVelocity: false
 ```
+
 This configuration refers to the default time stepping used for the model
 dynamics (momentum and continuity equations). Additional time steppers can
 be used for other portions of the model (eg the barotropic mode or tracer
@@ -32,6 +35,7 @@ The ``TimeStepper`` option refers to the numerical scheme used to advance the
 model in time. Omega implements a number of time-stepping schemes. The user
 can select the scheme they want in the configuration file.
 The following time steppers are currently available:
+
 | Config option name | Scheme |
 | ------------------- | ------- |
 | Forward-Backward | forward-backward |

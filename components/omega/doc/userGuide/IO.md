@@ -21,6 +21,7 @@ an Omega-aware wrapper around SCORPIO calls.
 
 There are some general parameters that must be set for IO performance and
 formatting via the input configuration file. These are:
+
 ```yaml
 IO:
     IOTasks:  1
@@ -29,6 +30,7 @@ IO:
     IORearranger: box
     IODefaultFormat: pnetcdf
 ```
+
 where ``IOTasks`` is the total number of IOTasks to assign to reading
 and writing. The default is 1 (serial IO) for safety but this number
 should be set appropriately for the underlying hardware. A simple

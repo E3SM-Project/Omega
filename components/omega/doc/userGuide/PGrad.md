@@ -50,12 +50,14 @@ like a passing centered run.
 ### Available Methods
 
 **Centered Difference** (`'centered'` or `'Centered'`)
+
 - Computes the pressure gradient using a centered finite-difference approximation
   of the Montgomery potential gradient and specific volume correction
 - Suitable for global ocean simulations without ice shelf cavities
 - The reference implementation the finite-volume scheme is checked against
 
 **Finite Volume** (`'FiniteVolume'` or `'finiteVolume'`)
+
 - The default
 - Compares the geopotential of the two columns sharing an edge at a **common
   pressure**, rather than at a common layer index

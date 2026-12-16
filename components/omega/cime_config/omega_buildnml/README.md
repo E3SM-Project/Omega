@@ -22,7 +22,7 @@ more details.
 
 ## Modules
 
-```
+```text
 omega_buildnml
 ├── __init__.py   # public API is defined by contents of __all__
 ├── _types.py     # shared type aliases
@@ -50,6 +50,7 @@ conda environment from [dev-conda.txt](../../dev-conda.txt) instead.
 
 To run the unit tests with one of the other supported Python versions,
 use one of the `py3*` environments in `pixi.toml`, for example:
+
 ```bash
 pixi shell --manifest-path ../../pixi.toml -e py314
 ```
@@ -57,6 +58,7 @@ pixi shell --manifest-path ../../pixi.toml -e py314
 ## Testing
 
 To validate the configuration files and run unit tests, do:
+
 ```bash
 cd components/omega/cime_config
 ./validate_config.py

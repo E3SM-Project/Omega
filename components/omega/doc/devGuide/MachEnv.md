@@ -12,18 +12,22 @@ of the model on subsets of tasks.
 On model initiation, the initialization routine `MachEnv::init()`
 is called to set up the default MachEnv, which can be retrieved at
 any time using:
+
 ```c++
 MachEnv DefEnv = MachEnv::getDefault();
 ```
+
 that returns a pointer to the default environment.
 Once an environment has been retrieved, the individual data members
 are retrieved using various get functions:
+
 ```c++
   MPI_Comm Comm   = DefEnv->getComm();
   int MyTask      = DefEnv->getMyTask();
   int NumTasks    = DefEnv->getNumTasks();
   int MasterTask  = DefEnv->getMasterTask();
 ```
+
 There is also a logical function `isMasterTask` that can be used
 for work that should only be done on the master task. By default,
 the master task is defined as task 0 in the environment, but if
@@ -39,11 +43,13 @@ GPU builds, this VecLength is set to 1.
 As noted previously, additional environments can be defined for
 subsets of a parent environment. There are three constructor
 interfaces for creating an environment:
+
 ```c++
   MachEnv MyNewEnv(Name, ParentEnv, NewSize);
   MachEnv MyNewEnv(Name, ParentEnv, NewSize, Begin, Stride);
   MachEnv MyNewEnv(Name, ParentEnv, NewSize, Tasks);
 ```
+
 An optional additional argument exists for all three that can supply an
 alternative task to use as the Master Task for message passing. If not
 provided, the master task defaults to 0. The first interface above

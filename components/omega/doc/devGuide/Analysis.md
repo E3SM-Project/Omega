@@ -79,37 +79,45 @@ The Analysis module depends on the [`HorzMesh`](#omega-dev-horz-mesh),
 [`VertCoord`](#omega-dev-vert-coord), and [`TimeStepper`](#omega-dev-time-stepping)
 classes, so these must be initialized before Analysis. The default instance
 is created with the static `init` method:
+
 ```c++
 OMEGA::Analysis::init();
 ```
+
 This registers all built-in operators with the factory, retrieves the
 default mesh, vertical coordinate, machine environment, model clock, and
 configuration, and then constructs the default `Analysis` instance. A pointer
 to the default instance can be retrieved at any time with:
+
 ```c++
 OMEGA::Analysis *DefAnalysis = OMEGA::Analysis::getDefault();
 ```
 
 A non-default, named instance can be created from a name, machine
 environment, mesh, vertical coordinate, model clock, and configuration:
+
 ```c++
 OMEGA::Analysis *NewAnalysis = OMEGA::Analysis::create(Name, Env, Mesh,
                                                        VCoord, ModelClock,
                                                        Options);
 ```
+
 All instances are tracked in a static map `AllAnalysisObjects`, and `create`
 returns `nullptr` if an instance with the given name already exists.
 
 Once per timestep, the main driver loop calls:
+
 ```c++
 DefAnalysis->computeAll();
 ```
+
 which computes every analysis field whose compute alarm is ringing at the
 current time (see [Alarm-based scheduling](#alarm-based-scheduling) below).
 The associated output streams are written separately through the normal
 [IOStream](#omega-dev-iostreams) `writeAll` mechanism.
 
 At the end of a simulation all instances are removed with:
+
 ```c++
 OMEGA::Analysis::finalize();
 ```
@@ -120,6 +128,7 @@ Every operator derives from `AnalysisOperator`. Because operators are
 templated on the array type of their primary input, the base class provides a
 common, non-templated interface used by the orchestrator. The key public
 methods are:
+
 ```c++
 const std::string getOperatorType();              // e.g. "SpatialMean"
 const std::string getName();                       // unique instance name
@@ -158,9 +167,11 @@ A concrete derived operator is responsible for three things:
    so they know which alarm triggers finalization.
 
 All derived operator classes must implement a constructor with the signature:
+
 ```c++
 OperatorName(const std::vector<std::string> &UpstreamNames, Config Options)
 ```
+
 This standardized interface enables the factory to instantiate operators
 uniformly, passing upstream field names and configuration parameters
 regardless of operator type.
@@ -179,9 +190,11 @@ flexible and extensible. To make it easy to build a `Config` inline, whether
 an operator is created from user configuration or programmatically by a
 bundled group, `AnalysisOperator.h` provides the `opParam` and `makeOpConfig`
 helpers:
+
 ```c++
 Config Opts = makeOpConfig(opParam("Period", std::string("1Day")));
 ```
+
 `opParam(Key, Value)` builds a key/value pair and `makeOpConfig(...)`
 assembles those pairs into a `Config` via variadic template expansion.
 
@@ -213,6 +226,7 @@ field(s).
 | `TransectAccumulator` | 3 (data field, mask field, sign field) | 1 | 1D vertical profile | `_TransectAccumulator(<transect>)` | `TransectName` (string) | Accumulates transport across transect edges. Only supports 2D Real arrays for the data field. Uses MPI reduction for global totals. |
 
 (omega-dev-analysis-sampling-gate)=
+
 ### Sampling gate for temporal reductions
 
 Temporal reduction operators (currently `TimeMeanOp`) inherit a reusable
@@ -265,6 +279,7 @@ compute alarms propagate upstream, the operators that feed a sampled reduction
 sample steps, as with MPAS-Ocean's `compute_interval`.
 
 (omega-dev-analysis-spatial-weights)=
+
 ### Spatial weights
 
 `SpatialMean` and `SpatialStdDev` weight each mesh entity by how much of the
@@ -302,6 +317,7 @@ entity rather than in a global sum calls `updateWeights()` instead of
 `update()`, which skips the global sum of the weights.
 
 (omega-dev-analysis-weighted-time-means)=
+
 ### Mass-weighted time means
 
 With `Weighting: Mass` (the default in `MonthlyAverages`), `TimeMeanOp`
@@ -345,6 +361,7 @@ mean appends `(comment: weighted by <weight>)` to its `time: mean` cell
 method, naming `pseudo-thickness` or the weight Field.
 
 (omega-dev-analysis-binned-sums)=
+
 ### Binned sums
 
 Operators that sum the owned entities in groups, such as `BinnedAccumulator`
@@ -374,6 +391,7 @@ local residuals. The results are as reproducible across task counts as Omega's
 other global sums.
 
 (omega-dev-analysis-output-metadata)=
+
 ### Output metadata
 
 An output Field inherits its CF metadata from the input it is derived from.
@@ -399,6 +417,7 @@ The base class provides the helpers that do this:
 The built-in reductions (mean, minimum, maximum, standard deviation, time
 mean) all have the units and standard name of the field they reduce, so
 they pass `inheritMetadata()` straight to `createOutputField()`:
+
 ```c++
 auto CellMethod  = spatialCellMethod(InputNames[0], "mean");
 auto Meta        = inheritMetadata(InputNames[0], CellMethod);
@@ -406,17 +425,20 @@ auto OutputField = createOutputField(OutputNames[0],
                                      "Spatial mean of " + InputNames[0],
                                      Meta, ValidMin, ValidMax, NDims, DimNames);
 ```
+
 An operator whose result has different units derives them with
 [CFUnits](#omega-dev-cfunits) before creating the output, and clears the
 standard name if the result is no longer the same physical quantity. For
 example, an area-weighted sum multiplies the input's units by those of the
 cell area:
+
 ```c++
 auto Meta  = inheritMetadata(InputNames[0],
                              spatialCellMethod(InputNames[0], "sum"));
 Meta.Units = CFUnits::multiply(Meta.Units, "m2");
 Meta.StdName.clear();
 ```
+
 The other operators derive their units the same way:
 
 - `BinaryMultiply` multiplies the units of its two inputs (a velocity in
@@ -445,9 +467,11 @@ maps a fully-qualified key to a constructor function. Keys have the form
 `<BaseName>_<ArrayType>_<MemLoc>`, for example `SpatialMax_Array2DR8_Device`.
 
 All variants of an operator template are registered with a single call:
+
 ```c++
 AnalysisOpFactory::registerAllArrayVariants<SpatialMaxOp>("SpatialMax");
 ```
+
 This expands the `OMEGA_ANALYSIS_ARRAY_TYPES` macro over the supported
 combinations of scalar type (`I4`, `I8`, `R4`, `R8`), rank, and memory
 location, registering a creator lambda for each. The currently enabled ranks
@@ -469,9 +493,11 @@ The SFINAE helpers (`register1DVariantHelper`, etc.) expand over all array types
 but only register the matching variants, with no-op branches for mismatched types.
 
 At creation time, the orchestrator calls:
+
 ```c++
 auto Op = AnalysisOpFactory::createOp(OpType, UpstreamNames, Options);
 ```
+
 `createOp` inspects the metadata of the primary upstream Field
 (`UpstreamNames[0]`), builds the fully-qualified key, looks up the matching
 creator, and invokes it. If no matching variant is registered, it aborts.
@@ -486,9 +512,11 @@ A chain is expressed as an underscore-delimited string beginning with a
 source Field name followed by operator tokens, for example
 `Temperature_SpatialMean_TimeMean1Day`. The orchestrator turns a chain string
 into operator instances with:
+
 ```c++
 DefAnalysis->parseChainAndBuildOps(ChainStr);
 ```
+
 This walks the chain left to right, building the progressively longer output
 name at each stage. If a Field with that name already exists, the stage is
 skipped and reused, which is how common intermediate results (such as a
@@ -504,6 +532,7 @@ parser respects parenthesis depth when splitting on underscores, so
 `Field_BinaryMultiply(OtherField)_ScalarMultiply(1.0e-6)` correctly parses as
 three tokens: `Field`, `BinaryMultiply(OtherField)`, and `ScalarMultiply(1.0e-6)`.
 Different operators interpret parenthesized arguments differently:
+
 - `BinaryMultiply(FieldName)` — second input field name
 - `ScalarMultiply(Value)` — scalar value (parsed from string to Real)
 - `ExtractRegion(MaskName)` — mask field name passed via Config
@@ -643,6 +672,7 @@ after the restart read and gated on `ReadRestart` for standalone runs and
 statistics of a configurable set of fields, optionally followed by temporal
 reduction. Its configuration lists the fields, the spatial statistics, the
 temporal reduction periods, and/or the instantaneous output intervals:
+
 ```yaml
 GlobalStats:
   Enable: true
@@ -651,6 +681,7 @@ GlobalStats:
   ReductionPeriod: [1day, 1month]
   SnapshotPeriod: [6hour]
 ```
+
 For each (field, statistic) pair, the constructor builds a spatial reduction
 chain (for example `Temperature_SpatialMean`). For each reduction period it
 appends a `TimeMean` operator to produce a time-averaged chain (for example
@@ -681,6 +712,7 @@ MOC:
 **Latitude-binned MOC** computes the streamfunction as a function of latitude
 and depth for each specified region. The constructor builds a complex operator
 chain for each region:
+
 1. `LatCell_CoordinateBinning` — assigns cells to latitude bins (initialization only, shared across regions)
 2. `VerticalPseudoVelocity_PseudoToGeometric` — converts to geometric coordinates
 3. `VerticalVelocity_BinaryMultiply(AreaCell)` — computes vertical flux
@@ -691,6 +723,7 @@ chain for each region:
 
 **Transect-based MOC** computes the streamfunction across specific transects
 as a function of depth only. The constructor builds a chain for each transect:
+
 1. `PseudoThickness_PseudoToGeometric` — converts to geometric layer thickness
 2. `LayerThickness_BinaryMultiply(NormalVelocity)` — thickness × velocity
 3. `EdgeTransport_BinaryMultiply(DvEdge)` — transport × edge width

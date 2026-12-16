@@ -5,7 +5,7 @@ render documentation for how to add a new mesh.
 
 ## Files
 
-```
+```text
 data
 ├── input_files.yaml      # maps each mesh to its input files
 └── config_overrides.yaml # automatically applied configuration overrides

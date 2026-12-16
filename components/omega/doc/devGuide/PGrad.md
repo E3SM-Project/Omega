@@ -77,6 +77,7 @@ PGrad->computePressureGrad(Tend, PressureMid, PressureInterface, SpecVol,
 ```
 
 where:
+
 - `Tend` is a 2D array `(NEdgesAll × NVertLayers)` that the pressure gradient
   tendency is accumulated into
 - `PressureMid`, `PressureInterface` and `GeomZInterface` come from `VertCoord`
@@ -107,7 +108,7 @@ This functor implements a centered difference approximation of the pressure grad
 tendency. For each edge, it first computes the layer-invariant tidal and
 self-attraction/loading contribution:
 
-```
+```text
 GradGeoPot = grad(TidalPotential) + grad(SelfAttractionLoading)
 ```
 
@@ -130,7 +131,7 @@ Then, for each vertical layer `K`, it computes three terms:
 
 The tendency update for each layer is:
 
-```
+```text
 Tend(IEdge, K) += EdgeMask(IEdge, K) * (-GradMontPot + PGradAlpha - GradGeoPot)
 ```
 
@@ -155,7 +156,7 @@ horizontal pressure gradient is the geopotential compared at **fixed pressure**,
 and almost all of the work of forming that comparison happens before the functor
 runs, in the column scan described below. What remains per layer is:
 
-```
+```text
 DeltaPress = edge average of the two columns' layer pressure thicknesses
 LayerMean  = DeltaZFixedP(IEdge, K+1) + DeltaZMoment(IEdge, K) / DeltaPress
 Tend(IEdge, K) += EdgeMask(IEdge, K) * (-Gravity / DcEdge * LayerMean - GradGeoPot)
@@ -286,6 +287,7 @@ PressureGrad:
 ```
 
 Valid options for `PressureGradType` are:
+
 - `'centered'` or `'Centered'`: centered difference approximation
 - `'finiteVolume'` or `'FiniteVolume'`: the layer-integrated finite-volume method
   (default)

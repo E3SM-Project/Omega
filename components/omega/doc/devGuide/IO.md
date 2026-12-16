@@ -30,9 +30,11 @@ the IO routines within the Omega and IO namespaces.
 
 Before using any IO functions, the parallel IO system must be initialized
 using:
+
 ```c++
    IO::init(Comm);
 ```
+
 where Comm is an MPI communicator and should in most cases be the communicator
 from the Omega default MachEnv (see [MachEnv](#omega-dev-mach-env)). This
 function also extracts the user-defined variables from the model configuration,
@@ -43,16 +45,20 @@ rearranger method, and the default file format
 As mentioned above, most I/O operations will take place within the IOStreams
 module, but the base IO functions can be accessed directly. To open and close
 files for reading/writing, use:
+
 ```c++
    IO::openFileRead(FileID, Filename, FileFormat(optional));
    IO::closeFile(FileID);
 ```
+
 or
+
 ```c++
    bool NewFile;
    IO::openFileWrite(FileID, Filename, NewFile, IfExists, FileFormat(opt));
    IO::closeFile(FileID);
 ```
+
 In both case, an integer FileID is assigned to the open file which is then
 used by all subsequent operations. The Filename is a ``std::string`` that
 should include the full path and name of the file. If the optional FileFormat
@@ -61,6 +67,7 @@ file formats are shown below. The IfExists argument specifies the behavior
 for writing a file when the file already exists. It is an optional argument
 except when the FileFormat argument is needed; in that case, both must be
 supplied. The available options for IfExists are also shown below.
+
 ```c++
 /// Supported file formats
 enum FileFmt {
@@ -84,6 +91,7 @@ enum class IfExists {
 };
 
 ```
+
 The defaults for each are ``IO::FmtDefault`` for file format and
 ``IO::IfExists::Fail`` for IfExists. Earlier NetCDF formats should be avoided,
 but are provided in case an input file is in an earlier format.
@@ -91,10 +99,12 @@ but are provided in case an input file is in an earlier format.
 Once the file is open, data is read/written using one of two interfaces,
 depending on whether the array is decomposed across MPI tasks or not. For
 large decomposed arrays, the interface is:
+
 ```c++
 Error Err = IO::readArray (&Array, Size, VariableName, FileID, DecompID, VarID);
 IO::writeArray(&Array, Size, &FillValue,   FileID, DecompID, VarID);
 ```
+
 where the pointer to the data array is passed and data is assumed to be
 contiguous with the full local size of the array passed as Size. The FileID is
 the integer ID for the open file. The DecompID is a defined data decomposition
@@ -110,6 +120,7 @@ names.
 Writing or reading multiple time slices (where there in an unlimited time
 dimension) is also possible and an additional optional Frame argument
 specifies the time index along that dimension that should be read/written:
+
 ```c++
 Error Err = IO::readArray (&Array, Size, VariableName, FileID, DecompID,
                            VarID, Frame);
@@ -118,10 +129,12 @@ IO::writeArray(&Array, Size, &FillValue,   FileID, DecompID, VarID, Frame);
 
 For arrays or scalars that are not distributed, the non-distributed variable
 interface must be used:
+
 ```c++
 Error Err = IO::readNDVar(&Array, VarType, VariableName, FileID, VarID);
 IO::writeNDVar(&Array, FileID, VarID);
 ```
+
 with arguments similar to the distributed array calls above. The read
 requires a VarType argument giving the data type of the destination array
 (``IO::IOTypeI4``, ``IOTypeI8``, ``IOTypeR4`` or ``IOTypeR8``). This need
@@ -140,11 +153,13 @@ but require two additional arguments. As in the distributed array, the
 Frame (index of the time slice) must be provided. In addition, a vector
 ``std::vector<int> DimLengths`` containing the length of the non-time
 dimensions must be provided:
+
 ```c++
 Error Err = IO::readNDVar(&Array, VarType, VariableName, FileID, VarID, Frame,
                           DimLengths);
 IO::writeNDVar(&Array, FileID, VarID, Frame, DimLengths);
 ```
+
 Note that the full arrays in this case are written so if any masking or
 pruning of points is required, it should be performed before the call.
 
@@ -152,26 +167,32 @@ The IO subsystem must know how the data is laid out in the parallel
 decomposition. Both the dimensions of the array and the decomposition
 across tasks must be defined. For each dimension, a dimension must be
 defined using:
+
 ```c++
    int DimID = IO::defineDim(FileID, DimName, Length);
 ```
+
 where FileID is the ID of an open file, the DimName is a ``std::string``
 with the dimension name (eg NCells, NEdges, NVertices, NVertLayers or
 NTracers), length is the length of the full global array and DimID is
 the ID assigned to this dimension. Note that for reading a file, we
 supply the function:
+
 ```c++
    Error Err = IO::getDimFromFile(FileID, DimName, DimID, DimLength);
 ```
+
 that can be used to inquire about the dimension length and retrieve the
 dimension ID from the file.
 
 Once the dimensions are defined, the decomposition of an array must
 be defined using:
+
 ```c++
    int DecompID = createDecomp(IODataType, NDims, DimLengths,
                                Size, GlobalIndx, Rearr);
 ```
+
 where DecompID is the ID assigned to the newly created decomposition,
 NDims is the number of dimensions for the array, DimLengths is an
 integer ``std::vector`` of the NDims local dimension lengths, Size is the
@@ -185,6 +206,7 @@ array describes the global location (as a zero-based offset) of each
 local array entry. This can be computed from the Omega Default Decomp
 arrays. For example, an array dimensioned (NCellsAll,NVertLayers) would
 have an offset computed using:
+
 ```c++
    std::vector<int> OffsetCell(NCellsAll*NVertLayers,-1);
    int Add = 0;
@@ -195,9 +217,11 @@ have an offset computed using:
       }
    }
 ```
+
 Note that we exclude Halo layers by assigning an offset of -1. Finally,
 the data type of the array must be supplied. To map the standard Omega
 data types to the data types used in the IO subsystem, we define:
+
 ```c++
 enum IODataType {
    IOTypeI4      = PIO_INT,    /// 32-bit integer
@@ -208,14 +232,17 @@ enum IODataType {
    IOTypeLogical = PIO_INT     /// Logicals are converted to ints for IO
 };
 ```
+
 so that in the above interface, we would supply for example ``IO::IOTypeI4``
 for an Omega I4 data type.
 
 Now that dimensions and decompositions have been defined, a variable can
 be defined (this is required for writing only) using:
+
 ```c++
    int VarID = IO::defineVar(FileID, VarName, IODataType, NDims, DimIDs);
 ```
+
 where VarID is the ID assigned to the variable, FileID is the usual ID of
 the data file, VarName is a ``std::string`` holding the variable name,
 IODataType is the data type described above, NDims are the number of dimensions,
@@ -229,10 +256,12 @@ the data itself, metadata is typically managed by the IOStreams and Metadata
 interfaces, but the base IO module contains interfaces for reading and
 writing metadata associated with either an array or the file or simulation
 itself. To read/write metadata, use:
+
 ```c++
    IO::writeMeta(MetaName, MetaValue, FileID, VarID);
    Error Err = IO::readMeta (MetaName, MetaValue, FileID, VarID);
 ```
+
 where MetaName is a ``std::string`` holding the name of the metadata and
 the MetaValue is the value of the MetaData. All supported Omega data types are
 allowed except boolean which must be converted to an integer type. The FileID

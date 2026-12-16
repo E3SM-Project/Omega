@@ -15,6 +15,7 @@ class. The class name describes the operator and the mesh element associated
 with its result.
 
 The following operators are currently implemented:
+
 - `DivergenceOnCell`
 - `GradientOnEdge`
 - `CurlOnVertex`
@@ -25,9 +26,11 @@ The following operators are currently implemented:
 There are no user-configurable options; the method for `InterpCellToEdge` is located in {ref}`Surface Stress Forcing <omega-user-forcing-sfc-stress>`.
 
 (omega-user-horz-operators-interp)=
+
 ## Interpolate cells to edges
 
 `InterpCellToEdge` contains two methods shown in {numref}`fig-interp`:
+
 - `InterpolateAnisotropic`
 - `InterpolateIsotropic`
 
@@ -44,4 +47,9 @@ fields, along with their required ordering, are defined in the
 {ref}`MPAS mesh specification <mpas-mesh-specification>`; see in particular
 {ref}`connectivity-ordering-requirements`.
 
-The isotropic interpolation has been shown to be less accurate than the anisotropic method, with higher error about pentagons, and should be used only when spatial smoothing is desired, e.g., in the context of wind stress coupling where both `SfcStressZonal` and `SfcStressMeridional` are interpolated from cells to edges, see {ref}`Surface Stress Forcing <omega-user-forcing-sfc-stress>`.
+The isotropic interpolation has been shown to be less accurate than the
+anisotropic method, with higher error about pentagons, and should be used only
+when spatial smoothing is desired, e.g., in the context of wind stress coupling
+where both `SfcStressZonal` and `SfcStressMeridional` are interpolated from
+cells to edges, see
+{ref}`Surface Stress Forcing <omega-user-forcing-sfc-stress>`.

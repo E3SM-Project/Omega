@@ -10,10 +10,12 @@ state. In the case of Omega operators they contain shallow copies of various
 inputs of the operator.
 
 Operators are constructed from an instance of the `HorzMesh` class, for example
+
 ```c++
     auto mesh = OMEGA::HorzMesh::getDefault();
     DivergenceOnCell DivOnCell(mesh);
 ```
+
 which sets up the previously mentioned internal state.
 
 Each Omega operator provides a C++ call operator that computes its value for a
@@ -22,6 +24,7 @@ operator-specific input arrays; the output array is updated with the computed
 values. Operators are typically created outside a parallel region and used in
 an outer loop over mesh elements, with the operator handling the inner layer
 loop:
+
 ```c++
     auto mesh = OMEGA::HorzMesh::getDefault();
     auto vcoord = OMEGA::VertCoord::getDefault();
@@ -34,6 +37,7 @@ loop:
 ```
 
 Currently, the following operators are implemented:
+
 - `DivergenceOnCell`
 - `GradientOnEdge`
 - `CurlOnVertex`

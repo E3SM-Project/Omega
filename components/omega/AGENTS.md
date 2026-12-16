@@ -143,14 +143,14 @@ issues and comments. Put the signature at the end of a pull request
 description, below the `---` line, and on its own line at the top of
 anything else:
 
-```
+```markdown
 *Posted by <agent> on @<user>'s behalf*
 ```
 
 If the text grew out of the user's own draft or substantial direction,
 use instead:
 
-```
+```markdown
 *Drafted by @<user> and <agent> together*
 ```
 

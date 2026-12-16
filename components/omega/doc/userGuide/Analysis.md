@@ -32,6 +32,7 @@ The Analysis module supports two output modes:
  `SnapshotPeriod` parameter.
 
 (omega-user-analysis-sampling-interval)=
+
 ### Sampling interval for temporal reductions
 
 The `SamplingInterval` parameter set the temporal reduction accumulation
@@ -77,7 +78,6 @@ Behavior and constraints:
   result bit-for-bit. When the interval is a timestep multiple, the count is
   constant and this does not arise at all.
 
-
 ## Configuration Overview
 
 Analysis groups are configured in the YAML input file under `Omega: Analysis:`.
@@ -105,6 +105,7 @@ inherit from the `AnalysisGroup` base class, which provides common
 functionality for operator chain construction and stream management.
 
 When initialized, each group:
+
 1. Parses its configuration to determine which operator chains to build
 2. Registers operator chains with the Analysis orchestrator
 3. Groups chains by output frequency and type (time reduction vs. instantaneous
@@ -123,6 +124,7 @@ All AnalysisGroups support the optional `Stream` sub-node for customizing
 IOStream output parameters. If omitted, defaults are used.
 
 **Default values set by the Analysis module:**
+
 - `UsePointerFile: false`
 - `IfExists: append`
 - `Precision: double`
@@ -192,16 +194,18 @@ Omega:
 
 **Output fields:**
 For each `(Field, SpatialStat)` combination:
- - Instantaneous output: `FieldName_SpatialStat` (e.g.,
+
+- Instantaneous output: `FieldName_SpatialStat` (e.g.,
  `Temperature_SpatialMean`)
- - Temporal reduction: `FieldName_SpatialStat_TimeMeanPeriod` (e.g.,
+- Temporal reduction: `FieldName_SpatialStat_TimeMeanPeriod` (e.g.,
  `Temperature_SpatialMean_TimeMean1Day`)
 
 **Output streams:**
 Automatically created and named:
- - Time reduction: `GlobalStats_FreqTimeStats` (e.g.,
+
+- Time reduction: `GlobalStats_FreqTimeStats` (e.g.,
  `GlobalStats_1DayTimeStats`)
- - Instantaneous output: `GlobalStats_FreqInstants` (e.g.,
+- Instantaneous output: `GlobalStats_FreqInstants` (e.g.,
  `GlobalStats_6HourInstants`)
 
 ### MOC
@@ -275,8 +279,9 @@ For temporal reduction, `_TimeMeanPeriod` is appended (e.g.,
 
 **Output streams:**
 Automatically created and named:
- - Time reduction: `MOC_FreqTimeStats` (e.g., `MOC_1MonthTimeStats`)
- - Instantaneous output: `MOC_FreqInstants` (e.g., `MOC_1DayInstants`)
+
+- Time reduction: `MOC_FreqTimeStats` (e.g., `MOC_1MonthTimeStats`)
+- Instantaneous output: `MOC_FreqInstants` (e.g., `MOC_1DayInstants`)
 
 ```{note}
 Regional and transect masks are not yet implemented. The `Regions` parameter
@@ -335,7 +340,8 @@ Omega:
 
 **Output fields:**
 For each requested field, a time-averaged field is produced:
- - `FieldName_TimeMeanPeriod` (e.g., `Temperature_TimeMean1Month`)
+
+- `FieldName_TimeMeanPeriod` (e.g., `Temperature_TimeMean1Month`)
 
 (omega-user-analysis-mass-weighted-means)=
 **Mass-weighted means:**
@@ -356,7 +362,8 @@ depends on where the field lives and what it measures:
 
 A quantity per unit mass (a tracer concentration, a velocity) gets the
 mass-weighted mean, so the mean `Temperature` times the mean
-`PseudoThickness` is the mean heat content of the layer, covariance included. A quantity that is already per unit area gets the plain mean,
+`PseudoThickness` is the mean heat content of the layer, covariance included. A
+quantity that is already per unit area gets the plain mean,
 because weighting it would count the thickness twice; `TracerTend` is the
 tendency of the thickness-weighted tracer, so it is in this group. A normal
 velocity is weighted by the flux pseudo-thickness that carries its transport,
@@ -369,7 +376,8 @@ list. The `cell_methods` attribute of a weighted mean names its weight, e.g.
 
 **Output streams:**
 Automatically created and named:
- - Time reduction: `MonthlyAverages_FreqTimeStats` (e.g.,
+
+- Time reduction: `MonthlyAverages_FreqTimeStats` (e.g.,
  `MonthlyAverages_1MonthTimeStats`)
 
 ```{note}

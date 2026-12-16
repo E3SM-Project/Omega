@@ -20,19 +20,25 @@ non-blocking MPI (Message Passing Interface) communication.
 An instance of the Halo class is dependent on a parallel domain decomposition
 and the associated parallel machine environment, so those objects need to be
 constructed first. The default Halo is created with the call:
+
 ```c++
 OMEGA::Halo::init();
 ```
+
 This must be done after the default MachEnv and Decomp have been initialized.
 Once initialized, a pointer to the default Halo can be retrieved with:
+
 ```c++
 OMEGA::Halo *DefHalo = OMEGA::Halo::getDefault();
 ```
+
 Additional Halo objects can be constructed for defined MachEnv and Decomp
 objects by calling the Halo create method with a supplied `std::string` Name:
+
 ```c++
 OMEGA::Halo::create(Name, NewEnv, NewDecomp);
 ```
+
 A pointer to each constructed Halo is stored in a `std::map` container, which
 can be retrieved by supplying the Name to `OMEGA::Halo::get(Name)`.
 
@@ -50,10 +56,11 @@ and objects and most member methods of the Halo class are declared private
 as they are only needed by the Halo class methods to execute an exchange.
 
 The main methods of the Halo class which execute an exchange are
-  - startReceives: wrapper to call MPI_Irecv for each neighbor
-  - packBuffer: packs halo elements into a buffer to send to a neighbor
-  - startSend: wrapper to call MPI_Isend to send a buffer to each neighbor
-  - unpackBuffer: unpacks halo elements from a received buffer into an array
+
+- startReceives: wrapper to call MPI_Irecv for each neighbor
+- packBuffer: packs halo elements into a buffer to send to a neighbor
+- startSend: wrapper to call MPI_Isend to send a buffer to each neighbor
+- unpackBuffer: unpacks halo elements from a received buffer into an array
 
 The packBuffer and unpackBuffer functions are overloaded to support different
 array types.
@@ -64,12 +71,16 @@ exchangeFullArrayHalo function is a template which passes the array to the
 Halo methods above which perform the exchange. The index space on which
 the array is defined must also be passed to this function. This is currently
 done using an enum defined in the Halo header file.
+
 ```c++
 enum MeshElement{OnCell, OnEdge, OnVertex};
 ```
+
 So, the exchangeFullArrayHalo function is called as follows:
+
 ```c++
 MyHalo.exchangeFullArrayHalo(SomeCellBasedArray, OMEGA::OnCell);
 ```
+
 for a constructed Halo named MyHalo and any supported array type in the cell
 index space.

@@ -1,6 +1,7 @@
 (omega-dev-forcing)=
 
 # Forcing
+
 This page describes design and implementation details for forcing-related
 pathways in Omega, currently this includes:
 
@@ -82,13 +83,24 @@ the surface layer pseudo-thickness.
     shortwave, and including
     the freshwater dilution term for salinity).
 - `SfcThicknessForcingOnCell` tendency term
-  - Computes the layer mass contribution (converted to pseudo-thickness): $\sum (\text{SnowFlux} + \text{RainFlux} + \text{EvaporationFlux} + \text{SeaIceFreshWaterFlux} + \text{IceRunoffFlux} + \text{RiverRunoffFlux} + \text{SeaIceSaltFlux}) / \rho_{sw}$
+  - Computes the layer mass contribution (converted to pseudo-thickness):
+    $\sum (\text{SnowFlux} + \text{RainFlux} + \text{EvaporationFlux} +
+    \text{SeaIceFreshWaterFlux} + \text{IceRunoffFlux} + \text{RiverRunoffFlux} +
+    \text{SeaIceSaltFlux}) / \rho_{sw}$
   - Applied only at surface layer (top active layer) using `MinLayerCell`
 - `SfcTracerForcingOnCell` tendency term
   - For temperature: adds the direct heat fluxes
     Q_{\text{sensible}} + Q_{\text{lw,up}} + Q_{\text{lw,down}} + Q_{\text{sw}}$,
-    the enthalpy flux from sea-ice interactions (conduction, phase-change and enthalpy of mass flux)  Q_{\text{ice}}, the enthalpy of added freshwater mass $(\text{RainFlux} + \text{RiverRunoffFlux}) c^0_{p,sw} max(C_T(0,0,0),C_T^{\text{top}})$ (freshwater $T >= 0$), the evaporation terms ($Q_{\text{latentEvap}} + EvapFlux c^0_{p,sw} C_T^{\text{top}})
-, the enthalpy change for frozen mass $(\text{SnowFlux} + \text{IceRunoffFlux}) PotEnthalpyIce$, where PotEnthalpyIce is the potential enthalpy of solid ice (which includes phase change and enthalpy of the melted mass). To first order, $PotEnthalpyIce$ is approximated by $-LatIce$, the engineering handbook value, neglecting 0.1%.
+    the enthalpy flux from sea-ice interactions (conduction, phase-change and
+    enthalpy of mass flux) Q_{\text{ice}}, the enthalpy of added freshwater mass
+    $(\text{RainFlux} + \text{RiverRunoffFlux}) c^0_{p,sw} max(C_T(0,0,0),C_T^{\text{top}})$
+    (freshwater $T >= 0$), the evaporation terms ($Q_{\text{latentEvap}} +
+    EvapFlux c^0_{p,sw} C_T^{\text{top}})
+, the enthalpy change for frozen mass
+$(\text{SnowFlux} + \text{IceRunoffFlux}) PotEnthalpyIce$, where PotEnthalpyIce
+is the potential enthalpy of solid ice (which includes phase change and enthalpy
+of the melted mass). To first order, $PotEnthalpyIce$ is approximated by
+$-LatIce$, the engineering handbook value, neglecting 0.1%.
     These potential enthalpy terms are then scaled by $H_{\text{FluxFac}}$ to provide the layer tracer tendency.
   - For salinity: applies the mass salt flux with the appropriate unit conversion: $\text{SeaIceSaltFlux} \times S_{\text{FluxFac}}$
   - Applied only at surface layer using `MinLayerCell`
@@ -151,7 +163,8 @@ The correction is exported as `Faoo_h2otemp`; see
 - Currently all surface flux forcing is applied to the top active layer only, except
   [penetrating shortwave](#omega-dev-forcing-pen-sw) radiation and river runoff
   when it is spread over depth.
-- `SeaIceFreshWaterFlux` is the pure freshwater mass from sea ice. The full mass flux from sea ice is `SeaIceFreshWaterFlux + SeaIceSaltFlux`
+- `SeaIceFreshWaterFlux` is the pure freshwater mass from sea ice. The full
+  mass flux from sea ice is `SeaIceFreshWaterFlux + SeaIceSaltFlux`
 - `SurfaceTracerFlux` defaults to zero for all tracers when `Forcing` is
   initialized or reset, so passive and debug tracers without an explicit
   surface flux receive zero non-local tendency.
@@ -282,12 +295,20 @@ The design is described in {ref}`omega-design-river-runoff-vertical-spreading`.
 - `Omega.Tendencies.SurfaceTracerRestoringEnable`
   - gates restoring tendency execution
 
-## Notes
+## Surface tracer restoring notes
 
 - If a tracer is not listed in `TracersToRestore`, no restoring tendency is applied to that tracer.
 - If restoring is enabled but no tracer IDs are available at tendency compute-time, Omega aborts with an error.
-- It is assumed that the incoming `TracersMonthlySurfClimoCell` fields (values and units) match the Omega state variables (i.e. conservative temperature and absolute salinity for Teos-10). If not, a pre-processing conversion should be implemented.
-- Surface tracer restoring is active everywhere if enabled. A flag to turn it off under sea ice will need to be added in later development if this feature is desired.
-- Unlike MPAS-Ocean, a `MaxDiff` clamping is not applied here. This check should instead be implemented in Ocean Validate when that is available.
-- A global scaling to ensure zero-sum has not been implemented for the surface tracer restoring, but should be added in later development.
-- At this stage, there is no temporal interpolation applied to the restoring targets, the raw `TracersMonthlySurfClimoCell` snapshot is used.
+- It is assumed that the incoming `TracersMonthlySurfClimoCell` fields (values
+  and units) match the Omega state variables (i.e. conservative temperature and
+  absolute salinity for Teos-10). If not, a pre-processing conversion should be
+  implemented.
+- Surface tracer restoring is active everywhere if enabled. A flag to turn it
+  off under sea ice will need to be added in later development if this feature
+  is desired.
+- Unlike MPAS-Ocean, a `MaxDiff` clamping is not applied here. This check
+  should instead be implemented in Ocean Validate when that is available.
+- A global scaling to ensure zero-sum has not been implemented for the surface
+  tracer restoring, but should be added in later development.
+- At this stage, there is no temporal interpolation applied to the restoring
+  targets, the raw `TracersMonthlySurfClimoCell` snapshot is used.

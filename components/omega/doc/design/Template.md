@@ -1,16 +1,10 @@
 (omega-design-my-class)=
+
 # Template
 
 <!--- use table of contents if desired for longer documents  -->
-**Table of Contents**
-1. [Overview](#1-overview)
-2. [Requirements](#2-requirements)
-3. [Algorithmic Formulation](#3-algorithmic-formulation)
-4. [Design](#4-design)
-5. [Verification and Testing](#5-verification-and-testing)
+## Table of Contents
 
-<!--- use table of contents if desired for longer documents  -->
-**Table of Contents**
 1. [Overview](#1-overview)
 2. [Requirements](#2-requirements)
 3. [Algorithmic Formulation](#3-algorithmic-formulation)
@@ -78,10 +72,12 @@ interface that would be in header file). Describe typical use cases.
 
 Describe test including conditions for pass/fail
 List which requirements it tests:
-  - tests requirement xxx
+
+- tests requirement xxx
 
 ### 5.2 Test yyy
 
 Describe test including conditions for pass/fail
 List which requirements it tests:
-  - tests requirement zzz
+
+- tests requirement zzz

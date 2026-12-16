@@ -24,23 +24,28 @@ GitHub account, see
 [Adding a new SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
 
 Clone the develop branch of the Omega repo:
+
 ```sh
 git clone git@github.com:E3SM-Project/Omega.git develop
 ```
 
 You may wish to rename `origin` to `E3SM-Project/Omega` for clarity:
+
 ```sh
 git remote rename origin E3SM-Project/Omega
 ```
 
 Consider adding some other remotes, e.g.:
+
 ```sh
 git remote add E3SM-Project/E3SM git@github.com:E3SM-Project/E3SM.git
 git remote add <github_username>/E3SM git@github.com:<github_username>/E3SM.git
 ```
+
 where `<github_username>` is your username or that of a collaborator.
 
 To sync your local clone with all the remotes, run:
+
 ```sh
 git fetch --all -p
 ```
@@ -54,10 +59,12 @@ fill your home quota.
 
 Go to the base of the Omega branch you plan to develop, then create and
 activate the environment for linting your code and building the documentation:
+
 ```sh
 cd components/omega/
 pixi shell
 ```
+
 (`pixi shell` creates the environment the first time. Type `exit` to leave
 the shell.)
 
@@ -65,9 +72,11 @@ If you cannot use pixi, see {ref}`omega-dev-conda-env` for how to create a
 conda environment instead.
 
 The first time you set up the environment, you need to initiate `pre-commit`:
+
 ```sh
 pre-commit install
 ```
+
 This needs to be done once per environment, so re-run it as necessary if you
 re-create the development environment.
 
@@ -128,6 +137,7 @@ At a high level:
 4. Run unit tests with `./omega_ctest.sh`.
 
 (omega-dev-quick-start-getting-meshes)=
+
 ### Getting test meshes
 
 Some tests require a valid Omega mesh file. Different tests require different
@@ -136,9 +146,11 @@ named files under the `test` directory. Spherical meshes must lie on a sphere
 with the Earth radius from the Physical Constants Dictionary (see
 [Horizontal Mesh](#omega-user-horz-mesh)). Appropriate mesh files can be
 downloaded from:
+
 - [Ocean Mesh](https://web.lcrc.anl.gov/public/e3sm/polaris/ocean/omega_ctest/ocean.QU.240km.omega_vars.260807.nc)
 - [Global Mesh](https://web.lcrc.anl.gov/public/e3sm/polaris/ocean/omega_ctest/cosine_bell_icos480.omega_vars.260911.nc)
 - [Planar Mesh](https://web.lcrc.anl.gov/public/e3sm/polaris/ocean/omega_ctest/PlanarPeriodic48x48.omega_vars.260825.nc)
+
 ```sh
 cd test
 wget -O OmegaMesh.nc https://web.lcrc.anl.gov/public/e3sm/polaris/ocean/omega_ctest/ocean.QU.240km.omega_vars.260807.nc
@@ -153,12 +165,14 @@ Omega includes several unit tests that run through CTest. The unit tests need
 to be run on a compute node.
 
 To run the tests:
+
 ```sh
 ./omega_ctest.sh
 ```
 
 The results should look something like:
-```
+
+```text
 Test project /gpfs/fs1/home/ac.xylar/e3sm_work/polaris/add-omega-ctest-util/build_omega/build_chrysalis_intel
     Start 1: DATA_TYPES_TEST
 1/9 Test #1: DATA_TYPES_TEST ..................   Passed    0.38 sec
@@ -197,7 +211,8 @@ log file located at `$BUILD_DIR/Testing/Temporary/LastTest.log`.
 
 The following table shows locations for Metis and Parmetis libraries on
 supported E3SM machines. The pattern is:
-```
+
+```text
 <polaris_base>/<machine>/spack/dev_polaris_1.3.0/var/spack/environments/spack_env_<compiler>_<mpi>/.spack-env/view
 ```
 

@@ -13,6 +13,7 @@ This page documents the user-facing configuration and behavior for current forci
 Surface stress forcing adds momentum tendency from surface stress (e.g. wind).
 
 (omega-user-forcing-sfc-stress)=
+
 ### Surface stress forcing configuration
 
 Surface stress forcing behavior is controlled by two configuration blocks:
@@ -31,7 +32,9 @@ Omega:
   - `Anisotropic`: anisotropic interpolation option
 - `Tendencies.SfcStressForcingTendencyEnable`: switch to enable surface stress forcing tendency
 
-See {ref}`Interpolate cells to edges <omega-user-horz-operators-interp>` for a detailed description of the cell-to-edge interpolation operators (Isotropic and Anisotropic) used by SfcStress.InterpType.
+See {ref}`Interpolate cells to edges <omega-user-horz-operators-interp>` for a
+detailed description of the cell-to-edge interpolation operators (Isotropic and
+Anisotropic) used by SfcStress.InterpType.
 
 ### Required input fields
 
@@ -47,7 +50,8 @@ These are stored in forcing variables and used to form edge-normal stress
 
 Surface thickness and tracer flux forcing applies ocean-atmosphere and ocean-sea ice fluxes from the other model
 components (atmosphere, sea ice) to the thickness and tracer equations. This enables
-the ocean to respond to heat, freshwater, and salt exchanges at the surface. These fluxes can be from data or (active) coupled components.
+the ocean to respond to heat, freshwater, and salt exchanges at the surface.
+These fluxes can be from data or (active) coupled components.
 
 ### Surface thickness and tracer flux forcing configuration
 
@@ -63,12 +67,12 @@ Omega:
 - `Tendencies.SfcThicknessForcingTendencyEnable`: enables coupled freshwater and salt flux forcing on thickness
 - `Tendencies.SfcTracerForcingTendencyEnable`: enables coupled heat and salt flux forcing on tracers
 
-
 ### Required input fields
 
 Coupled tracer flux forcing uses 13 auxiliary fields organized by type:
 
 **Freshwater mass fluxes (kg m⁻² s⁻¹):**
+
 - `SnowFlux`: precipitation from snow
 - `RainFlux`: precipitation from rain
 - `EvaporationFlux`: evaporative water loss
@@ -77,6 +81,7 @@ Coupled tracer flux forcing uses 13 auxiliary fields organized by type:
 - `RiverRunoffFlux`: runoff from rivers
 
 **Heat/Enthalpy fluxes (W m⁻²):**
+
 - `LatentHeatFluxEvap`: latent heat flux from evaporation phase change
 - `SensibleHeatFlux`: sensible heat flux
 - `LongWaveHeatFluxUp`: upward longwave radiation
@@ -85,6 +90,7 @@ Coupled tracer flux forcing uses 13 auxiliary fields organized by type:
 - `ShortWaveHeatFlux`: shortwave (solar) radiation
 
 **Salt mass flux (kg m⁻² s⁻¹):**
+
 - `SeaIceSaltFlux`: salt flux from sea-ice formation/melt processes
 
 These fields are populated by external coupling components (typically atmosphere
@@ -94,13 +100,19 @@ by the equivalent `ocn_comp_mct.F`.
 
 ### Notes
 
-- Coupled fluxes are applied only at the surface layer (top active layer) for each cell, except river runoff when it is spread vertically (see [Vertical spreading of river runoff](#vertical-spreading-of-river-runoff)).
+- Coupled fluxes are applied only at the surface layer (top active layer) for
+  each cell, except river runoff when it is spread vertically (see
+  [Vertical spreading of river runoff](#vertical-spreading-of-river-runoff)).
 - Pseudo-thickness tendency is computed from the (six) freshwater mass fluxes and the salt mass flux
   `SeaIceSaltFlux`, converted to a pseudo-thickness change.
 - Temperature tendency is computed from direct heat flux plus
   mass-flux enthalpy terms, converted to conservative-temperature tendency via
   $H_{\text{FluxFac}} = 1.0 / (\rho_{sw} c^0_{p,sw})$ where $c^0_{p,sw}$ is the reference
-  specific heat of seawater defined by TEOS-10. The enthalpy associated with mass fluxes is currently hard-coded to SST for liquid fluxes and the freezing temperature for solid fluxes (which are melted using a constant latent heat of fusion). Note that the enthalpy of liquid meltwater from sea ice is already included in `SeaIceHeatFlux`.
+  specific heat of seawater defined by TEOS-10. The enthalpy associated with
+  mass fluxes is currently hard-coded to SST for liquid fluxes and the freezing
+  temperature for solid fluxes (which are melted using a constant latent heat of
+  fusion). Note that the enthalpy of liquid meltwater from sea ice is already
+  included in `SeaIceHeatFlux`.
 - With KPP enabled, the non-local salinity flux includes the freshwater
   dilution term $-F S / \rho_{sw}$, where $F$ is the net freshwater flux and
   $S$ the surface salinity, so evaporation, precipitation and runoff drive

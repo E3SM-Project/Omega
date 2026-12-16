@@ -7,6 +7,7 @@ Parameterization (KPP) boundary layer mixing in runs.  The implementation follow
 directly from the MPAS-Ocean implementation.
 
 Related pages:
+
 - KPP design/theory: [Design KPP document](../design/KPPMix.md)
 - KPP implementation details: [Developer KPP document](../devGuide/KPPMix.md)
 - Broader vertical mixing options: [Vertical Mixing Coefficients](./VerticalMixingCoeff.md)

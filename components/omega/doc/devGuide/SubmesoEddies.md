@@ -14,10 +14,13 @@ as described in the
 The `SubmesoEddies` class is implemented as a singleton. Before creating it,
 [`HorzMesh`](#omega-dev-horz-mesh) and [`VertCoord`](#omega-dev-vert-coord)
 must be initialized. Create the instance with the static method
+
 ```c++
 SubmesoEddies::init();
 ```
+
 Retrieve the pointer at any time with:
+
 ```c++
 SubmesoEddies* DefSubEddies = SubmesoEddies::getInstance();
 ```
@@ -39,25 +42,31 @@ Key implementation details:
   produce edge-normal eddy velocity.
 
 ## Computation of buoyancy gradient
+
 To compute buoyancy gradient `GradBuoyEdgeInterface` from specific volume
 `SpecVol`, mean pseudo-thickness on edges `MeanPseudoThickEdge`, mid-layer
 `z` coordinate `GeomZMid`, and squared Brunt-Vaisala frequency
 `BruntVaisalaFreqSq`, use
+
 ```c++
 SubEddies.computeBuoyGrad(SpecVol, MeanPseudoThickEdge, GeomZMid, BruntVaisalaFreqSq);
 ```
 
 ## Computation of eddy velocity
+
 To compute eddy velocity array `EddyVelocity` from mixed layer depth `DenMixLayerDepth`,
 mixed layer index `DenMixLayerIndex`, squared Brunt-Vaisala
 frequency field `BruntVaisalaFreqSq` and mean pseudo-thickness on edges
 `MeanPseudoThickEdge`, use
+
 ```c++
 SubEddies.computeEddyVelocity(DenMixLayerDepth, DenMixLayerIndex, BruntVaisalaFreqSq, MeanPseudoThickEdge);
 ```
 
 ## Finalization
+
 To clear the singleton instance, use the static method
+
 ```c++
 SubmesoEddies::destroyInstance();
 ```

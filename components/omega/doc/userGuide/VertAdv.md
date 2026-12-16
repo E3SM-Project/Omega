@@ -23,6 +23,7 @@ configuration file.
 Within the `Tendencies` group of the configuration file, flags are used to
 enable or disable the contribution of vertical advection to the tendencies of
 thickness, velocity, and tracers:
+
 | Configuration name | Options |
 | ------------------ | ------- |
 | ThicknessVertAdvTendencyEnable | true / false |
@@ -31,6 +32,7 @@ thickness, velocity, and tracers:
 
 Within the `Advection` group, options are provided to configure the algorithms
 used to compute the tracer tendencies:
+
 | Configuration name | Description | Options |
 | ------------------ | ----------- | ------- |
 | VerticalTracerFluxOrder | order of accuracy used for the tracer flux calculation | 2, 3, or 4 |

@@ -8,6 +8,7 @@ First, please follow the procedure in {ref}`omega-dev-env` to set up a
 development environment for linting the code and building the docs.
 
 Once on each machine you are developing on, before committing code, please run:
+
 ```bash
 pre-commit install
 ```
@@ -17,6 +18,7 @@ of each call to `git commit`. Any modified files will also be linted when CI
 (GitHub Actions) runs on each pull request and merge to the `develop` branch.
 
 You can lint the full code using all the tools with:
+
 ```bash
 pre-commit run --all-files
 ``````
@@ -25,11 +27,12 @@ pre-commit run --all-files
 
 If you wish to commit without first checking the code for lint (e.g. you plan
 to fix the code in a later commit), run:
+
 ```bash
 git commit --no-verify ...
 ```
-with the same arguments you would normally use for `git commit`.
 
+with the same arguments you would normally use for `git commit`.
 
 ## Linting C++ Code
 
@@ -46,14 +49,17 @@ which is pinned to the same LLVM release (in VS Code, for example, set
 `C_Cpp.clang_format_path`).
 
 You can run the formatter on its own with:
+
 ```bash
 pre-commit run clang-format --all-files
 ```
+
 You can specify one or more files instead of `--all-files`.
 
 When the pinned version changes, the code is reformatted in a single commit
 that is listed in `.git-blame-ignore-revs` at the top of the repository. To
 have `git blame` skip such commits, run this once in your clone:
+
 ```bash
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
@@ -71,12 +77,14 @@ enforcing the [PEP8](https://peps.python.org/pep-0008/) style guide for python
 `components/omega/mypy.cfg`.
 
 You can run these tools individually if you need to:
+
 ```bash
 pre-commit run flynt --all-files
 pre-commit run ruff-check --all-files
 pre-commit run ruff-format --all-files
 pre-commit run mypy --all-files
 ```
+
 You can specify one more more files instead of `--all-files`.
 
 ## Linting Fortran Code
@@ -85,9 +93,11 @@ The tool used to lint Fortran code is
 [fortitude](https://fortitude.readthedocs.io/en/stable/).
 
 You can run  this tool individually if you need to:
-```
+
+```bash
 pre-commit run fortitude --all-files
 ```
+
 You can specify one more more files instead of `--all-files`.
 
 ## Updating the linting pacakge
