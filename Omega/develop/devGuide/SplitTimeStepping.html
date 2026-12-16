@@ -319,15 +319,19 @@ in a <code class="docutils literal notranslate"><span class="pre">SplitExplicitC
 <td><p>none</p></td>
 <td><p>required for <code class="docutils literal notranslate"><span class="pre">SplitExplicitRK2</span></code>, must satisfy <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">BtrTimeStep</span> <span class="pre">&lt;</span> <span class="pre">TimeStep</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>NTimeStepIteration</p></td>
+<tr class="row-even"><td><p>BarotropicHaloWidth</p></td>
+<td><p>Auto</p></td>
+<td><p>must be at least <code class="docutils literal notranslate"><span class="pre">Decomp::HaloWidth</span></code>; <code class="docutils literal notranslate"><span class="pre">Auto</span></code> selects <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> on host and for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code> on device, and eight times <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> for <code class="docutils literal notranslate"><span class="pre">SplitExplicitRK2</span></code> on device</p></td>
+</tr>
+<tr class="row-odd"><td><p>NTimeStepIteration</p></td>
 <td><p>2</p></td>
 <td><p>positive integer iterations over Stages 1-3; 1 retains only the first-order predictor</p></td>
 </tr>
-<tr class="row-odd"><td><p>NBclCoriolisIteration</p></td>
+<tr class="row-even"><td><p>NBclCoriolisIteration</p></td>
 <td><p>2</p></td>
 <td><p>must be positive if supplied; then forced to 1 for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>ReinitSplitVelocity</p></td>
+<tr class="row-odd"><td><p>ReinitSplitVelocity</p></td>
 <td><p>false</p></td>
 <td><p>recompute the velocity split every step; no effect for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code></p></td>
 </tr>
@@ -336,9 +340,8 @@ in a <code class="docutils literal notranslate"><span class="pre">SplitExplicitC
 <p><code class="docutils literal notranslate"><span class="pre">NBtrSubcycles</span></code> is not read from the config; it is derived as
 <code class="docutils literal notranslate"><span class="pre">ceil(TimeStep/BtrTimeStep)</span></code>, and the resolved options are reported with
 <code class="docutils literal notranslate"><span class="pre">LOG_INFO</span></code> at initialization.</p>
-<p>Two further requirements are enforced elsewhere. <code class="docutils literal notranslate"><span class="pre">Tendencies::setModeSplit</span></code>
-aborts if <code class="docutils literal notranslate"><span class="pre">SSHTendencyEnable</span></code> is true together with a nonzero split factor, and
-the barotropic subcycle aborts unless <code class="docutils literal notranslate"><span class="pre">Decomp::HaloWidth</span></code> is at least 3.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Tendencies::setModeSplit</span></code> aborts if <code class="docutils literal notranslate"><span class="pre">SSHTendencyEnable</span></code> is true together with
+a nonzero split factor.</p>
 </section>
 <section id="initialization">
 <h2>Initialization<a class="headerlink" href="#initialization" title="Permalink to this heading"></a></h2>
@@ -450,9 +453,10 @@ velocities; the flux mean averages the <code class="docutils literal notranslate
 Stage 2 call restarts from the current model time level, integrating over a
 window of length <code class="docutils literal notranslate"><span class="pre">2*TimeStep</span></code>.</p>
 <p>To avoid halo exchanges between predictor and corrector kernels, the two <code class="docutils literal notranslate"><span class="pre">Cur</span></code>
-buffers are exchanged, once at the top of each subcycle. Each kernel then
-computes over one halo layer fewer than its inputs cover, which is why the loop
-ranges use <code class="docutils literal notranslate"><span class="pre">NEdgesHaloH</span></code>/<code class="docutils literal notranslate"><span class="pre">NCellsHaloH</span></code> and why a halo width of at least 3 is
+buffers are exchanged at the top of a subcycle when their valid halo layers
+are insufficient. Each subcycle consumes two halo layers, so a wider
+barotropic halo allows multiple subcycles between exchanges. The loop ranges
+use <code class="docutils literal notranslate"><span class="pre">NEdgesHaloH</span></code>/<code class="docutils literal notranslate"><span class="pre">NCellsHaloH</span></code>, and a barotropic halo width of at least 3 is
 required.</p>
 </section>
 <section id="transport-velocity">

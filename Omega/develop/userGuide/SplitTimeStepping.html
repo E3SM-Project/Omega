@@ -284,6 +284,7 @@ options for <code class="docutils literal notranslate"><span class="pre">SplitEx
 <span class="w">    </span><span class="nt">ModeSplitShare</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">BtrTimeStepper</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Predictor-Corrector</span>
 <span class="w">      </span><span class="nt">BtrTimeStep</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0000_00:00:20</span>
+<span class="w">      </span><span class="nt">BarotropicHaloWidth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Auto</span>
 <span class="w">      </span><span class="nt">NTimeStepIteration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="w">      </span><span class="nt">NBclCoriolisIteration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="w">      </span><span class="nt">ReinitSplitVelocity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
@@ -311,15 +312,19 @@ fall back to their defaults:</p>
 <td><p>barotropic time step, in the same format as <code class="docutils literal notranslate"><span class="pre">TimeStep</span></code>; must be positive and shorter than it</p></td>
 <td><p>required</p></td>
 </tr>
-<tr class="row-even"><td><p>NTimeStepIteration</p></td>
+<tr class="row-even"><td><p>BarotropicHaloWidth</p></td>
+<td><p>number of cell halo layers in the barotropic decomposition; must be at least <code class="docutils literal notranslate"><span class="pre">Decomp::HaloWidth</span></code>; <code class="docutils literal notranslate"><span class="pre">Auto</span></code> selects <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> on host and for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code> on device, and eight times <code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> for <code class="docutils literal notranslate"><span class="pre">SplitExplicitRK2</span></code> on device</p></td>
+<td><p>Auto</p></td>
+</tr>
+<tr class="row-odd"><td><p>NTimeStepIteration</p></td>
 <td><p>positive integer number of predictor-corrector iterations per time step</p></td>
 <td><p>2</p></td>
 </tr>
-<tr class="row-odd"><td><p>NBclCoriolisIteration</p></td>
+<tr class="row-even"><td><p>NBclCoriolisIteration</p></td>
 <td><p>positive integer number of Coriolis iterations in the baroclinic velocity update; forced to 1 for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code></p></td>
 <td><p>2</p></td>
 </tr>
-<tr class="row-even"><td><p>ReinitSplitVelocity</p></td>
+<tr class="row-odd"><td><p>ReinitSplitVelocity</p></td>
 <td><p>recompute the velocity split at every time step; has no effect for <code class="docutils literal notranslate"><span class="pre">UnsplitRK2</span></code></p></td>
 <td><p>false</p></td>
 </tr>
@@ -364,12 +369,11 @@ step has duration <code class="docutils literal notranslate"><span class="pre">T
 </section>
 <section id="other-requirements">
 <h3>Other requirements<a class="headerlink" href="#other-requirements" title="Permalink to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">SplitExplicitRK2</span></code> places two requirements on other sections of the
-configuration file:</p>
+<p><code class="docutils literal notranslate"><span class="pre">SplitExplicitRK2</span></code> has two additional requirements:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">HaloWidth</span></code> in the <code class="docutils literal notranslate"><span class="pre">Decomp</span></code> section must be at least 3, which is the default.
-The barotropic subcycle uses the extra halo layers to communicate only once
-per subcycle. This is checked when the barotropic update is first called; see <a class="reference internal" href="Decomp.html#omega-user-decomp"><span class="std std-ref">Domain Decomposition</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BarotropicHaloWidth</span></code> must be at least 3, checked when the barotropic update
+is first called. Wider barotropic halos allow multiple subcycles between halo
+exchanges; see <a class="reference internal" href="Decomp.html#omega-user-decomp"><span class="std std-ref">Domain Decomposition</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SSHTendencyEnable</span></code> in the <code class="docutils literal notranslate"><span class="pre">Tendencies</span></code> section must be false, which is also
 the default. The split time stepper computes the barotropic pressure gradient
 itself. This is checked at initialization; see <a class="reference internal" href="TendencyTerms.html#omega-user-tend-terms"><span class="std std-ref">Tendency Terms</span></a>.</p></li>
