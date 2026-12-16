@@ -176,6 +176,12 @@ void Eos::computeSpecVol(const Array2DReal &ConservTemp,
           });
    }
 
+   countNegSalinity(AbsSalinity);
+}
+
+/// Add the number of negative salinities in owned, active cells to
+/// NNegSalinity
+void Eos::countNegSalinity(const Array2DReal &AbsSalinity) {
    // Owned cells only, so halo cells are not counted on multiple ranks
    OMEGA_SCOPE(MinLayerCell, VCoord->MinLayerCell);
    OMEGA_SCOPE(MaxLayerCell, VCoord->MaxLayerCell);
@@ -302,6 +308,8 @@ void Eos::computeSpecVolAndDerivs(const Array2DReal &ConservTemp,
                  ICell, ConservTemp, AbsSalinity);
           });
    }
+
+   countNegSalinity(AbsSalinity);
 }
 
 /// Compute squared Brunt-Vaisala frequency for all cells/layers
