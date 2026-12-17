@@ -45,7 +45,8 @@ TracerForcingVars::TracerForcingVars(const std::string &Suffix,
    deepCopy(SurfaceTracerFluxCell, 0.0_Real);
 }
 
-void TracerForcingVars::registerFields(const std::string &MeshName) const {
+void TracerForcingVars::registerFields(const std::string &MeshName,
+                                       bool AttachData) const {
    const int NDims = 1;
    std::vector<std::string> DimNames(NDims);
 
@@ -139,6 +140,10 @@ void TracerForcingVars::registerFields(const std::string &MeshName) const {
    FieldGroup::addFieldToGroup(SeaIceSaltFluxCell.label(), "Forcing");
    FieldGroup::addFieldToGroup(SurfaceTracerFluxCell.label(), "Forcing");
 
+   if (!AttachData) {
+      return;
+   }
+
    SnowFluxField->attachData<Array1DReal>(SnowFluxCell);
    RainFluxField->attachData<Array1DReal>(RainFluxCell);
    EvaporationFluxField->attachData<Array1DReal>(EvaporationFluxCell);
@@ -156,19 +161,17 @@ void TracerForcingVars::registerFields(const std::string &MeshName) const {
 }
 
 void TracerForcingVars::unregisterFields() const {
-   Field::destroy(SnowFluxCell.label());
-   Field::destroy(RainFluxCell.label());
-   Field::destroy(EvaporationFluxCell.label());
-   Field::destroy(SeaIceFreshWaterFluxCell.label());
-   Field::destroy(IceRunoffFluxCell.label());
-   Field::destroy(RiverRunoffFluxCell.label());
-   Field::destroy(LatentHeatFluxEvapCell.label());
-   Field::destroy(SensibleHeatFluxCell.label());
-   Field::destroy(LongWaveHeatFluxUpCell.label());
-   Field::destroy(LongWaveHeatFluxDownCell.label());
-   Field::destroy(SeaIceHeatFluxCell.label());
-   Field::destroy(ShortWaveHeatFluxCell.label());
-   Field::destroy(SeaIceSaltFluxCell.label());
-   Field::destroy(SurfaceTracerFluxCell.label());
+   for (const std::string &FieldName :
+        {SnowFluxCell.label(), RainFluxCell.label(),
+         EvaporationFluxCell.label(), SeaIceFreshWaterFluxCell.label(),
+         IceRunoffFluxCell.label(), RiverRunoffFluxCell.label(),
+         LatentHeatFluxEvapCell.label(), SensibleHeatFluxCell.label(),
+         LongWaveHeatFluxUpCell.label(), LongWaveHeatFluxDownCell.label(),
+         SeaIceHeatFluxCell.label(), ShortWaveHeatFluxCell.label(),
+         SeaIceSaltFluxCell.label(), SurfaceTracerFluxCell.label()}) {
+      if (Field::exists(FieldName)) {
+         Field::destroy(FieldName);
+      }
+   }
 }
 } // namespace OMEGA

@@ -161,6 +161,10 @@ a template can be:
    FieldGroups like Restart, State, Tracers that will include all members
    of the group. If only a subset of Fields from a Group is desired, the
    individual Field names should be specified and not the Group name.
+   Fields of optional features, such as the Frazil group, are defined even
+   when the feature is disabled. A stream may list them in any
+   configuration; when the feature is off they are skipped, with a message
+   in the log.
 
 This streams configuration should be sufficient to define all input and output
 from the model and provides a relatively simple interface for a typical user.

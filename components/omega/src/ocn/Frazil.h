@@ -380,8 +380,22 @@ class Frazil {
                       const Array2DReal &PseudoThickness);
    void resetOcnStepFluxes();
    void accumulateOcnStepFluxes(Real FinalUpdateWeight, R8 TimeStepSeconds);
-   void registerFields();
-   void unregisterFields();
+
+   /// Names of the frazil flux fields
+   static const std::string MassFluxFldName;
+   static const std::string SaltFluxFldName;
+   static const std::string EnergyFluxFldName;
+
+   /// Registers the frazil flux fields and the Frazil field group, with no
+   /// data attached, so that streams may list them whether or not frazil is
+   /// enabled. Does nothing if they are already registered.
+   static void registerFields();
+
+   /// Removes the frazil flux fields and the Frazil field group
+   static void unregisterFields();
+
+   /// Attaches this object's flux arrays to the registered frazil fields
+   void attachFieldData();
    void computeFrazilFixedPropertyImpl(const Array2DReal &ConservTemp,
                                        const Array2DReal &AbsSalinity,
                                        const Array2DReal &Pressure,
@@ -415,7 +429,6 @@ class Frazil {
 
    const HorzMesh *MeshPtr;
    const VertCoord *VCoordPtr;
-   bool FieldsRegistered       = false;
    bool WarnedNegativeSalinity = false;
 
    void warnNegativeSalinity(I4 NClamped);

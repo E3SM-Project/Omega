@@ -30,6 +30,7 @@ MonthlyAverages::MonthlyAverages(const std::string &GroupName,
    std::vector<std::string> VarList;
    Err1 = AnalysisGroupOptions.get("Fields", VarList);
    CHECK_ERROR_ABORT(Err1, "MonthlyAverages: Fields list not found in Config");
+   VarList = keepFieldsWithData(VarList, GroupName);
 
    // Apply a default temporal reduction period of one month when the user has
    // not supplied a ReductionPeriod. If ReductionPeriod is present in config,

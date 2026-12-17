@@ -20,6 +20,10 @@ namespace OMEGA {
 Frazil *Frazil::DefaultFrazil = nullptr;
 std::map<std::string, std::unique_ptr<Frazil>> Frazil::AllFrazil;
 
+const std::string Frazil::MassFluxFldName   = "FrazilMassFlux";
+const std::string Frazil::SaltFluxFldName   = "FrazilSaltFlux";
+const std::string Frazil::EnergyFluxFldName = "FrazilEnergyFlux";
+
 /// Constructor for FrazilFormation
 FrazilFormation::FrazilFormation() {}
 
@@ -37,6 +41,11 @@ void Frazil::init() {
    if (!HorzMesh::getDefault() or !VertCoord::getDefault()) {
       ABORT_ERROR("Frazil::init: HorzMesh and VertCoord must be initialized");
    }
+
+   // The frazil fields are registered even when frazil is disabled, so that
+   // streams and analysis groups may list them in any configuration. Their
+   // data is attached only when the default frazil object is created below.
+   registerFields();
 
    // Frazil freezing-temperature calculations depend on EOS configuration.
    Eos::init();
@@ -70,9 +79,8 @@ void Frazil::init() {
              "Turn frazil off or use a different timestepper");
       }
 
-      FieldGroup::create("Frazil");
       DefaultFrazil = create("Default");
-      DefaultFrazil->registerFields();
+      DefaultFrazil->attachFieldData();
    }
 }
 
@@ -109,7 +117,7 @@ Frazil::Frazil(const HorzMesh *Mesh, const VertCoord *VCoord)
    resetOcnStepFluxes();
 }
 
-Frazil::~Frazil() { unregisterFields(); }
+Frazil::~Frazil() = default;
 
 Frazil *Frazil::create(const std::string &Name) {
    if (AllFrazil.find(Name) != AllFrazil.end()) {
@@ -206,9 +214,7 @@ void Frazil::erase(std::string InName) {
 void Frazil::clear() {
    AllFrazil.clear();
    DefaultFrazil = nullptr;
-   if (FieldGroup::exists("Frazil")) {
-      FieldGroup::destroy("Frazil");
-   }
+   unregisterFields();
 }
 
 void Frazil::resetOcnStepFluxes() {
@@ -246,57 +252,63 @@ void Frazil::accumulateOcnStepFluxes(const Real FinalUpdateWeight,
 }
 
 void Frazil::registerFields() {
+   if (FieldGroup::exists("Frazil")) {
+      return;
+   }
+
    constexpr int NDims = 1;
    const std::vector<std::string> DimNames{"NCells"};
 
    auto FrazilMassField = Field::create(
-       FrazilMassFlux.label(),
+       MassFluxFldName,
        "frazil mass flux averaged over ocean timestep, positive into the ocean",
-       "kg m^-2 s^-1", "", std::numeric_limits<Real>::lowest(),
+       "kg m-2 s-1", "", std::numeric_limits<Real>::lowest(),
        std::numeric_limits<Real>::max(), NDims, DimNames);
    auto FrazilSaltField = Field::create(
-       FrazilSaltFlux.label(),
+       SaltFluxFldName,
        "frazil salt flux averaged over ocean timestep, positive into the ocean",
-       "kg m^-2 s^-1", "", std::numeric_limits<Real>::lowest(),
+       "kg m-2 s-1", "", std::numeric_limits<Real>::lowest(),
        std::numeric_limits<Real>::max(), NDims, DimNames);
    auto FrazilEnergyField =
-       Field::create(FrazilEnergyFlux.label(),
+       Field::create(EnergyFluxFldName,
                      "frazil energy flux averaged over ocean timestep, "
                      "positive into the ocean",
-                     "W m^-2", "", std::numeric_limits<Real>::lowest(),
+                     "W m-2", "", std::numeric_limits<Real>::lowest(),
                      std::numeric_limits<Real>::max(), NDims, DimNames);
 
-   FieldGroup::addFieldToGroup(FrazilMassFlux.label(), "Frazil");
-   FieldGroup::addFieldToGroup(FrazilSaltFlux.label(), "Frazil");
-   FieldGroup::addFieldToGroup(FrazilEnergyFlux.label(), "Frazil");
-
-   // Prevents export to cpl in ocnInit2 from being polluted with fill values
-   constexpr bool FillOnAttach = false;
-   FrazilMassField->attachData<Array1DReal>(FrazilMassFlux, FillOnAttach);
-   FrazilSaltField->attachData<Array1DReal>(FrazilSaltFlux, FillOnAttach);
-   FrazilEnergyField->attachData<Array1DReal>(FrazilEnergyFlux, FillOnAttach);
-   // not filling on attach skips setting _FillValue, so set explicitly here
+   // attachFieldData does not fill the arrays, so it does not set _FillValue
    FrazilMassField->addMetadata("_FillValue", FillValueReal);
    FrazilSaltField->addMetadata("_FillValue", FillValueReal);
    FrazilEnergyField->addMetadata("_FillValue", FillValueReal);
-   FieldsRegistered = true;
+
+   FieldGroup::create("Frazil");
+   FieldGroup::addFieldToGroup(MassFluxFldName, "Frazil");
+   FieldGroup::addFieldToGroup(SaltFluxFldName, "Frazil");
+   FieldGroup::addFieldToGroup(EnergyFluxFldName, "Frazil");
+}
+
+void Frazil::attachFieldData() {
+   // Filling with the fill value would pollute the export to the coupler in
+   // ocnInit2, so the arrays keep their computed (initially zero) values
+   constexpr bool FillOnAttach = false;
+   Field::attachFieldData<Array1DReal>(MassFluxFldName, FrazilMassFlux,
+                                       FillOnAttach);
+   Field::attachFieldData<Array1DReal>(SaltFluxFldName, FrazilSaltFlux,
+                                       FillOnAttach);
+   Field::attachFieldData<Array1DReal>(EnergyFluxFldName, FrazilEnergyFlux,
+                                       FillOnAttach);
 }
 
 void Frazil::unregisterFields() {
-   if (!FieldsRegistered) {
-      return;
+   for (const std::string &FldName :
+        {MassFluxFldName, SaltFluxFldName, EnergyFluxFldName}) {
+      if (Field::exists(FldName)) {
+         Field::destroy(FldName);
+      }
    }
-
-   if (Field::exists(FrazilMassFlux.label())) {
-      Field::destroy(FrazilMassFlux.label());
+   if (FieldGroup::exists("Frazil")) {
+      FieldGroup::destroy("Frazil");
    }
-   if (Field::exists(FrazilSaltFlux.label())) {
-      Field::destroy(FrazilSaltFlux.label());
-   }
-   if (Field::exists(FrazilEnergyFlux.label())) {
-      Field::destroy(FrazilEnergyFlux.label());
-   }
-   FieldsRegistered = false;
 }
 
 void Frazil::checkColumnConservation() const {

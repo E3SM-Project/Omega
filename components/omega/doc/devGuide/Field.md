@@ -145,6 +145,17 @@ sentinel in output without any explicit initialization in module code. Subsequen
 compute calls overwrite active entries; the fill value persists only where no valid
 data is written.
 
+A field may be registered without attaching data. A module whose feature is
+optional, such as frazil or a forcing term, should register its fields
+whether or not the feature is enabled and attach data only when it is. Users
+can then list the fields in any stream or analysis group, and they are
+skipped in configurations without the feature. Whether data is attached can
+be checked with
+```c++
+   bool HasData = MyField->hasData();
+   bool HasData = Field::hasFieldData(FieldName);
+```
+
 Note that the data is assumed to reside in only one location so if a mirror
 array exists (eg if replicated on host and device), a separate Field may be
 needed. However, it is is better to define only one location and allow the

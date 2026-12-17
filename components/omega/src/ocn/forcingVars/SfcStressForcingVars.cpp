@@ -15,7 +15,8 @@ SfcStressForcingVars::SfcStressForcingVars(const std::string &Suffix,
 }
 
 void SfcStressForcingVars::registerFields(
-    const std::string &MeshName // name of horizontal mesh
+    const std::string &MeshName, // name of horizontal mesh
+    bool AttachData              // whether to attach data
 ) const {
    int NDims = 1;
    std::vector<std::string> DimNames(NDims);
@@ -52,8 +53,10 @@ void SfcStressForcingVars::registerFields(
    FieldGroup::addFieldToGroup(ZonalStressCell.label(), "Forcing");
    FieldGroup::addFieldToGroup(MeridStressCell.label(), "Forcing");
 
-   ZonalStressCellField->attachData<Array1DReal>(ZonalStressCell);
-   MeridStressCellField->attachData<Array1DReal>(MeridStressCell);
+   if (AttachData) {
+      ZonalStressCellField->attachData<Array1DReal>(ZonalStressCell);
+      MeridStressCellField->attachData<Array1DReal>(MeridStressCell);
+   }
 }
 
 void SfcStressForcingVars::unregisterFields() const {
