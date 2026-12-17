@@ -475,9 +475,8 @@ supplied values, or remain zero when no flux was provided.</p></li>
 <section id="data-flow">
 <h3>Data flow<a class="headerlink" href="#data-flow" title="Permalink to this heading"></a></h3>
 <ol class="arabic simple">
-<li><p>The coupled driver imports <code class="docutils literal notranslate"><span class="pre">Foxx_swnet</span></code> and stores it in
-<code class="docutils literal notranslate"><span class="pre">CplToOcnFields::ShortWaveHeatFlux</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SfcCoupling::applyImportFields()</span></code> copies the field to
+<li><p><code class="docutils literal notranslate"><span class="pre">SfcCoupling::importFromCoupler()</span></code> copies the coupler <code class="docutils literal notranslate"><span class="pre">x2o</span></code> buffer to device
+and unpacks <code class="docutils literal notranslate"><span class="pre">Foxx_swnet</span></code> directly into
 <code class="docutils literal notranslate"><span class="pre">TracerForcingVars::ShortWaveHeatFluxCell</span></code>.</p></li>
 <li><p>Surface tracer forcing and penetrating shortwave heating are computed only
 on owned cells, so the shortwave forcing field needs no halo exchange.</p></li>
@@ -493,7 +492,6 @@ on owned cells, so the shortwave forcing field needs no halo exchange.</p></li>
 <section id="key-classes-and-fields">
 <h3>Key classes and fields<a class="headerlink" href="#key-classes-and-fields" title="Permalink to this heading"></a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CplToOcnFields::ShortWaveHeatFlux</span></code>: host-side coupled shortwave flux.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">TracerForcingVars::ShortWaveHeatFluxCell</span></code>: device-side cell forcing field.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ShortwavePenForcingVars</span></code>: owns and registers the two extinction coefficient
 fields in the <code class="docutils literal notranslate"><span class="pre">ShortwaveExtinction</span></code> field group.</p></li>

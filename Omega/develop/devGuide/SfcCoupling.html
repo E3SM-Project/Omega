@@ -150,8 +150,12 @@
 <li class="toctree-l2"><a class="reference internal" href="#initialization">Initialization</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#creation-of-non-default-surface-coupling-objects">Creation of non-default surface coupling objects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#data-exchange">Data exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#exchanged-fields">Exchanged fields</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#imported-x2o">Imported (<code class="docutils literal notranslate"><span class="pre">x2o</span></code>)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#exported-o2x">Exported (<code class="docutils literal notranslate"><span class="pre">o2x</span></code>)</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#coupled-energy-heat-correction-aka-energy-fixer">Coupled energy/heat correction (aka energy fixer)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#units">Units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#frazil-sign-conventions">Frazil Sign Conventions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#removal-of-surface-coupling-objects">Removal of surface coupling objects</a></li>
 </ul>
@@ -233,11 +237,12 @@
   <section class="tex2jax_ignore mathjax_ignore" id="surface-coupling">
 <span id="omega-dev-sfc-coupling"></span><h1>Surface Coupling<a class="headerlink" href="#surface-coupling" title="Permalink to this heading"></a></h1>
 <p>The <code class="docutils literal notranslate"><span class="pre">SfcCoupling</span></code> class manages the variables exchanged to (<code class="docutils literal notranslate"><span class="pre">o2x</span></code>) and from
-(<code class="docutils literal notranslate"><span class="pre">x2o</span></code>) the coupler. It handles import/export of the raw coupler data,
-application of imported fields to the <a class="reference internal" href="Forcing.html#omega-dev-forcing"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">Forcing</span></code></span></a> object,
-and accumulation of export fields over the coupling interval. It is possible
-to have multiple <code class="docutils literal notranslate"><span class="pre">SfcCoupling</span></code> instances; every instance has a name and is
-tracked in a static C++ map called <code class="docutils literal notranslate"><span class="pre">AllSfcCoupling</span></code>.</p>
+(<code class="docutils literal notranslate"><span class="pre">x2o</span></code>) the coupler. It wraps the coupler’s raw host buffers in unmanaged views
+paired with device copies, unpacks imported fields directly into
+<a class="reference internal" href="Forcing.html#omega-dev-forcing"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">Forcing</span></code></span></a> and <code class="docutils literal notranslate"><span class="pre">VertCoord::SurfacePressure</span></code> on device,
+accumulates export fields over the coupling interval, and converts and packs
+them back into <code class="docutils literal notranslate"><span class="pre">o2x</span></code>. Multiple named <code class="docutils literal notranslate"><span class="pre">SfcCoupling</span></code> instances can exist; each
+instance is tracked in a static map called <code class="docutils literal notranslate"><span class="pre">AllSfcCoupling</span></code>.</p>
 <section id="initialization">
 <h2>Initialization<a class="headerlink" href="#initialization" title="Permalink to this heading"></a></h2>
 <p>The static method:</p>
@@ -245,10 +250,13 @@ tracked in a static C++ map called <code class="docutils literal notranslate"><s
 </pre></div>
 </div>
 <p>initializes the default <code class="docutils literal notranslate"><span class="pre">SfcCoupling</span></code> given a <code class="docutils literal notranslate"><span class="pre">CouplingInitParams</span></code> struct
-(number of import/export fields, name-to-index maps, coupling time step, and
-coupling <code class="docutils literal notranslate"><span class="pre">Layout</span></code>, i.e. <code class="docutils literal notranslate"><span class="pre">MCT</span></code> or <code class="docutils literal notranslate"><span class="pre">MOAB</span></code>) supplied by the coupler. A pointer to
-the default instance can be retrieved at any time using:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">*</span><span class="w"> </span><span class="n">DefSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">getDefault</span><span class="p">();</span>
+(<code class="docutils literal notranslate"><span class="pre">NCouplerImports</span></code>, <code class="docutils literal notranslate"><span class="pre">NCouplerExports</span></code>, <code class="docutils literal notranslate"><span class="pre">ImportIdxMap</span></code>, <code class="docutils literal notranslate"><span class="pre">ExportIdxMap</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CouplingTimeStep</span></code>, and <code class="docutils literal notranslate"><span class="pre">CouplingLayout</span></code>, i.e. <code class="docutils literal notranslate"><span class="pre">MCT</span></code> or <code class="docutils literal notranslate"><span class="pre">MOAB</span></code>) supplied by the
+coupler. <code class="docutils literal notranslate"><span class="pre">HorzMesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Halo</span></code>, and <code class="docutils literal notranslate"><span class="pre">TimeStepper</span></code> must be initialized before
+calling <code class="docutils literal notranslate"><span class="pre">init</span></code>. Required coupler field indices are resolved once at
+construction (aborting if a required field is missing or out of range). A
+pointer to the default instance can be retrieved using:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="w"> </span><span class="o">*</span><span class="n">DefSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">getDefault</span><span class="p">();</span>
 </pre></div>
 </div>
 </section>
@@ -256,37 +264,150 @@ the default instance can be retrieved at any time using:</p>
 <h2>Creation of non-default surface coupling objects<a class="headerlink" href="#creation-of-non-default-surface-coupling-objects" title="Permalink to this heading"></a></h2>
 <p>A non-default instance can be created with the static <code class="docutils literal notranslate"><span class="pre">create</span></code> method,
 which returns a pointer to the newly created object:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">*</span><span class="w"> </span><span class="n">NewSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">create</span><span class="p">(</span>
-<span class="w">    </span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">Mesh</span><span class="p">,</span><span class="w"> </span><span class="n">NImportFields</span><span class="p">,</span><span class="w"> </span><span class="n">NExportFields</span><span class="p">,</span><span class="w"> </span><span class="n">ImportIdxMap</span><span class="p">,</span><span class="w"> </span><span class="n">ExportIdxMap</span><span class="p">,</span>
-<span class="w">    </span><span class="n">Stepper</span><span class="p">,</span><span class="w"> </span><span class="n">CouplingTimeStep</span><span class="p">,</span><span class="w"> </span><span class="n">Layout</span><span class="p">);</span>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="w"> </span><span class="o">*</span><span class="n">NewSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">create</span><span class="p">(</span>
+<span class="w">    </span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">Params</span><span class="p">,</span><span class="w"> </span><span class="n">Mesh</span><span class="p">,</span><span class="w"> </span><span class="n">MeshHalo</span><span class="p">,</span><span class="w"> </span><span class="n">Stepper</span><span class="p">);</span>
 </pre></div>
 </div>
 <p>Given its name, a pointer to a named instance can be obtained at any time:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">*</span><span class="w"> </span><span class="n">NewSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">get</span><span class="p">(</span><span class="n">Name</span><span class="p">);</span>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="w"> </span><span class="o">*</span><span class="n">NewSfcCoupling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">get</span><span class="p">(</span><span class="n">Name</span><span class="p">);</span>
 </pre></div>
 </div>
 </section>
 <section id="data-exchange">
 <h2>Data exchange<a class="headerlink" href="#data-exchange" title="Permalink to this heading"></a></h2>
-<p>Before import/export, unmanaged views must be attached to the raw coupler
+<p>Before import/export, unmanaged host views must be attached to the raw coupler
 data pointers:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="p">.</span><span class="n">attachData</span><span class="p">(</span><span class="n">CplToOcnData</span><span class="p">,</span><span class="w"> </span><span class="n">OcnToCplData</span><span class="p">);</span>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="o">-&gt;</span><span class="n">attachData</span><span class="p">(</span><span class="n">CplToOcnData</span><span class="p">,</span><span class="w"> </span><span class="n">OcnToCplData</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>To copy data from the coupler into the <code class="docutils literal notranslate"><span class="pre">CplToOcn</span></code> fields, and from the
-<code class="docutils literal notranslate"><span class="pre">OcnToCpl</span></code> fields back out to the coupler:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="p">.</span><span class="n">importFromCoupler</span><span class="p">();</span>
-<span class="n">SfcCoupling</span><span class="p">.</span><span class="n">exportToCoupler</span><span class="p">();</span>
+<p><code class="docutils literal notranslate"><span class="pre">attachData</span></code> wraps the raw host pointers in layout-strided unmanaged views
+(<code class="docutils literal notranslate"><span class="pre">CplToOcnHost</span></code>, <code class="docutils literal notranslate"><span class="pre">OcnToCplHost</span></code>, handling <code class="docutils literal notranslate"><span class="pre">MCT</span></code> and <code class="docutils literal notranslate"><span class="pre">MOAB</span></code> strides) and
+allocates matching device buffers (<code class="docutils literal notranslate"><span class="pre">CplToOcnDevice</span></code>, <code class="docutils literal notranslate"><span class="pre">OcnToCplDevice</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">OcnToCplDevice</span></code> zero-initialized so slots Omega does not pack stay zero).</p>
+<p>At the start of each coupling interval, imported fields are copied to device
+and unpacked directly into <code class="docutils literal notranslate"><span class="pre">Forcing</span></code> and <code class="docutils literal notranslate"><span class="pre">VertCoord::SurfacePressure</span></code> (with
+halo exchanges and stress interpolation):</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="o">-&gt;</span><span class="n">importFromCoupler</span><span class="p">(</span><span class="n">ForcingState</span><span class="p">,</span><span class="w"> </span><span class="n">VCoord</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>Imported fields are applied to a <code class="docutils literal notranslate"><span class="pre">Forcing</span></code> object with:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="p">.</span><span class="n">applyImportFields</span><span class="p">(</span><span class="n">ForcingPtr</span><span class="p">);</span>
+<p>Each ocean time step, export fields are accumulated on device via a running
+average:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="o">-&gt;</span><span class="n">updateExportFields</span><span class="p">(</span><span class="n">State</span><span class="p">,</span><span class="w"> </span><span class="n">TracerArray</span><span class="p">,</span><span class="w"> </span><span class="n">ForcingState</span><span class="p">,</span><span class="w"> </span><span class="n">FrazilPtr</span><span class="p">,</span>
+<span class="w">                                </span><span class="n">VCoord</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>Export fields are accumulated (running average) each ocean time step with:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="p">.</span><span class="n">updateExportFields</span><span class="p">(</span><span class="n">State</span><span class="p">,</span><span class="w"> </span><span class="n">TracerArray</span><span class="p">);</span>
+<p>Under <code class="docutils literal notranslate"><span class="pre">EosType::Teos10Eos</span></code>, surface conservative temperature is converted to
+potential temperature (<code class="docutils literal notranslate"><span class="pre">Teos10Eos::calcPtFromCt</span></code>) each ocean time step before
+averaging into <code class="docutils literal notranslate"><span class="pre">AvgSfcPotTemp</span></code> (in <span class="math notranslate nohighlight">\(^{\circ}\mathrm{C}\)</span>). Under <code class="docutils literal notranslate"><span class="pre">LinearEos</span></code>
+and <code class="docutils literal notranslate"><span class="pre">ConstantEos</span></code>, temperature is averaged directly.</p>
+<p>At the end of each coupling interval (and once in <code class="docutils literal notranslate"><span class="pre">ocnInit2</span></code>), accumulated
+fields are converted to coupler units, packed into <code class="docutils literal notranslate"><span class="pre">OcnToCplDevice</span></code>, copied to
+<code class="docutils literal notranslate"><span class="pre">OcnToCplHost</span></code>, and reset for the next interval:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">SfcCoupling</span><span class="o">-&gt;</span><span class="n">exportToCoupler</span><span class="p">(</span><span class="n">State</span><span class="p">,</span><span class="w"> </span><span class="n">FrazilPtr</span><span class="p">,</span><span class="w"> </span><span class="n">VCoord</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>Vector reconstruction of <code class="docutils literal notranslate"><span class="pre">AvgSfcNormalVelocity</span></code> and <code class="docutils literal notranslate"><span class="pre">AvgSfcSshGrad</span></code> to cell
+centers, <span class="math notranslate nohighlight">\(^{\circ}\mathrm{C} \rightarrow \mathrm{K}\)</span> and Absolute-to-Practical
+Salinity conversions (via <code class="docutils literal notranslate"><span class="pre">Eos::SalinityConv</span></code>, clamped at zero; see
+<a class="reference internal" href="EOS.html"><span class="std std-doc">EOS</span></a>), instantaneous <code class="docutils literal notranslate"><span class="pre">So_ssh</span></code> packing, and melt potential (<code class="docutils literal notranslate"><span class="pre">Fioo_q</span></code>)
+calculation all run on device once per coupling interval inside
+<code class="docutils literal notranslate"><span class="pre">exportToCoupler</span></code>. Under TEOS-10, <code class="docutils literal notranslate"><span class="pre">Fioo_q</span></code> reconstructs conservative temperature
+from the interval-mean salinity and potential temperature via
+<code class="docutils literal notranslate"><span class="pre">Teos10Eos::calcCtFromPt</span></code>. Completed coupling intervals can be queried with
+<code class="docutils literal notranslate"><span class="pre">getNIntervals()</span></code>.</p>
+</section>
+<section id="exchanged-fields">
+<h2>Exchanged fields<a class="headerlink" href="#exchanged-fields" title="Permalink to this heading"></a></h2>
+<section id="imported-x2o">
+<h3>Imported (<code class="docutils literal notranslate"><span class="pre">x2o</span></code>)<a class="headerlink" href="#imported-x2o" title="Permalink to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Coupler field</p></th>
+<th class="head"><p>Units</p></th>
+<th class="head"><p>Destination in Omega</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Foxx_taux</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_tauy</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{N\ m^{-2}}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::SfcStressForcing</span></code> (<code class="docutils literal notranslate"><span class="pre">ZonalStressCell</span></code>, <code class="docutils literal notranslate"><span class="pre">MeridStressCell</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Foxx_swnet</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_sen</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_lat</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_lwup</span></code>, <code class="docutils literal notranslate"><span class="pre">Faxa_lwdn</span></code>, <code class="docutils literal notranslate"><span class="pre">Fioi_melth</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{W\ m^{-2}}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::TracerForcing</span></code> heat fluxes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Faxa_snow</span></code>, <code class="docutils literal notranslate"><span class="pre">Faxa_rain</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_evap</span></code>, <code class="docutils literal notranslate"><span class="pre">Fioi_meltw</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_rofl</span></code>, <code class="docutils literal notranslate"><span class="pre">Foxx_rofi</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{kg\ m^{-2}\ s^{-1}}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::TracerForcing</span></code> freshwater mass fluxes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Fioi_salt</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{kg\ m^{-2}\ s^{-1}}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::TracerForcing.SeaIceSaltFluxCell</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Si_bpress</span></code>, <code class="docutils literal notranslate"><span class="pre">Sa_pslv</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{Pa}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VertCoord::SurfacePressure</span></code> (<code class="docutils literal notranslate"><span class="pre">min(Si_bpress,</span> <span class="pre">MaxSeaIcePressure)</span> <span class="pre">+</span> <span class="pre">Sa_pslv</span> <span class="pre">-</span> <span class="pre">AtmRefP</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Si_ifrac</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\([0, 1]\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::IceFractionCell</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">So_duu10n</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{m^2\ s^{-2}}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Forcing::WindSpeed10mCell</span></code> (<span class="math notranslate nohighlight">\(\sqrt{\mathrm{So\_duu10n}}\)</span>)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="exported-o2x">
+<h3>Exported (<code class="docutils literal notranslate"><span class="pre">o2x</span></code>)<a class="headerlink" href="#exported-o2x" title="Permalink to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Coupler field</p></th>
+<th class="head"><p>Units</p></th>
+<th class="head"><p>Source / notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">So_t</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{K}\)</span></p></td>
+<td><p>Interval-mean surface potential temperature (<code class="docutils literal notranslate"><span class="pre">AvgSfcPotTemp</span> <span class="pre">+</span> <span class="pre">TkFrz</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">So_s</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{psu}\)</span></p></td>
+<td><p>Interval-mean surface Practical Salinity converted from <code class="docutils literal notranslate"><span class="pre">AvgSfcSalinity</span></code> via <code class="docutils literal notranslate"><span class="pre">Eos::SalinityConv</span></code>, clamped at zero (see <a class="reference internal" href="EOS.html"><span class="std std-doc">EOS</span></a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">So_u</span></code>, <code class="docutils literal notranslate"><span class="pre">So_v</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{m\ s^{-1}}\)</span></p></td>
+<td><p>Cell-center reconstruction of <code class="docutils literal notranslate"><span class="pre">AvgSfcNormalVelocity</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">So_ssh</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{m}\)</span></p></td>
+<td><p>Instantaneous <code class="docutils literal notranslate"><span class="pre">VertCoord::SshCell</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">So_dhdx</span></code>, <code class="docutils literal notranslate"><span class="pre">So_dhdy</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{m\ m^{-1}}\)</span></p></td>
+<td><p>Cell-center reconstruction of <code class="docutils literal notranslate"><span class="pre">AvgSfcSshGrad</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Faoo_h2otemp</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{W\ m^{-2}}\)</span></p></td>
+<td><p>Interval-mean <code class="docutils literal notranslate"><span class="pre">AvgExtraEnergy</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Fioo_q</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{W\ m^{-2}}\)</span></p></td>
+<td><p>Melt potential computed at export (0 if frazil disabled or forming)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Fioo_frazilm</span></code>, <code class="docutils literal notranslate"><span class="pre">Fioo_frazils</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{kg\ m^{-2}\ s^{-1}}\)</span></p></td>
+<td><p>Interval-mean <code class="docutils literal notranslate"><span class="pre">AvgFrazilMassFlux</span></code>, <code class="docutils literal notranslate"><span class="pre">AvgFrazilSaltFlux</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Fioo_frazilh</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(\mathrm{W\ m^{-2}}\)</span></p></td>
+<td><p>Interval-mean <code class="docutils literal notranslate"><span class="pre">AvgFrazilEnergyFlux</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="coupled-energy-heat-correction-aka-energy-fixer">
 <h2>Coupled energy/heat correction (aka energy fixer)<a class="headerlink" href="#coupled-energy-heat-correction-aka-energy-fixer" title="Permalink to this heading"></a></h2>
@@ -299,20 +420,6 @@ additional ocean temperature tendency or a total heat-flux export.</p>
 <code class="docutils literal notranslate"><span class="pre">Forcing::TracerForcing.ExtraEnergyCell</span></code>. Its calculation, physical assumptions,
 and reset behavior are described in the
 <a class="reference internal" href="Forcing.html#omega-dev-forcing-extra-energy"><span class="std std-ref">forcing guide</span></a>.</p>
-</section>
-<section id="units">
-<h2>Units<a class="headerlink" href="#units" title="Permalink to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">OcnToCplFields</span></code>’s averaged temperature is Conservative Temperature (deg C)
-on device (<code class="docutils literal notranslate"><span class="pre">AvgSfcTemperature</span></code>), invariant at all times. <code class="docutils literal notranslate"><span class="pre">copyToHost()</span></code>
-converts it to in-situ temperature in Kelvin (via TEOS-10, when in use)
-into the host mirror <code class="docutils literal notranslate"><span class="pre">AvgSfcTemperatureH</span></code>, once per coupling interval.
-Likewise, the averaged salinity is Absolute Salinity on device
-(<code class="docutils literal notranslate"><span class="pre">AvgSfcSalinity</span></code>) and Practical Salinity in <code class="docutils literal notranslate"><span class="pre">AvgSfcSalinityH</span></code> (see
-<a class="reference internal" href="EOS.html"><span class="std std-doc">EOS</span></a>). All other averaged fields keep the same units and value on
-host and device.</p>
-<p>To keep this invariant, <code class="docutils literal notranslate"><span class="pre">OcnToCplFields</span></code>’s averaged device arrays are
-private: they can only be written via <code class="docutils literal notranslate"><span class="pre">updateAverages()</span></code> (called each
-ocean time step from <code class="docutils literal notranslate"><span class="pre">updateExportFields()</span></code>) and read via <code class="docutils literal notranslate"><span class="pre">copyToHost()</span></code>.</p>
 </section>
 <section id="frazil-sign-conventions">
 <h2>Frazil Sign Conventions<a class="headerlink" href="#frazil-sign-conventions" title="Permalink to this heading"></a></h2>
@@ -364,6 +471,8 @@ at the surface to melt ice. Note that this is not an energy flux passed to the s
 <div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">OMEGA</span><span class="o">::</span><span class="n">SfcCoupling</span><span class="o">::</span><span class="n">clear</span><span class="p">();</span>
 </pre></div>
 </div>
+<p>Destroying a <code class="docutils literal notranslate"><span class="pre">SfcCoupling</span></code> instance automatically detaches its <code class="docutils literal notranslate"><span class="pre">CouplingAlarm</span></code>
+from the <code class="docutils literal notranslate"><span class="pre">TimeStepper</span></code> clock.</p>
 </section>
 </section>
 
