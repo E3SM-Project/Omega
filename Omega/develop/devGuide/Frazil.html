@@ -328,16 +328,15 @@ accumulated frazil stores.</p></li>
 <section id="teos-pathway-fraziltype-teos10">
 <h3>Teos pathway (<code class="docutils literal notranslate"><span class="pre">FrazilType:</span> <span class="pre">Teos10</span></code>)<a class="headerlink" href="#teos-pathway-fraziltype-teos10" title="Permalink to this heading"></a></h3>
 <ul class="simple">
-<li><p>Uses teos-10 Gibbs SeaWater routines for frazil formation and melt state
-transitions.</p></li>
+<li><p>Uses device-callable TEOS-10 EOS routines for frazil formation and melt state
+transitions. The GSW submodule remains the reference for tests.</p></li>
 <li><p>Formation uses <code class="docutils literal notranslate"><span class="pre">Phi</span></code> and <code class="docutils literal notranslate"><span class="pre">LayerMassFracMax</span></code> to partition and limit newly formed
 frazil contributions.</p></li>
 <li><p>Melt computes fraction melted subject to available thermodynamic energy and
-mass-limit constraints.</p>
-<ul>
-<li><p>Performance note: the GSW TEOS-10 routines rely on the submodule which is not GPU-portable, so this option currently executes on the CPU/host even in GPU builds. Expect host execution (and associated data movement) when <code class="docutils literal notranslate"><span class="pre">FrazilType:</span> <span class="pre">Teos10</span></code> is selected. The calculation will be moved to GPU once a function port is possible.</p></li>
-</ul>
-</li>
+mass-limit constraints.</p></li>
+<li><p>Runs the column calculation in the configured Kokkos execution space without
+copying its input and output fields to the host. The optional conservation
+diagnostic still copies fields to the host for reporting.</p></li>
 </ul>
 </section>
 </section>
