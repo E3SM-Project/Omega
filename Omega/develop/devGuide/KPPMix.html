@@ -256,7 +256,8 @@ Notably, by default it does not match diffusivity and viscosity from interior mi
 (below the ocean surface boundary layer) sources at the base of the boundary
 layer. Instead these separate sources are added directly to the KPP diagnosed
 diffusivity and viscosity.  Matching can be enabled via the <code class="docutils literal notranslate"><span class="pre">MatchTechnique</span></code> parameter to
-<code class="docutils literal notranslate"><span class="pre">MatchBoth</span></code> in the Omega yaml file.  Boundary layer depth is computed as the depth
+<code class="docutils literal notranslate"><span class="pre">MatchBoth</span></code> in the Omega yaml file.  Boundary layer depth, where depth is defined as zero
+at the sea surface and increases downward, is computed as the depth
 where the bulk Richardson number exceeds a critical value.  It is then smoothed horizontally.
 KPP diffusivity, viscosity, and non local fluxes are computed based on this boundary layer.  Unlike MPAS-Ocean, the boundary layer depth, vertical vicosity and vertical diffusivity are calculated at the beginning of a time step to ensure consistency of the nonlocal and local parts of the KPP scheme.</p>
 <p>Omega KPP is implemented in <code class="docutils literal notranslate"><span class="pre">KPPMix</span></code> as a singleton with two major compute
@@ -404,7 +405,8 @@ invert them again at the call site</p></li>
 <h3>Constants and defaults<a class="headerlink" href="#constants-and-defaults" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">src/ocn/KPPConstants.h</span></code> is the single authoritative source for KPP default
 values. The runtime-configurable members of <code class="docutils literal notranslate"><span class="pre">KPPMix</span></code> (<code class="docutils literal notranslate"><span class="pre">SurfaceLayerExtent</span></code>, the
-two ice-fraction thresholds and <code class="docutils literal notranslate"><span class="pre">MinimumOSBLUnderSeaIce</span></code>) are initialized from
+two ice-fraction thresholds, <code class="docutils literal notranslate"><span class="pre">MinimumOSBLUnderSeaIce</span></code> and
+<code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code>) are initialized from
 those constants rather than from inline literals, so a default is changed in
 exactly one place.</p>
 <p>Per-thread edge scratch arrays in <code class="docutils literal notranslate"><span class="pre">computeOSBLDepth</span></code> are sized from
@@ -432,6 +434,11 @@ state: EOS fields, surface-referenced potential density, edge tangential
 velocity, surface friction velocity, surface buoyancy flux, and temporary ice
 fraction. Temperature and salinity are zero-copy subviews of the canonical
 tracer array, while surface tracer fluxes remain owned by the forcing state.
+When penetrating shortwave is enabled, the surface buoyancy flux removes the
+shortwave transmitted below <code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code>, using the band fractions
+from <code class="docutils literal notranslate"><span class="pre">Tendencies::PenetratingShortwave</span></code> and the extinction coefficients from
+<code class="docutils literal notranslate"><span class="pre">Forcing::ShortwavePenForcing</span></code>. <code class="docutils literal notranslate"><span class="pre">PenetratingShortwaveOnCell</span></code> adds the same
+absorbed shortwave to the non-local temperature flux.
 <code class="docutils literal notranslate"><span class="pre">KPPMix::update(...)</span></code> computes the surface friction velocity and buoyancy
 flux and performs the OSBL-depth and mixing-coefficient calculation.</p>
 <div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">KPPInstance</span><span class="o">-&gt;</span><span class="n">update</span><span class="p">(...)</span>
@@ -496,6 +503,7 @@ Important keys and class members:</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">IceFractionThresholdForLangmuir</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">IceFractionThresholdForLangmuir</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">IceFractionThresholdForMinimumOSBL</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">IceFractionThresholdForMinimumOSBL</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">MinimumOSBLUnderSeaIce</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">MinimumOSBLUnderSeaIce</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DebugDiagnostics</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">DebugDiagnostics</span></code></p></li>
 </ul>
 <p>See <a class="reference internal" href="../userGuide/KPPMix.html"><span class="std std-doc">User KPP guide</span></a> for defaults and runnable examples.</p>

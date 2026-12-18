@@ -294,6 +294,7 @@ stepper.</p>
 <span class="w">    </span><span class="nt">IceFractionThresholdForLangmuir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span>
 <span class="w">    </span><span class="nt">IceFractionThresholdForMinimumOSBL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.15</span>
 <span class="w">    </span><span class="nt">MinimumOSBLUnderSeaIce</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5.0</span>
+<span class="w">    </span><span class="nt">SurfaceBuoyancyDepth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">    </span><span class="nt">DebugDiagnostics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </pre></div>
 </div>
@@ -352,12 +353,22 @@ stepper.</p>
 <td><p>Minimum OSBL depth under sea ice (m)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DebugDiagnostics</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code></p></td>
+<td><p>With penetrating shortwave enabled, only shortwave absorbed above this depth (m) enters the surface buoyancy flux and the non-local temperature flux</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DebugDiagnostics</span></code></p></td>
 <td><p>Enable additional KPP diagnostics/logging in debug workflows, and extend the Ri diagnostic profiles below the boundary layer base</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 </tr>
 </tbody>
 </table>
+<p>When <code class="docutils literal notranslate"><span class="pre">PenetratingShortwaveTendency.Enable</span></code> is true, the surface buoyancy flux
+and the non-local temperature flux both include only the shortwave absorbed
+above <code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyDepth</span></code>, as in MPAS-Ocean’s
+<code class="docutils literal notranslate"><span class="pre">config_surface_buoyancy_depth</span></code>. The chosen depth does not impact the shortwave
+heating deposited at each depth.  It only specifies how much of the shortwave
+heating is included in the KPP diagnosed <code class="docutils literal notranslate"><span class="pre">SurfaceBuoyancyFlux</span></code>.</p>
 <p>Independent of those options, KPP keeps the diagnosed OSBL depth at least as deep
 as the bottom of the first active layer.</p>
 </section>
