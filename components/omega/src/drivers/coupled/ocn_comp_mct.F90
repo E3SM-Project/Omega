@@ -101,7 +101,7 @@ contains
       type(mct_gGrid), pointer :: gGrid_ocn
       integer :: lsize, mct_av_lsize
       integer(IN) :: ierr
-      integer(IN) :: mpi_ierr ! used for eror code returned by mpi_abort
+      integer(IN) :: mpi_ierr ! used for error code returned by mpi_abort
       integer(IN) :: &
          coupling_time_step, case_start_tod, case_start_ymd, cur_tod, cur_ymd
       integer(kind=c_int) :: start_type_c
