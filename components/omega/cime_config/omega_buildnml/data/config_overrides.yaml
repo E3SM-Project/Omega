@@ -120,6 +120,17 @@ meshes:
       ViscDel2: 1197.0
       ViscDel4: 2.06e11
 
+  # Time steps are MPAS-Ocean's u02-oi30 defaults. Viscosities are MPAS-Ocean's,
+  # converted to Omega's median-width mesh scaling (see userGuide/HorzMesh.md).
+  u02-oi30:
+    TimeIntegration:
+      TimeStep: "0000_00:30:00"
+      ModeSplitShare:
+        BtrTimeStep: 0000_00:01:00
+    Tendencies:
+      ViscDel2: 1050.0
+      ViscDel4: 1.39e11
+
   u01-oi6to18:
     TimeIntegration:
       TimeStep: "0000_00:05:00"

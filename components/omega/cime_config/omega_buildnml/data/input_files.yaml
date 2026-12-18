@@ -20,6 +20,11 @@ meshes:
       - file: ocean.EC30to60E2r2.200908.teos10.20261019.nc
         streams: [HorzMeshIn, InitialVertCoord, InitialState, ShortwaveExtinctionIn]
 
+  u02-oi30:
+    inputs:
+      - file: omega.u02-oi30.converted_from_mpaso.20260811.nc
+        streams: [HorzMeshIn, InitialVertCoord, InitialState, ShortwaveExtinctionIn]
+
   u01-oi6to18:
     inputs:
       - file: omega.u01-oi6to18.20260811.teos10.20261022.nc
