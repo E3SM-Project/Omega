@@ -1,6 +1,6 @@
 name: omega-cime-test
 
-# Runs CIME system tests (ERS, PEM, PET) of Omega in a small G case (T62_oQU240.GOMEGA-NYF)
+# Runs CIME system tests (ERS, PEM, PET) of Omega in a small G case (T62_u03-oi240.GOMEGA-NYF)
 # in the E3SM container images (github.com/E3SM-Project/containers), on GitHub-hosted
 # runners, using the images' own CIME machine (e3sm-container). These catch coupling,
 # restart, decomposition and threading problems early; targeted tests on production
@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grid_compset: [T62_oQU240.GOMEGA-NYF]
+        grid_compset: [T62_u03-oi240.GOMEGA-NYF]
     outputs:
       key: ${{ steps.key.outputs.key }}
     env:
@@ -123,7 +123,7 @@ jobs:
       matrix:
         env: [gnu13-openmpi4, intel2024-openmpi4]
         test: [ERS_D_Ln5, PEM_D_Ln5, PET_D_Ln5]
-        grid_compset: [T62_oQU240.GOMEGA-NYF]
+        grid_compset: [T62_u03-oi240.GOMEGA-NYF]
     env:
       IMAGE: ghcr.io/e3sm-project/e3sm-image:${{ matrix.env }}
     steps:
