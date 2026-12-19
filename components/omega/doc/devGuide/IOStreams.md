@@ -35,6 +35,13 @@ and the validation status can be checked with
 ```c++
    bool Validate = MyStream.isValidated();
 ```
+Before validation, a module can check whether any write stream lists a
+field or group by name in its contents (as given in the configuration), for
+example to create fields that are needed only for output when they will
+be written:
+```c++
+   bool Written = IOStream::isInWriteStream({"MyGroup", "MyField"});
+```
 All streams must be validated before use to make sure the Fields have
 been defined and the relevant data arrays have been attached to Fields and
 are available to access.  At the end of a simulation, IOStreams must be
