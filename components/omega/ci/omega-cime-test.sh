@@ -10,7 +10,7 @@
 #     -v /path/to/scratch:/home/e3sm/e3sm_scratch \
 #     ghcr.io/e3sm-project/e3sm-image:gnu13-openmpi4 \
 #     bash -l /projects/e3sm/work/Omega/components/omega/ci/omega-cime-test.sh \
-#     ERS_D_Ln5.T62_oQU240.GOMEGA-NYF
+#     ERS_D_Ln5.T62_u03-oi240.GOMEGA-NYF
 #
 # Missing inputdata is downloaded into the inputdata mount. Test cases end up in
 # ~/e3sm_scratch/<test>.omega-ci. All three mounts must be writable by the e3sm
