@@ -42,11 +42,14 @@
       </pes>
     </mach>
   </grid>
-  <!-- u02-oi30 cases with MPAS-Seaice need about 250 GB, more than one
-       chrysalis node has.  Use a fixed task count rather than a node count
-       so the memory per task is similar on every machine (seaice partition
-       files exist for 128 tasks).  Machine-specific layouts above (pm-gpu)
-       still take precedence. -->
+  <!-- u02-oi30 cases with MPAS-Seaice run out of memory on one chrysalis
+       node (64 tasks) and use about 320 GB in total on 128 tasks.  Use a
+       fixed task count rather than a node count so the memory per task is
+       similar on every machine (seaice partition files exist for 128
+       tasks).  pm-gpu's machine-specific layout above outranks the
+       any-machine entry here, so pm-gpu needs its own entry: 2 nodes of 64
+       tasks, with Omega on 8 tasks strided by 16 (one per GPU on each
+       node). -->
   <grid name="oi%u02-oi30">
     <mach name="any">
       <pes compset="MPASSI" pesize="any">
@@ -61,6 +64,25 @@
           <ntasks_wav>128</ntasks_wav>
           <ntasks_cpl>128</ntasks_cpl>
         </ntasks>
+      </pes>
+    </mach>
+    <mach name="pm-gpu|muller-gpu|alvarez-gpu">
+      <pes compset="MPASSI" pesize="any">
+        <comment>omega+pm-gpu: u02-oi30 with MPAS-Seaice, 2 nodes, 128x1 on CPU components, ocn 8x1 (1 per GPU) with stride 16</comment>
+        <MAX_MPITASKS_PER_NODE>64</MAX_MPITASKS_PER_NODE>
+        <ntasks>
+          <ntasks_atm>128</ntasks_atm>
+          <ntasks_lnd>128</ntasks_lnd>
+          <ntasks_rof>128</ntasks_rof>
+          <ntasks_ice>128</ntasks_ice>
+          <ntasks_ocn>8</ntasks_ocn>
+          <ntasks_glc>128</ntasks_glc>
+          <ntasks_wav>128</ntasks_wav>
+          <ntasks_cpl>128</ntasks_cpl>
+        </ntasks>
+        <pstrid>
+          <pstrid_ocn>16</pstrid_ocn>
+        </pstrid>
       </pes>
     </mach>
   </grid>
