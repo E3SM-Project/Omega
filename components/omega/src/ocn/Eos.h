@@ -512,7 +512,7 @@ class Teos10Eos {
    /// the polynomial against GSW-C and against finite differences at chosen
    /// states, and it is the form to use anywhere a single state needs to be
    /// evaluated. It is also the single implementation of the derivatives: the
-   /// array-level path over the mesh, calcSpecVolAndDerivsOnCells below, calls
+   /// array-level path over the mesh, calcSpecVolDerivsOnCells below, calls
    /// this at each cell and layer.
    KOKKOS_FUNCTION void
    calcSpecVolAndDerivsAtPoint(const Real Ct, const Real Sa, const Real P,
@@ -543,34 +543,13 @@ class Teos10Eos {
                    Pa2Db;
    }
 
-   /// Calculate the TEOS-10 specific volume and its three first derivatives
-   /// over the active layers of a cell. Pressure is the relative pressure in
-   /// Pa; the derivatives are per degC, per (g/kg), and per Pa. This is the
-   /// array-level counterpart of calcSpecVolAndDerivsAtPoint above and is what
-   /// Eos::computeSpecVolAndDerivs calls for each cell.
-   KOKKOS_FUNCTION void calcSpecVolAndDerivsOnCells(
-       Array2DReal SpecVol, Array2DReal SpecVolDCt, Array2DReal SpecVolDSa,
-       Array2DReal SpecVolDP, const TeamMember &Team, I4 ICell,
-       const Array2DReal &ConservTemp, const Array2DReal &AbsSalinity,
-       const Array2DReal &Pressure) const {
-
-      const I4 KMin = MinLayerCell(ICell);
-      const I4 KMax = MaxLayerCell(ICell);
-
-      parallelForInner(
-          Team, Range{KMin, KMax}, INNER_LAMBDA(int K) {
-             calcSpecVolAndDerivsAtPoint(
-                 ConservTemp(ICell, K), AbsSalinity(ICell, K),
-                 Pressure(ICell, K), SpecVol(ICell, K), SpecVolDCt(ICell, K),
-                 SpecVolDSa(ICell, K), SpecVolDP(ICell, K));
-          });
-   }
-
    /// Calculate only the three first derivatives of the TEOS-10 specific
    /// volume over the active layers of a cell, for callers that already hold
-   /// the specific volume from computeSpecVol. The derivatives come from
-   /// calcSpecVolAndDerivsAtPoint, so they are the same as those of
-   /// calcSpecVolAndDerivsOnCells; the specific volume it also returns is
+   /// the specific volume from computeSpecVol. Pressure is the relative
+   /// pressure in Pa; the derivatives are per degC, per (g/kg), and per Pa.
+   /// This is the array-level counterpart of calcSpecVolAndDerivsAtPoint
+   /// above and is what Eos::computeSpecVolDerivs calls for each cell; the
+   /// specific volume that calcSpecVolAndDerivsAtPoint also returns is
    /// discarded.
    KOKKOS_FUNCTION void calcSpecVolDerivsOnCells(
        Array2DReal SpecVolDCt, Array2DReal SpecVolDSa, Array2DReal SpecVolDP,
@@ -2068,35 +2047,11 @@ class LinearEos {
           });
    }
 
-   /// Calculate the linear specific volume and its three first derivatives
-   /// over the active layers of a cell. With
+   /// Calculate only the three first derivatives of the linear specific
+   /// volume over the active layers of a cell. With
    ///    SpecVol = 1 / (RhoT0S0 + DRhodT * Ct + DRhodS * Sa)
    /// the derivatives are -DRhodT * SpecVol^2 and -DRhodS * SpecVol^2, and
    /// the linear EOS has no pressure dependence at all.
-   KOKKOS_FUNCTION void calcSpecVolAndDerivsOnCells(
-       Array2DReal SpecVol, Array2DReal SpecVolDCt, Array2DReal SpecVolDSa,
-       Array2DReal SpecVolDP, const TeamMember &Team, I4 ICell,
-       const Array2DReal &ConservTemp, const Array2DReal &AbsSalinity) const {
-
-      const I4 KMin = MinLayerCell(ICell);
-      const I4 KMax = MaxLayerCell(ICell);
-
-      parallelForInner(
-          Team, Range{KMin, KMax}, INNER_LAMBDA(int K) {
-             const Real Sv =
-                 1.0_Real / (RhoT0S0 + (DRhodT * ConservTemp(ICell, K) +
-                                        DRhodS * AbsSalinity(ICell, K)));
-
-             SpecVol(ICell, K)    = Sv;
-             SpecVolDCt(ICell, K) = -DRhodT * Math::pow<2>(Sv);
-             SpecVolDSa(ICell, K) = -DRhodS * Math::pow<2>(Sv);
-             SpecVolDP(ICell, K)  = 0.0_Real;
-          });
-   }
-
-   /// Calculate only the three first derivatives of the linear specific
-   /// volume over the active layers of a cell, as calcSpecVolAndDerivsOnCells
-   /// does.
    KOKKOS_FUNCTION void
    calcSpecVolDerivsOnCells(Array2DReal SpecVolDCt, Array2DReal SpecVolDSa,
                             Array2DReal SpecVolDP, const TeamMember &Team,
@@ -2146,30 +2101,9 @@ class ConstantEos {
           INNER_LAMBDA(int K) { SpecVol(ICell, K) = 1.0_Real / RhoSw; });
    }
 
-   /// Calculate the constant specific volume and its three first derivatives
-   /// over the active layers of a cell. The specific volume does not depend on
-   /// temperature, salinity or pressure, so all three derivatives vanish.
-   KOKKOS_FUNCTION void calcSpecVolAndDerivsOnCells(
-       Array2DReal SpecVol, Array2DReal SpecVolDCt, Array2DReal SpecVolDSa,
-       Array2DReal SpecVolDP, const TeamMember &Team, I4 ICell,
-       const Array2DReal &ConservTemp, const Array2DReal &AbsSalinity) const {
-
-      const I4 KMin = MinLayerCell(ICell);
-      const I4 KMax = MaxLayerCell(ICell);
-      (void)ConservTemp;
-      (void)AbsSalinity;
-
-      parallelForInner(
-          Team, Range{KMin, KMax}, INNER_LAMBDA(int K) {
-             SpecVol(ICell, K)    = 1.0_Real / RhoSw;
-             SpecVolDCt(ICell, K) = 0.0_Real;
-             SpecVolDSa(ICell, K) = 0.0_Real;
-             SpecVolDP(ICell, K)  = 0.0_Real;
-          });
-   }
-
-   /// The three first derivatives of the constant specific volume, which all
-   /// vanish
+   /// The three first derivatives of the constant specific volume over the
+   /// active layers of a cell. The specific volume does not depend on
+   /// temperature, salinity or pressure, so all three vanish.
    KOKKOS_FUNCTION void calcSpecVolDerivsOnCells(Array2DReal SpecVolDCt,
                                                  Array2DReal SpecVolDSa,
                                                  Array2DReal SpecVolDP,
@@ -2433,23 +2367,16 @@ class Eos {
    /// per (g/kg) and per Pa. The results are stored in the SpecVol,
    /// SpecVolDCt, SpecVolDSa and SpecVolDP members. Since SpecVol is computed
    /// here too, this replaces rather than accompanies a call to
-   /// computeSpecVol. CPU builds evaluate all four in one kernel; GPU builds
-   /// run computeSpecVol and computeSpecVolDerivs, which is faster there.
+   /// computeSpecVol. It runs computeSpecVol and then computeSpecVolDerivs,
+   /// two kernels that are faster on GPUs than a single one would be.
    void computeSpecVolAndDerivs(const Array2DReal &ConservTemp,
                                 const Array2DReal &AbsSalinity,
                                 const Array2DReal &Pressure);
 
-   /// Add the number of active owned cells and layers with negative
-   /// salinity to NNegSalinity, which state validation reports. Called by
-   /// computeSpecVol and computeSpecVolAndDerivs. Public because of CUDA
-   /// requirements.
-   void countNegSalinity(const Array2DReal &AbsSalinity);
-
    /// Compute only the first derivatives of specific volume, into the
    /// SpecVolDCt, SpecVolDSa and SpecVolDP members, leaving SpecVol as it
-   /// was. The derivatives come from the same point-wise functions as those
-   /// of computeSpecVolAndDerivs, which calls this on GPUs. Public because of
-   /// CUDA requirements.
+   /// was. computeSpecVolAndDerivs calls this after computeSpecVol. Public
+   /// because of CUDA requirements.
    void computeSpecVolDerivs(const Array2DReal &ConservTemp,
                              const Array2DReal &AbsSalinity,
                              const Array2DReal &Pressure);

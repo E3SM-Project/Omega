@@ -98,13 +98,13 @@ void AuxiliaryState::computeMomVertAux(const OceanState *State,
    VCoord->computePressure(PseudoThickCell, SurfacePressure);
    Pacer::stop("AuxState:computePressure", 3);
 
-   // compute specific volume. The FiniteVolume pressure gradient also needs
-   // the specific volume derivatives, which computeSpecVolAndDerivs supplies
-   // from the same single equation-of-state evaluation. It fills SpecVol as
-   // well, so it replaces rather than accompanies computeSpecVol; the branch
-   // is here so that a Centered run does not pay for the derivative
-   // arithmetic. The default PressureGrad instance is queried because the
-   // scheme is a model-wide choice and AuxiliaryState holds no PressureGrad.
+   // compute specific volume. The FiniteVolume pressure gradient also needs the
+   // specific volume derivatives, which computeSpecVolAndDerivs supplies. It
+   // fills SpecVol as well, so it replaces rather than accompanies
+   // computeSpecVol; the branch is here so that a Centered run does not pay for
+   // the derivative arithmetic. The default PressureGrad instance is queried
+   // because the scheme is a model-wide choice and AuxiliaryState holds no
+   // PressureGrad.
    const auto &PressureMid   = VCoord->PressureMid;
    const PressureGrad *PGrad = PressureGrad::getDefault();
    Pacer::start("AuxState:computeSpecVol", 3);

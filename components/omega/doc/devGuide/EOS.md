@@ -100,7 +100,7 @@ The results are stored in the `SpecVolDCt`, `SpecVolDSa` and `SpecVolDP`
 members alongside `SpecVol`, and all three are registered as fields in the
 `Eos` group so they can be written to a stream. Because `SpecVol` is computed
 here as well, `computeSpecVolAndDerivs` replaces a call to `computeSpecVol`
-rather than accompanying one; calling both would evaluate the equation of state
+rather than accompanying one; calling both would compute the specific volume
 twice. The valid range of the derivative fields spans the full range of `Real`
 rather than starting at zero, since the salinity derivative is negative
 everywhere and the temperature derivative is negative in cold, nearly fresh
@@ -117,31 +117,28 @@ That one call site is reached once per time stepper stage through
 from `VertMix::VertMixImplicit`, which refreshes the pressure and specific
 volume before the vertical mixing coefficients are formed.
 
-A run using the `FiniteVolume` pressure gradient therefore needs the
-derivatives at every time step, and at those call sites
-`computeSpecVolAndDerivs` takes the place of the `computeSpecVol` call that
-would otherwise be made, leaving one evaluation of the equation of state where
-there was one before. `computeMomVertAux` makes that swap when `FiniteVolume`
-is selected and its `SpecVolDerivs` argument is true, the default. Callers
-whose derivatives would be recomputed before the next pressure gradient pass
-false, since computing them there would be work that nothing consumes:
-`VertMix::VertMixImplicit`, whose update feeds only `computeGeomZHeight` and
-`computeBruntVaisalaFreqSq`, and `computePseudoThicknessTracerAux`, which only
-the split-explicit stepper calls. Every stepper calls `computeAll` through
-`prepareNextStep` after vertical mixing, and the split-explicit stepper calls
-`computeMomAux` through `computeVelocityTendencies` before its second pressure
-gradient. Per time step, 4 of the 5 calls
-compute the derivatives with `RungeKutta4`, and 2 of the 5 with
+A run using the `FiniteVolume` pressure gradient therefore needs the derivatives
+at every time step, and at those call sites `computeSpecVolAndDerivs` takes the
+place of the `computeSpecVol` call that would otherwise be made.
+`computeMomVertAux` makes that swap when `FiniteVolume` is selected and its
+`SpecVolDerivs` argument is true, the default. Callers whose derivatives would
+be recomputed before the next pressure gradient pass false, since computing them
+there would be work that nothing consumes: `VertMix::VertMixImplicit`, whose
+update feeds only `computeGeomZHeight` and `computeBruntVaisalaFreqSq`, and
+`computePseudoThicknessTracerAux`, which only the split-explicit stepper calls.
+Every stepper calls `computeAll` through `prepareNextStep` after vertical
+mixing, and the split-explicit stepper calls `computeMomAux` through
+`computeVelocityTendencies` before its second pressure gradient. Per time step,
+4 of the 5 calls compute the derivatives with `RungeKutta4`, and 2 of the 5 with
 `SplitExplicitRK2`. Which method to call is thus a decision for each call site,
 not one the `Eos` class should make for it.
 
-How `computeSpecVolAndDerivs` evaluates the equation of state depends on the
-build. CPU builds compute the specific volume and its derivatives in a single
-kernel. GPU builds (`OMEGA_TARGET_DEVICE`) instead call `computeSpecVol` and
-then `computeSpecVolDerivs`, which fills only the three derivative arrays. On
-Frontier, with TEOS-10, the two kernels together take less than half as long
-as the single one, while on CPUs the single kernel is the faster. The
-derivatives come from the same point-wise functions either way.
+`computeSpecVolAndDerivs` runs two kernels: `computeSpecVol`, then
+`computeSpecVolDerivs`, which fills only the three derivative arrays. On
+Frontier, with TEOS-10, the two together take less than half as long as a
+single kernel computing all four values did. On CPUs the single kernel was
+somewhat faster, but CPU and GPU builds share one path, and GPU performance
+comes first.
 
 There is no displaced counterpart to `computeSpecVolAndDerivs`. The pressure
 gradient needs the derivatives at the in-situ pressure of the layer, whereas
@@ -153,14 +150,12 @@ pressure, with no new polynomial. It is left out here only because no caller
 needs it yet, and it would mean carrying three more model-sized arrays and
 fields.
 
-All four values come from a single pass over the equation of state. For
-`EosType::Teos10Eos` the derivatives are the analytic derivatives of the same
-75-term polynomial used for the specific volume, evaluated at the same
-normalized state, so no second call to the equation of state is made. The
-pressure derivative reuses the pressure coefficients already assembled for the
-specific volume; the temperature and salinity derivatives need coefficient sets
-of their own but share the normalization and the square root. For
-`EosType::LinearEos` the derivatives are `-DRhoDT` and `-DRhoDS` times the
+For `EosType::Teos10Eos` the derivatives are the analytic derivatives of the
+same 75-term polynomial used for the specific volume, evaluated at the same
+normalized state. The pressure derivative uses the pressure coefficients of the
+specific volume itself; the temperature and salinity derivatives need
+coefficient sets of their own but share the normalization and the square root.
+For `EosType::LinearEos` the derivatives are `-DRhoDT` and `-DRhoDS` times the
 square of the specific volume, with no pressure dependence, and for
 `EosType::ConstantEos` all three vanish.
 
