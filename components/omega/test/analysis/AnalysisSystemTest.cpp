@@ -1097,6 +1097,97 @@ void testTimeMeanRestart(const MachEnv *Env, const HorzMesh *Mesh,
               MeanMatches && CountSynced);
 }
 
+//------------------------------------------------------------------------------
+// Verifies that a restart from a file without the TimeMeanOp checkpoint
+// variables starts a fresh averaging period. IOStream leaves a missing
+// optional variable at the fill value set by Field::attachData, so this is
+// simulated by calling applyRestartState() on a new operator whose
+// <Out>_NumAccum and <Out>_AccumSum arrays still hold their fill values.
+void testTimeMeanRestartMissing(const MachEnv *Env, const HorzMesh *Mesh,
+                                const VertCoord *VCoord, Clock *ModelClock) {
+
+   const int NumSteps = 5;
+
+   // Per-step field values 5,6,7,8,9 -> analytic mean 7.0
+   auto StepValue = [](int Step) -> Real {
+      return 5.0_Real + static_cast<Real>(Step);
+   };
+
+   TimeInterval StepInterval = ModelClock->getTimeStep();
+   R8 StepSeconds;
+   StepInterval.get(StepSeconds, TimeUnits::Seconds);
+   R8 PeriodSeconds = StepSeconds * NumSteps;
+   TimeInterval PeriodInterval(PeriodSeconds, TimeUnits::Seconds);
+   std::string PeriodLabel =
+       std::to_string(static_cast<int>(PeriodSeconds)) + "seconds";
+
+   const Real ExpectedMean = 7.0_Real;
+   const Real Tol          = 1.0e-8;
+
+   std::string FieldName = "TimeMeanRestartMissing";
+   Array2DReal Data =
+       createUniformTimeMeanField(FieldName, Mesh, VCoord, StepValue(0));
+
+   auto Op = AnalysisOpFactory::createOp(
+       "TimeMean", {FieldName}, makeOpConfig(opParam("Period", PeriodLabel)));
+   Op->initialize(Env, Mesh, VCoord, Config{});
+
+   const std::string OutName = FieldName + "_TimeMean" + PeriodLabel;
+   auto Count =
+       Field::get(OutName + "_NumAccum")->getDataArray<HostArray1DI4>();
+
+   // Precondition: the count holds the fill value, as after a restart read
+   // that did not find the variable.
+   bool CountIsFill = (Count(0) == FillValue<I4>);
+   if (!CountIsFill) {
+      LOG_ERROR("  initial count: expected fill value {}, got {}",
+                FillValue<I4>, Count(0));
+   }
+
+   Op->applyRestartState();
+
+   // Assertion 1: the fill-value count is treated as no partial period.
+   bool CountZeroed = CountIsFill && (Count(0) == 0);
+   if (!CountZeroed) {
+      LOG_ERROR("  count after restart: expected 0, got {}", Count(0));
+   }
+   reportTest("TimeMeanOp restart: missing count starts fresh period",
+              CountZeroed);
+
+   TimeInstant Start = ModelClock->getCurrentTime();
+   Alarm PeriodAlarm("TimeMeanRestartMissingAlarm", PeriodInterval, Start);
+   Op->setPeriodAlarm(&PeriodAlarm);
+
+   for (int Step = 0; Step < NumSteps; ++Step) {
+      setUniformFieldValue(Data, StepValue(Step));
+      ModelClock->advance();
+      TimeInstant Now = ModelClock->getCurrentTime();
+      PeriodAlarm.updateStatus(Now);
+      Op->compute(Now);
+   }
+
+   // Assertion 2: the first period after the restart has the analytic mean on
+   // all active layers.
+   auto Result = Field::get(OutName)->getDataArray<Array2DReal>();
+   auto Host   = createHostMirrorCopy(Result);
+
+   bool MeanMatches = true;
+   for (I4 Cell = 0; Cell < Mesh->NCellsOwned && MeanMatches; ++Cell) {
+      const I4 KMin = VCoord->MinLayerCellH(Cell);
+      const I4 KMax = VCoord->MaxLayerCellH(Cell);
+      for (I4 K = KMin; K <= KMax; ++K) {
+         if (std::abs(Host(Cell, K) - ExpectedMean) > Tol) {
+            MeanMatches = false;
+            LOG_ERROR("  mean at ({}, {}): expected {}, got {}", Cell, K,
+                      ExpectedMean, Host(Cell, K));
+            break;
+         }
+      }
+   }
+   reportTest("TimeMeanOp restart: missing checkpoint gives correct mean",
+              MeanMatches);
+}
+
 //===----------------------------------------------------------------------===//
 // Initialization and finalization functions
 //===----------------------------------------------------------------------===//
@@ -1272,6 +1363,7 @@ int main(int argc, char *argv[]) {
       testOutputFieldsCreated();
       testStreamOutput();
       testTimeMeanRestart(DefEnv, Mesh, VCoord, ModelClock);
+      testTimeMeanRestartMissing(DefEnv, Mesh, VCoord, ModelClock);
       testMaskedMOCChainConstruction(Mesh, VCoord);
       testSampledReductionUpstreamCompute(Mesh, VCoord, ModelClock);
 
