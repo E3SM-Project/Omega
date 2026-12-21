@@ -776,3 +776,14 @@ add_omega_test(
     "-n;1"
     single_precision
 )
+
+################################
+# Floating-point exceptions test
+################################
+
+add_omega_test(
+    FLOAT_EXCEPT_TEST
+    testFloatExcept.exe
+    infra/FloatExceptTest.cpp
+    "-n;1"
+)
