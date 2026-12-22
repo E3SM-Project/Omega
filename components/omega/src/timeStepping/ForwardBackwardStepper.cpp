@@ -86,10 +86,9 @@ void ForwardBackwardStepper::doStep(
 
    prescribeThickness(State, ThickNextLevel, State, ThickCurLevel);
 
-   // R_phi^{n} = RHS_phi(u^{n+1}, h^{n+1}, phi^{n}, t^{n})
-   Tend->computeTracerTendencies(State, AuxState, CurTracerArray,
-                                 ThickNextLevel, VelNextLevel, SimTime,
-                                 TimeStep, 1.0_Real);
+   // R_phi^{n} = RHS_phi(u^{n+1}, h^{n}, phi^{n}, t^{n})
+   Tend->computeTracerTendencies(State, AuxState, CurTracerArray, ThickCurLevel,
+                                 VelNextLevel, SimTime, TimeStep, 1.0_Real);
 
    // phi^{n+1} = (phi^{n} * h^{n} + R_phi^{n}) / h^{n+1}
    updateTracersByTend(NextTracerArray, CurTracerArray, State, ThickNextLevel,
