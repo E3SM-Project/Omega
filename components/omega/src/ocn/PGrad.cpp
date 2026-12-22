@@ -640,6 +640,14 @@ void PressureGrad::computePressureGrad(
 
    } else {
 
+      // Callers that skip the derivatives, such as vertical mixing's update of
+      // the auxiliary state, leave ones from an earlier state behind
+      OMEGA_REQUIRE(EqState->specVolDerivsCurrent(),
+                    "PressureGrad: the FiniteVolume pressure gradient needs "
+                    "the specific volume derivatives of the current state; "
+                    "call Eos::computeSpecVolAndDerivs after the last "
+                    "Eos::computeSpecVol");
+
       // The per-cell reconstruction slopes are formed once and reused across
       // each cell's edges; the per-edge work is polynomial arithmetic on them
       Pacer::start("PGrad:reconSlopes", 3);

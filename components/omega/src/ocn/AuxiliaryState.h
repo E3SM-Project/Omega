@@ -88,7 +88,7 @@ class AuxiliaryState {
    // FiniteVolume pressure gradient, this also computes the specific volume
    // derivatives the pressure gradient needs, unless SpecVolDerivs is false;
    // a caller passes false only if the derivatives are computed again before
-   // the next pressure gradient.
+   // the next pressure gradient, which the pressure gradient checks.
    void computeMomVertAux(const OceanState *State,
                           const Array3DReal &TracerArray, int ThickTimeLevel,
                           bool SpecVolDerivs = true) const;

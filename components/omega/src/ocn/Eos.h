@@ -2381,6 +2381,11 @@ class Eos {
                              const Array2DReal &AbsSalinity,
                              const Array2DReal &Pressure);
 
+   /// Whether SpecVolDCt, SpecVolDSa and SpecVolDP belong to the state of the
+   /// last computeSpecVol call. computeSpecVol clears this, since it leaves
+   /// the derivatives from an earlier state, and computeSpecVolDerivs sets it.
+   bool specVolDerivsCurrent() const { return SpecVolDerivsCurrent; }
+
    /// Compute squared Brunt-Vaisala frequency for all cells/layers
    void computeBruntVaisalaFreqSq(const Array2DReal &ConservTemp,
                                   const Array2DReal &AbsSalinity,
@@ -2494,6 +2499,8 @@ class Eos {
 
    const HorzMesh *Mesh;    ///< Horizontal mesh
    const VertCoord *VCoord; ///< Vertical coordinate
+
+   bool SpecVolDerivsCurrent = false; ///< see specVolDerivsCurrent
 
    Teos10Eos ComputeSpecVolTeos10;     ///< TEOS-10 specific volume calculator
    LinearEos ComputeSpecVolLinear;     ///< Linear specific volume calculator

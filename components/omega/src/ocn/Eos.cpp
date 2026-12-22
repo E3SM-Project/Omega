@@ -245,6 +245,9 @@ void Eos::computeSpecVol(const Array2DReal &ConservTemp,
        },
        LocNNegSalinity);
    NNegSalinity += LocNNegSalinity;
+
+   // the derivatives, if any, are from an earlier state
+   SpecVolDerivsCurrent = false;
 }
 
 /// Compute depth-mean specific volume for all cells
@@ -364,6 +367,8 @@ void Eos::computeSpecVolDerivs(const Array2DReal &ConservTemp,
                  LocSpecVolDCt, LocSpecVolDSa, LocSpecVolDP, Team, ICell);
           });
    }
+
+   SpecVolDerivsCurrent = true;
 }
 
 /// Compute squared Brunt-Vaisala frequency for all cells/layers
