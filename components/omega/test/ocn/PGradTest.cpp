@@ -1506,38 +1506,88 @@ int testExactnessAndGuards(HorzMesh *Mesh,    ///< [in] Horizontal mesh
 
    // Agreeing at 1e-18 on the exact set says little, since a harness that
    // computed nothing at all would also agree. The check that has content is
-   // on a curved profile, where both sides are large.
-   setupProfileState(Mesh, VCoord, State, EqState, NLayers, DC, Bulge,
-                     Quadratic, 0.0_Real);
-   Real CurvedDeltaZ, CurvedUpper, CurvedLower, CurvedRms;
-   const Real CurvedKernel =
-       runFiniteVolume(Mesh, VCoord, State, EqState, NLayers, CurvedDeltaZ,
-                       CurvedUpper, CurvedLower, CurvedRms);
+   // on a curved profile, where both sides are large. The reference always
+   // uses quadrature, while the kernel uses a closed form in any layer that
+   // holds all of its quadrature points in both columns. At the large bulge
+   // only the top and bottom layers do; at the small one, every layer does,
+   // so the two bulges check the two branches.
+   const Real SmallBulge = 3.0e5_Real;
+   for (Real CurvedBulge : {Bulge, SmallBulge}) {
+      setupProfileState(Mesh, VCoord, State, EqState, NLayers, DC, CurvedBulge,
+                        Quadratic, 0.0_Real);
+      Real CurvedDeltaZ, CurvedUpper, CurvedLower, CurvedRms;
+      const Real CurvedKernel =
+          runFiniteVolume(Mesh, VCoord, State, EqState, NLayers, CurvedDeltaZ,
+                          CurvedUpper, CurvedLower, CurvedRms);
 
-   PGradHostState HC = copyStateToHost(VCoord, EqState);
-   std::vector<Real> CurvedRefDeltaZ, CurvedRefTend;
-   Rules = PGradGuardRules();
-   referenceScan(HC.PressInterface, HC.PressMid, HC.Temp, HC.Salt, HC.SpecVol,
-                 HC.SpecVolDCt, HC.SpecVolDSa, HC.SpecVolDP, HC.GeomZ, NLayers,
-                 DC, NQuad, Rules, CurvedRefDeltaZ, CurvedRefTend);
-   Real CurvedRefMax = 0.0_Real;
-   for (int K = 0; K < NLayers; ++K)
-      CurvedRefMax = std::max(CurvedRefMax, std::abs(CurvedRefTend[K]));
+      PGradHostState HC = copyStateToHost(VCoord, EqState);
+      std::vector<Real> CurvedRefDeltaZ, CurvedRefTend;
+      Rules = PGradGuardRules();
+      referenceScan(HC.PressInterface, HC.PressMid, HC.Temp, HC.Salt,
+                    HC.SpecVol, HC.SpecVolDCt, HC.SpecVolDSa, HC.SpecVolDP,
+                    HC.GeomZ, NLayers, DC, NQuad, Rules, CurvedRefDeltaZ,
+                    CurvedRefTend);
+      // the RMS as well as the maximum, so that every layer counts
+      Real CurvedRefMax   = 0.0_Real;
+      Real CurvedRefSumSq = 0.0_Real;
+      for (int K = 0; K < NLayers; ++K) {
+         CurvedRefMax = std::max(CurvedRefMax, std::abs(CurvedRefTend[K]));
+         CurvedRefSumSq += CurvedRefTend[K] * CurvedRefTend[K];
+      }
+      const Real CurvedRefRms = std::sqrt(CurvedRefSumSq / NLayers);
 
-   const Real CurvedRelDiff =
-       (CurvedKernel > 0.0_Real)
-           ? std::abs(CurvedRefMax - CurvedKernel) / CurvedKernel
-           : 1.0_Real;
-   LOG_INFO("PGradTest: guard harness fidelity on a curved profile: reference "
-            "{} m/s2 against kernel {} m/s2, relative difference {}",
-            CurvedRefMax, CurvedKernel, CurvedRelDiff);
-   if (CurvedRelDiff <= 1.0e-10_Real) {
-      LOG_INFO("PGradTest: guard harness fidelity on a curved profile PASS");
-   } else {
-      LOG_ERROR("PGradTest: guard harness fidelity on a curved profile FAIL: "
-                "the reference assembly does not reproduce the kernel, so the "
-                "guards below say nothing");
-      ++Err;
+      // the layers in which the kernel takes the closed form, by the
+      // kernel's own test
+      Real Nodes[MaxPGradQuadPoints];
+      Real Weights[MaxPGradQuadPoints];
+      gaussLegendreRule(NQuad, Nodes, Weights);
+      I4 NClosedForm = 0;
+      for (int K = 0; K < NLayers; ++K) {
+         const Real EdgeTop =
+             0.5_Real * (HC.PressInterface(0, K) + HC.PressInterface(1, K));
+         const Real EdgeBot = 0.5_Real * (HC.PressInterface(0, K + 1) +
+                                          HC.PressInterface(1, K + 1));
+         const Real EdgeMid = 0.5_Real * (EdgeTop + EdgeBot);
+         const Real Reach   = 0.5_Real * (EdgeBot - EdgeTop) * Nodes[NQuad - 1];
+         bool Holds         = true;
+         for (int ICell = 0; ICell < 2; ++ICell) {
+            Holds = Holds && layerHoldsPressures(
+                                 HC.PressInterface, ICell, 0, NLayers - 1, K,
+                                 EdgeMid - Reach, EdgeMid + Reach);
+         }
+         if (Holds)
+            ++NClosedForm;
+      }
+
+      const Real CurvedRelDiff =
+          (CurvedKernel > 0.0_Real && CurvedRms > 0.0_Real)
+              ? std::max(std::abs(CurvedRefMax - CurvedKernel) / CurvedKernel,
+                         std::abs(CurvedRefRms - CurvedRms) / CurvedRms)
+              : 1.0_Real;
+      LOG_INFO("PGradTest: guard harness fidelity on a curved profile, bulge "
+               "{} Pa, closed form in {} of {} layers: reference max {} and "
+               "RMS {} m/s2 against kernel {} and {} m/s2, relative "
+               "difference {}",
+               CurvedBulge, NClosedForm, NLayers, CurvedRefMax, CurvedRefRms,
+               CurvedKernel, CurvedRms, CurvedRelDiff);
+      if (CurvedRelDiff <= 1.0e-10_Real) {
+         LOG_INFO("PGradTest: guard harness fidelity on a curved profile, "
+                  "bulge {} Pa PASS",
+                  CurvedBulge);
+      } else {
+         LOG_ERROR("PGradTest: guard harness fidelity on a curved profile, "
+                   "bulge {} Pa FAIL: the reference assembly does not "
+                   "reproduce the kernel, so the guards below say nothing",
+                   CurvedBulge);
+         ++Err;
+      }
+      if (CurvedBulge == SmallBulge && NClosedForm != NLayers) {
+         LOG_ERROR("PGradTest: guard harness fidelity on a curved profile, "
+                   "bulge {} Pa FAIL: closed form in only {} of {} layers, so "
+                   "this does not check it",
+                   CurvedBulge, NClosedForm, NLayers);
+         ++Err;
+      }
    }
 
    // back to the exact-set state for the guards
