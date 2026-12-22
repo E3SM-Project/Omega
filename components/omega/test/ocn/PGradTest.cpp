@@ -1234,8 +1234,8 @@ PGradHostState copyStateToHost(VertCoord *VCoord, Eos *EqState) {
 // design's measured rates were taken in, so the two are comparable.
 Real runFiniteVolume(HorzMesh *Mesh, VertCoord *VCoord, OceanState *State,
                      Eos *EqState, I4 NVertLayers, Real &MaxDeltaZ,
-                     Real &MaxDeltaZUpper, Real &MaxDeltaZLower,
-                     Real &RmsTend) {
+                     Real &MaxDeltaZUpper, Real &MaxDeltaZLower, Real &RmsTend,
+                     HostArray2DReal *TendH = nullptr) {
 
    Config *Options = Config::getOmegaConfig();
    Config PGradConfig("PressureGrad");
@@ -1280,6 +1280,9 @@ Real runFiniteVolume(HorzMesh *Mesh, VertCoord *VCoord, OceanState *State,
        Kokkos::Sum<I4>(NActive));
 
    RmsTend = (NActive > 0) ? std::sqrt(SumSq / NActive) : 0.0_Real;
+
+   if (TendH)
+      *TendH = createHostMirrorCopy(Tend);
 
    const auto &DeltaZFixedP = FVPGrad->getDeltaZFixedP();
    MaxDeltaZ                = 0.0_Real;
@@ -1509,16 +1512,17 @@ int testExactnessAndGuards(HorzMesh *Mesh,    ///< [in] Horizontal mesh
    // on a curved profile, where both sides are large. The reference always
    // uses quadrature, while the kernel uses a closed form in any layer that
    // holds all of its quadrature points in both columns. At the large bulge
-   // only the top and bottom layers do; at the small one, every layer does,
-   // so the two bulges check the two branches.
+   // no layer does; at the small one, every layer does, so the two bulges
+   // check the two branches.
    const Real SmallBulge = 3.0e5_Real;
    for (Real CurvedBulge : {Bulge, SmallBulge}) {
       setupProfileState(Mesh, VCoord, State, EqState, NLayers, DC, CurvedBulge,
                         Quadratic, 0.0_Real);
       Real CurvedDeltaZ, CurvedUpper, CurvedLower, CurvedRms;
+      HostArray2DReal CurvedTendH;
       const Real CurvedKernel =
           runFiniteVolume(Mesh, VCoord, State, EqState, NLayers, CurvedDeltaZ,
-                          CurvedUpper, CurvedLower, CurvedRms);
+                          CurvedUpper, CurvedLower, CurvedRms, &CurvedTendH);
 
       PGradHostState HC = copyStateToHost(VCoord, EqState);
       std::vector<Real> CurvedRefDeltaZ, CurvedRefTend;
@@ -1527,14 +1531,23 @@ int testExactnessAndGuards(HorzMesh *Mesh,    ///< [in] Horizontal mesh
                     HC.SpecVol, HC.SpecVolDCt, HC.SpecVolDSa, HC.SpecVolDP,
                     HC.GeomZ, NLayers, DC, NQuad, Rules, CurvedRefDeltaZ,
                     CurvedRefTend);
-      // the RMS as well as the maximum, so that every layer counts
-      Real CurvedRefMax   = 0.0_Real;
-      Real CurvedRefSumSq = 0.0_Real;
-      for (int K = 0; K < NLayers; ++K) {
+      Real CurvedRefMax = 0.0_Real;
+      for (int K = 0; K < NLayers; ++K)
          CurvedRefMax = std::max(CurvedRefMax, std::abs(CurvedRefTend[K]));
-         CurvedRefSumSq += CurvedRefTend[K] * CurvedRefTend[K];
+
+      // Every edge joins the same two columns, so each layer's tendency at
+      // every active edge must match the reference's, not just the largest
+      const auto EdgeMaskH = createHostMirrorCopy(VCoord->EdgeMask);
+      Real CurvedMaxDiff   = 0.0_Real;
+      for (int IEdge = 0; IEdge < Mesh->NEdgesAll; ++IEdge) {
+         for (int K = 0; K < NLayers; ++K) {
+            if (EdgeMaskH(IEdge, K) <= 0.0_Real)
+               continue;
+            CurvedMaxDiff =
+                std::max(CurvedMaxDiff,
+                         std::abs(CurvedTendH(IEdge, K) - CurvedRefTend[K]));
+         }
       }
-      const Real CurvedRefRms = std::sqrt(CurvedRefSumSq / NLayers);
 
       // the layers in which the kernel takes the closed form, by the
       // kernel's own test
@@ -1560,16 +1573,13 @@ int testExactnessAndGuards(HorzMesh *Mesh,    ///< [in] Horizontal mesh
       }
 
       const Real CurvedRelDiff =
-          (CurvedKernel > 0.0_Real && CurvedRms > 0.0_Real)
-              ? std::max(std::abs(CurvedRefMax - CurvedKernel) / CurvedKernel,
-                         std::abs(CurvedRefRms - CurvedRms) / CurvedRms)
-              : 1.0_Real;
+          (CurvedKernel > 0.0_Real) ? CurvedMaxDiff / CurvedKernel : 1.0_Real;
       LOG_INFO("PGradTest: guard harness fidelity on a curved profile, bulge "
-               "{} Pa, closed form in {} of {} layers: reference max {} and "
-               "RMS {} m/s2 against kernel {} and {} m/s2, relative "
-               "difference {}",
-               CurvedBulge, NClosedForm, NLayers, CurvedRefMax, CurvedRefRms,
-               CurvedKernel, CurvedRms, CurvedRelDiff);
+               "{} Pa, closed form in {} of {} layers: reference max {} m/s2 "
+               "against kernel {} m/s2, largest difference in any layer {} "
+               "of that",
+               CurvedBulge, NClosedForm, NLayers, CurvedRefMax, CurvedKernel,
+               CurvedRelDiff);
       if (CurvedRelDiff <= 1.0e-10_Real) {
          LOG_INFO("PGradTest: guard harness fidelity on a curved profile, "
                   "bulge {} Pa PASS",
