@@ -1572,15 +1572,17 @@ int testExactnessAndGuards(HorzMesh *Mesh,    ///< [in] Horizontal mesh
             ++NClosedForm;
       }
 
-      const Real CurvedRelDiff =
-          (CurvedKernel > 0.0_Real) ? CurvedMaxDiff / CurvedKernel : 1.0_Real;
+      // The tendency is what is left after the hydrostatic terms cancel, so
+      // round-off is set by their scale, as on the exact set, rather than by
+      // the tendency, which the small bulge makes some 50 times smaller
+      const Real CurvedScaledDiff = CurvedMaxDiff / (Eps * TendScale);
       LOG_INFO("PGradTest: guard harness fidelity on a curved profile, bulge "
                "{} Pa, closed form in {} of {} layers: reference max {} m/s2 "
                "against kernel {} m/s2, largest difference in any layer {} "
-               "of that",
+               "m/s2 ({} eps)",
                CurvedBulge, NClosedForm, NLayers, CurvedRefMax, CurvedKernel,
-               CurvedRelDiff);
-      if (CurvedRelDiff <= 1.0e-10_Real) {
+               CurvedMaxDiff, CurvedScaledDiff);
+      if (CurvedKernel > 0.0_Real && CurvedScaledDiff <= 8.0_Real) {
          LOG_INFO("PGradTest: guard harness fidelity on a curved profile, "
                   "bulge {} Pa PASS",
                   CurvedBulge);
