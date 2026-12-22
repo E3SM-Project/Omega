@@ -307,9 +307,6 @@ void SubmesoEddies::computeEddyVelocity(
    const auto &MaxLayerEdgeTop = VCoord->MaxLayerEdgeTop;
    const auto NVertLayersP1    = VCoord->NVertLayersP1;
 
-   // Replace with global constant when added
-   const Real Tiny = 1e-12_Real;
-
    parallelForOuter(
        LaunchConfig({Mesh->NEdgesAll}, TeamScratch<Real>(NVertLayersP1)),
        KOKKOS_LAMBDA(int IEdge, const TeamMember &Team) {
@@ -350,8 +347,8 @@ void SubmesoEddies::computeEddyVelocity(
                     const Real GradBuoy = GradBuoyEdgeInterface(IEdge, K);
 
                     const Real BVFEdge =
-                        Math::sqrt(0.5_Real * (Math::max(Tiny, BVFSq0) +
-                                               Math::max(Tiny, BVFSq1)));
+                        Math::sqrt(0.5_Real * (Math::max(Puny, BVFSq0) +
+                                               Math::max(Puny, BVFSq1)));
 
                     AccumThick += PseudoThickAvg;
                     AccumGradBuoy += PseudoThickAvg * GradBuoy;

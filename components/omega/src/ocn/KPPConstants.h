@@ -61,7 +61,7 @@ constexpr Real MinUStar = 1.0e-4_Real;
 // ===========================================================================
 
 /// Generic tolerance for zero checks and degenerate geometric intervals
-constexpr Real NumericalTolerance = 1.0e-12_Real;
+constexpr Real NumericalTolerance = Puny;
 
 /// Effectively nonzero denominator used where no physical floor is intended
 constexpr Real Tiny = 1.0e-20_Real;

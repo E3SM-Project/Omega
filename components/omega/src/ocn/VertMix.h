@@ -140,7 +140,7 @@ class GradRichardsonNum {
 
       parallelForInner(
           Team, Range{KMin, KMax}, INNER_LAMBDA(int K) {
-             GradRichNumNorm(K) = 1.0e-12_Real;
+             GradRichNumNorm(K) = Puny;
              GradRichNumTmp(K)  = RiInitValue;
           });
 
@@ -171,7 +171,7 @@ class GradRichardsonNum {
                     Math::max(0.0_Real,
                               0.5_Real * (BruntVaisalaFreqSq(ICell, K2) +
                                           BruntVaisalaFreqSq(JCell, K2))) /
-                    (ShearSquared + 1.0e-12_Real);
+                    (ShearSquared + Puny);
 
                 Real Weight = 0.25_Real * DcEdge(JEdge) * DvEdge(JEdge);
                 GradRichNumNorm(K) += Weight;

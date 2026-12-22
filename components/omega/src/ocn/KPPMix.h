@@ -81,7 +81,7 @@ class PotentialDensityOnCell {
                                    I4 ICell, I4 K,
                                    const Array2DReal &SpecVolDisplaced) const {
       PotentialDensity(ICell, K) =
-          1.0_Real / Math::max(1.0e-12_Real, SpecVolDisplaced(ICell, K));
+          1.0_Real / Math::max(Puny, SpecVolDisplaced(ICell, K));
    }
 };
 
@@ -158,7 +158,7 @@ class KPPSurfaceForcingOnCell {
       const Real TempFlux = HeatFlux * HFluxFac;
       const Real SaltFlux =
           SeaIceSaltFlux(ICell) * SFluxFac - FreshWaterFlux * SaTop / RhoSw;
-      const Real SpVol = Math::max(1.0e-12_Real, SpecVol(ICell, KTop));
+      const Real SpVol = Math::max(Puny, SpecVol(ICell, KTop));
       // LinearDRhodT/LinearDRhodS are ignored unless EosChoice is LinearEos.
       const Real Alpha =
           Eos::computeAlpha(EosChoice, SaTop, CtTop, PTop, SpVol, LinearDRhodT);
