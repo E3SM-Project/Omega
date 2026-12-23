@@ -99,10 +99,8 @@ class FixedPropertyFrazilMelt {
                                    Real &SumIceThickness, Real &SumSalt,
                                    Real &SumEnergy, Real &HTend, Real &TTend,
                                    Real &STend, const Real CtFreezing) const {
-      constexpr Real Eps = 1.0e-12_Real;
-
       if (SumIceThickness <=
-          Eps) { // skipping melt if noise-level Ice is present
+          Puny) { // skipping melt if noise-level Ice is present
          HTend = 0.0_Real;
          TTend = 0.0_Real;
          STend = 0.0_Real;
@@ -160,8 +158,6 @@ class FrazilMelt {
                                    Real &AccEIce, Real &HTend, Real &TTend,
                                    Real &STend, const Real CtFreezing) const {
 
-      constexpr Real Eps = 1.0e-12_Real;
-
       // this check on AccMIce and E should be done in the calling function, but
       // is here for safety we can do a better implementation of the checks
 
@@ -173,8 +169,9 @@ class FrazilMelt {
          Kokkos::abort("FrazilMelt: Invalid accumulator signs");
       }
 
-      if (AccMIce <= Eps ||
-          AccMLiq <= Eps) { // skipping melt calculation for noise-level AccMIce
+      if (AccMIce <= Puny ||
+          AccMLiq <=
+              Puny) { // skipping melt calculation for noise-level AccMIce
          HTend = 0.0_Real;
          TTend = 0.0_Real;
          STend = 0.0_Real;
@@ -184,7 +181,7 @@ class FrazilMelt {
       const Real PotEnthalpyIce = AccEIce / AccMIce;
       const Real NewLayerMass =
           PseudoThickness +
-          AccMIce; // AccMIce > Eps and PseudoThickness passed ocean_validate()
+          AccMIce; // AccMIce > Puny and PseudoThickness passed ocean_validate()
       const Real NewLayerIceFraction = AccMIce / NewLayerMass;
 
       // 2. we calculate the (mass- and energy-conserving) ocean layer evolution
@@ -312,7 +309,7 @@ class FrazilFormation {
       ConservTempNew = static_cast<Real>(CTNew_d);
       WIh            = static_cast<Real>(WIh_d);
 
-      const Real OneMinusPhi = Math::max(1.0e-12_Real, 1.0_Real - Phi);
+      const Real OneMinusPhi = Math::max(Puny, 1.0_Real - Phi);
       // anything called mass below is in pseudo-thickness units (m) and needs
       // to be scaled by RhoSw for coupling
       SolidMass =

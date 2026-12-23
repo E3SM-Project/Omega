@@ -29,8 +29,9 @@ constexpr Real SqrtTwo =
     pcd::square_root_of_2; // Square root of 2 (from Physical Constants
                            // Dictionary)
 constexpr Real SqrtThree =
-    pcd::square_root_of_3; // Square root of 3 (from Physical Constants
-                           // Dictionary)
+    pcd::square_root_of_3;          // Square root of 3 (from Physical Constants
+                                    // Dictionary)
+constexpr Real Puny = 1.0e-12_Real; // Small nonzero numerical safeguard
 
 // Earth constants
 constexpr Real Gravity =
