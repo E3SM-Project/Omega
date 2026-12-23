@@ -170,20 +170,36 @@ static std::string getDefaultLogFilePath() {
 
 //------------------------------------------------------------------------------
 // Insert the MPI task id into a log file name so that each logging rank gets
-// its own file, eg omega.log -> omega_3.log. When the name has no extension,
-// the task id is simply appended.
+// its own file, eg omega.log -> omega_3.log or ocn.log.<LID> ->
+// ocn_3.log.<LID>. When the name has no ".log" segment, falls back to inserting
+// before the last extension dot, or appending when there is no extension.
 static std::string addTaskIdToPath(const std::string &LogFilePath,
                                    OMEGA::I4 TaskId) {
 
    const std::string Suffix = "_" + std::to_string(TaskId);
 
+   std::size_t SepPos    = LogFilePath.find_last_of("\\/");
+   std::size_t NameStart = (SepPos == std::string::npos) ? 0 : (SepPos + 1);
+
+   // Prefer inserting before ".log" so CIME logs like ocn.log.<jobid>.<stamp>
+   // preserve their ".log.<LID>" suffix for compression and archiving.
+   std::size_t SearchEnd = LogFilePath.size();
+   while (SearchEnd > NameStart) {
+      std::size_t LogPos = LogFilePath.rfind(".log", SearchEnd - 1);
+      if (LogPos == std::string::npos || LogPos < NameStart)
+         break;
+      std::size_t After = LogPos + 4;
+      if (After == LogFilePath.size() || LogFilePath[After] == '.')
+         return LogFilePath.substr(0, LogPos) + Suffix +
+                LogFilePath.substr(LogPos);
+      SearchEnd = LogPos;
+   }
+
    std::size_t DotPos = LogFilePath.find_last_of('.');
-   std::size_t SepPos = LogFilePath.find_last_of("\\/");
 
    // only treat a dot as an extension when it is part of the file name and
    // not part of a directory in the path
-   bool HasExtension = (DotPos != std::string::npos) &&
-                       (SepPos == std::string::npos || DotPos > SepPos);
+   bool HasExtension = (DotPos != std::string::npos) && (DotPos >= NameStart);
 
    if (HasExtension)
       return LogFilePath.substr(0, DotPos) + Suffix +
@@ -292,13 +308,14 @@ int initLogging(
    if (ThisTaskLogs) {
       try {
          // create log file name/path and set default (*) logger. When more than
-         // one rank logs, append the rank id to keep per-rank files distinct.
-         // An empty path means the caller wants the default name, which may be
+         // one rank logs, keep the master rank on the base path and insert the
+         // rank id for non-master ranks to keep per-rank files distinct. An
+         // empty path means the caller wants the default name, which may be
          // supplied by the environment.
          NewLogFilePath =
              LogFilePath.empty() ? getDefaultLogFilePath() : LogFilePath;
 
-         if (NumLogging > 1)
+         if (NumLogging > 1 && !DefEnv->isMasterTask())
             NewLogFilePath = addTaskIdToPath(NewLogFilePath, TaskId);
 
          // Start the run with an empty log file so that it only ever holds

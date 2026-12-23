@@ -10,10 +10,14 @@
 //
 //===-----------------------------------------------------------------------===/
 
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
 
 #include "Logging.h"
 #include "MachEnv.h"
+#include "mpi.h"
 
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/ringbuffer_sink.h"
@@ -238,6 +242,70 @@ int testKokkosDataTypes(bool LogEnabled) {
    return RetVal;
 }
 
+int testMultiRankLogFilenames(OMEGA::MachEnv *DefEnv) {
+
+   int RetVal               = 0;
+   OMEGA::I4 TaskId         = DefEnv->getMyTask();
+   bool IsMaster            = DefEnv->isMasterTask();
+   const char *OrigLogTask  = std::getenv("OMEGA_LOG_TASKS");
+   bool HadOrigLogTask      = (OrigLogTask != nullptr);
+   std::string SavedLogTask = HadOrigLogTask ? std::string(OrigLogTask) : "";
+   auto PrevLogger          = spdlog::default_logger();
+
+   setenv("OMEGA_LOG_TASKS", "*", 1);
+
+   auto checkCase = [&](std::string const &TestName,
+                        std::string const &BasePath,
+                        std::string const &ExpectedPath,
+                        std::string const &UnexpectedPath) {
+      std::remove(ExpectedPath.c_str());
+      if (!UnexpectedPath.empty())
+         std::remove(UnexpectedPath.c_str());
+
+      int InitRet = initLogging(DefEnv, BasePath, false);
+      if (InitRet == 1)
+         spdlog::default_logger()->flush();
+      spdlog::set_default_logger(PrevLogger);
+      spdlog::drop("*");
+
+      bool Pass = (InitRet == 1) && std::ifstream(ExpectedPath).good();
+      if (!UnexpectedPath.empty())
+         Pass = Pass && !std::ifstream(UnexpectedPath).good();
+
+      if (Pass) {
+         if (IsMaster)
+            std::cout << TestName << ": PASS" << std::endl;
+      } else {
+         std::cout << TestName << " (task " << TaskId << "): FAIL" << std::endl;
+         ++RetVal;
+      }
+
+      std::remove(ExpectedPath.c_str());
+      if (!UnexpectedPath.empty())
+         std::remove(UnexpectedPath.c_str());
+   };
+
+   std::string MasterWithId = "tmplog_multi_" + std::to_string(TaskId) + ".log";
+   checkCase("Multi-rank master log filename", "tmplog_multi.log",
+             IsMaster ? "tmplog_multi.log" : MasterWithId,
+             (IsMaster && DefEnv->getNumTasks() > 1) ? MasterWithId : "");
+
+   std::string CimeBase = "tmplog_ocn.log.6181733.261214-184025";
+   std::string CimeRank =
+       "tmplog_ocn_" + std::to_string(TaskId) + ".log.6181733.261214-184025";
+   std::string CimeWrong =
+       "tmplog_ocn.log.6181733_" + std::to_string(TaskId) + ".261214-184025";
+   checkCase("Multi-rank CIME log filename", CimeBase,
+             IsMaster ? CimeBase : CimeRank, IsMaster ? "" : CimeWrong);
+
+   if (HadOrigLogTask)
+      setenv("OMEGA_LOG_TASKS", SavedLogTask.c_str(), 1);
+   else
+      unsetenv("OMEGA_LOG_TASKS");
+
+   return RetVal;
+}
+
 int main(int argc, char **argv) {
 
    int RetVal = 0;
@@ -270,6 +338,7 @@ int main(int argc, char **argv) {
 
       RetVal += testDefaultLogLevel(LogEnabled);
       RetVal += testKokkosDataTypes(LogEnabled);
+      RetVal += testMultiRankLogFilenames(DefEnv);
 
    } catch (const std::exception &Ex) {
       std::cout << Ex.what() << ": FAIL" << std::endl;

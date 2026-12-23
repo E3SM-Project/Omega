@@ -100,7 +100,8 @@ contains
       type(mct_gsMap), pointer :: gsMap_ocn
       type(mct_gGrid), pointer :: gGrid_ocn
       integer :: lsize, mct_av_lsize
-      integer(IN) :: ierr, mpi_ierr  ! error codes
+      integer(IN) :: ierr
+      integer(IN) :: mpi_ierr ! used for error code returned by mpi_abort
       integer(IN) :: &
          coupling_time_step, case_start_tod, case_start_ymd, cur_tod, cur_ymd
       integer(kind=c_int) :: start_type_c
@@ -110,7 +111,6 @@ contains
       integer(kind=c_int) :: io_type   ! driver-owned PIO iotype
       integer(kind=c_int) :: io_netcdf_format ! driver-owned netCDF format
       character(kind=c_char, len=CL), target :: calendar_c
-      character(kind=c_char, len=CL), target :: ocn_log_fname_c
 
       ! set cdata pointers
       call seq_cdata_setptrs( &
@@ -136,6 +136,7 @@ contains
       !------------------------------------------------------------------------
       ! Init ocn.log
       !------------------------------------------------------------------------
+      ocn_log_fname = ""
       if (my_task == master_task) then
          ocn_log_unit = shr_file_getUnit()
          call shr_file_setIO( &
@@ -145,7 +146,7 @@ contains
       end if
 
       call mpi_bcast( &
-         ocn_log_unit, 1, MPI_INTEGER, master_task, mpicom_ocn, mpi_ierr &
+         ocn_log_unit, 1, MPI_INTEGER, master_task, mpicom_ocn, ierr &
          )
       if (ierr /= 0) then
          print *, "[omega] ERROR broadcasting ocn.log unit"
@@ -153,7 +154,12 @@ contains
       end if
 
       call mpi_bcast( &
-         ocn_log_fname, 256, MPI_CHARACTER, master_task, mpicom_ocn, ierr &
+         ocn_log_fname, &
+         len(ocn_log_fname), &
+         MPI_CHARACTER, &
+         master_task, &
+         mpicom_ocn, &
+         ierr &
          )
       if (ierr /= 0) then
          print *, "[omega] ERROR broadcasting ocn.log file name"
