@@ -10,7 +10,7 @@
 #     -v /path/to/scratch:/home/e3sm/e3sm_scratch \
 #     ghcr.io/e3sm-project/e3sm-image:gnu13-openmpi4 \
 #     bash -l /projects/e3sm/work/Omega/components/omega/ci/get-inputdata.sh \
-#     T62_oQU240.GOMEGA-NYF
+#     T62_u03-oi240.GOMEGA-NYF
 #
 # All three mounts must be writable by the e3sm user (uid 1000).
 set -euo pipefail
