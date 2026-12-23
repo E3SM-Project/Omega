@@ -21,7 +21,7 @@ set -euo pipefail
 
 src_dir=${OMEGA_SRC:-/projects/e3sm/work/Omega}
 test_name=${1:-}
-test_id="get-inputdata-${test_name//./-}-$$"
+test_id="get-inputdata-$$"
 test_root=$HOME/e3sm_scratch/get-inputdata
 
 error() {
