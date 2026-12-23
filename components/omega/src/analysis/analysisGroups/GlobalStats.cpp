@@ -32,6 +32,7 @@ GlobalStats::GlobalStats(const std::string &GroupName,
    std::vector<std::string> VarList;
    Err1 = AnalysisGroupOptions.get("Fields", VarList);
    CHECK_ERROR_ABORT(Err1, "GlobalStats: Fields list not found in Config");
+   VarList = keepFieldsWithData(VarList, GroupName);
 
    // Read required spatial statistics list from configuration
    // Each statistic name (e.g., "Mean", "Max") is prefixed with "Spatial"

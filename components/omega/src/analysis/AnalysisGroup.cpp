@@ -29,6 +29,27 @@ void AnalysisGroup::setOutputIOName(const std::string &InternalFieldName,
 }
 
 //------------------------------------------------------------------------------
+// Returns the fields that have data attached, skipping (and logging) those
+// registered without data, such as the fields of a disabled feature.
+std::vector<std::string>
+AnalysisGroup::keepFieldsWithData(const std::vector<std::string> &FieldNames,
+                                  const std::string &GroupName) {
+   std::vector<std::string> FieldsWithData;
+   for (const auto &FieldName : FieldNames) {
+      if (!Field::exists(FieldName))
+         ABORT_ERROR("{}: field {} has not been defined", GroupName, FieldName);
+      if (Field::hasFieldData(FieldName)) {
+         FieldsWithData.push_back(FieldName);
+      } else {
+         LOG_INFO("{}: skipping field {}, which has no data in this "
+                  "configuration",
+                  GroupName, FieldName);
+      }
+   }
+   return FieldsWithData;
+} // end keepFieldsWithData
+
+//------------------------------------------------------------------------------
 void AnalysisGroup::parseTemporalPeriods(Config &AnalysisGroupOptions) {
    Error Err1;
    Error Err2;

@@ -36,8 +36,10 @@ and the validation status can be checked with
    bool Validate = MyStream.isValidated();
 ```
 All streams must be validated before use to make sure the Fields have
-been defined and the relevant data arrays have been attached to Fields and
-are available to access.  At the end of a simulation, IOStreams must be
+been defined. A Field in a stream's contents that has no data attached,
+such as a field of a feature that is disabled in this configuration (see
+[Field](#omega-dev-field)), is removed from the contents with an
+informational message the first time the stream is read or written.  At the end of a simulation, IOStreams must be
 finalized using
 ```c++
    IOStream::finalize(ModelClock);

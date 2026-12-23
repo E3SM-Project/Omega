@@ -44,35 +44,34 @@ Forcing::Forcing(const std::string &Name, const HorzMesh *Mesh, Halo *MeshHalo)
 // Destructor. Unregisters fields from IO streams.
 Forcing::~Forcing() { unregisterFields(); }
 
-// Register forcing fields with IO streams for a given mesh.
+// Register forcing fields with IO streams for a given mesh. All fields are
+// registered, so that streams may list them in any configuration, but data is
+// attached only to the fields of enabled forcing; streams skip the rest.
 void Forcing::registerFields(const std::string &MeshName) const {
    ShortwavePenForcing.registerFields("ShortwaveExtinction", MeshName);
    ShortwavePenFieldsRegistered = true;
 
-   if (SfcStressFieldsEnabled) {
-      SfcStressForcing.registerFields(MeshName);
-   }
-   if (TracerForcingFieldsEnabled) {
-      TracerForcing.registerFields(MeshName);
-   }
+   SfcStressForcing.registerFields(MeshName, SfcStressFieldsEnabled);
+   TracerForcing.registerFields(MeshName, TracerForcingFieldsEnabled);
+
+   std::vector<std::string> DimNames(1);
+   DimNames[0] = MeshName == "Default" ? "NCells" : "NCells" + MeshName;
+
+   auto WindSpeed10mField =
+       Field::create(WindSpeed10mCell.label(), "10 m wind speed", "m s-1", "",
+                     0.0, std::numeric_limits<Real>::max(), 1, DimNames);
+   WindSpeed10mField->setOptionalRead(true);
+   FieldGroup::addFieldToGroup(WindSpeed10mCell.label(), "Forcing");
    if (WindSpeed10mFieldEnabled) {
-      std::vector<std::string> DimNames(1);
-      DimNames[0] = MeshName == "Default" ? "NCells" : "NCells" + MeshName;
-      auto WindSpeed10mField =
-          Field::create(WindSpeed10mCell.label(), "10 m wind speed", "m s-1",
-                        "", 0.0, std::numeric_limits<Real>::max(), 1, DimNames);
-      WindSpeed10mField->setOptionalRead(true);
-      FieldGroup::addFieldToGroup(WindSpeed10mCell.label(), "Forcing");
       WindSpeed10mField->attachData<Array1DReal>(WindSpeed10mCell);
    }
+
+   auto IceFractionField =
+       Field::create(IceFractionCell.label(), "sea ice fraction", "1", "", 0.0,
+                     1.0, 1, DimNames);
+   IceFractionField->setOptionalRead(true);
+   FieldGroup::addFieldToGroup(IceFractionCell.label(), "Forcing");
    if (IceFractionFieldEnabled) {
-      std::vector<std::string> DimNames(1);
-      DimNames[0] = MeshName == "Default" ? "NCells" : "NCells" + MeshName;
-      auto IceFractionField =
-          Field::create(IceFractionCell.label(), "sea ice fraction", "1", "",
-                        0.0, 1.0, 1, DimNames);
-      IceFractionField->setOptionalRead(true);
-      FieldGroup::addFieldToGroup(IceFractionCell.label(), "Forcing");
       IceFractionField->attachData<Array1DReal>(IceFractionCell);
    }
 }
@@ -84,16 +83,12 @@ void Forcing::unregisterFields() const {
       ShortwavePenFieldsRegistered = false;
    }
 
-   if (SfcStressFieldsEnabled) {
-      SfcStressForcing.unregisterFields();
-   }
-   if (TracerForcingFieldsEnabled) {
-      TracerForcing.unregisterFields();
-   }
-   if (WindSpeed10mFieldEnabled && Field::exists(WindSpeed10mCell.label())) {
+   SfcStressForcing.unregisterFields();
+   TracerForcing.unregisterFields();
+   if (Field::exists(WindSpeed10mCell.label())) {
       Field::destroy(WindSpeed10mCell.label());
    }
-   if (IceFractionFieldEnabled && Field::exists(IceFractionCell.label())) {
+   if (Field::exists(IceFractionCell.label())) {
       Field::destroy(IceFractionCell.label());
    }
 }

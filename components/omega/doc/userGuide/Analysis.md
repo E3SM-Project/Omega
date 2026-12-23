@@ -173,7 +173,9 @@ Omega:
 **Group-Specific Parameters:**
 
 - **Fields:** Required list of field names to analyze. The simulation will
-  abort if a requested field does not exist.
+  abort if a requested field does not exist. A field of a disabled feature,
+  such as `FrazilMassFlux` when frazil is off, exists but has no data; it is
+  skipped with a message in the log.
 
 - **SpatialStats:** Required list of spatial operators.
 
@@ -318,7 +320,9 @@ Omega:
 **Group-Specific Parameters:**
 
 - **Fields:** Required list of field names to average. The simulation will abort
-  if a requested field does not exist.
+  if a requested field does not exist. A field of a disabled feature, such as
+  `FrazilMassFlux` when frazil is off, exists but has no data; it is skipped
+  with a message in the log.
 
 - **ReductionPeriod:** Optional list of time periods for temporal reduction
   (e.g., `1Day`, `1Month`, `1Year`). Defaults to `[1Month]` when not specified.

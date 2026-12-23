@@ -20,6 +20,7 @@
 #include "Field.h"
 #include "FillValues.h"
 #include "Forcing.h"
+#include "Frazil.h"
 #include "Halo.h"
 #include "HorzMesh.h"
 #include "Logging.h"
@@ -158,6 +159,10 @@ void initIOStreamTest(Clock *&ModelClock // Model clock
    // during FrazilOnCell construction inside Tendencies::init().
    Tracers::init();
 
+   // Frazil fields are listed in the default History stream, so they must
+   // be registered (if not enabled) before the streams are validated
+   Frazil::init();
+
    // Intialize Tendencies
    Tendencies::init();
 
@@ -240,6 +245,25 @@ int main(int argc, char **argv) {
       OptTestField->attachData<Array1DReal>(OptTestData);
       IOStream::get("InitialState")->addField("OptionalTestField");
 
+      // Register a field without attaching data, as is done for the fields of
+      // a disabled feature, and list it in a read and a write stream. Both
+      // streams should skip it rather than fail.
+      Field::create("NoDataTestField",    // field name
+                    "field with no data", // long name
+                    "1",                  // units
+                    "",                   // CF standard name
+                    -9.99E+10,            // min valid value
+                    9.99E+10,             // max valid value
+                    1,                    // number of dimensions
+                    {"NCells"},           // dimension names
+                    false);               // not time dependent
+      TestEval("Field registered without data",
+               Field::hasFieldData("NoDataTestField"), false, Err);
+      TestEval("Field registered with data",
+               Field::hasFieldData("OptionalTestField"), true, Err);
+      IOStream::get("InitialState")->addField("NoDataTestField");
+      IOStream::get("RestartWriteOnDemand")->addField("NoDataTestField");
+
       // Read restart file for initial temperature and salinity data
       Metadata ReqMetadata; // leave empty for now - no required metadata
       Err = IOStream::read("InitialState", ModelClock, ReqMetadata);
@@ -294,6 +318,26 @@ int main(int argc, char **argv) {
       bool NowWritten = std::filesystem::exists("ocn.restart.ondemand.nc");
       TestEval("OnDemand forced write ", NowWritten, true, Err);
 
+      // The field registered without data must not be in the file, while the
+      // time variable written with every stream must be
+      {
+         int FileID;
+         int VarID;
+         R8 TimeVal;
+         std::vector<int> TimeDimLengths; // time is a scalar per frame
+         IO::openFileRead(FileID, "ocn.restart.ondemand.nc");
+         Error TimeErr = IO::readNDVar(&TimeVal, IO::IOTypeR8, "time", FileID,
+                                       VarID, 0, &TimeDimLengths);
+         TestEval("Time written to OnDemand stream", TimeErr.isSuccess(), true,
+                  Err);
+         R8 NoDataVal;
+         Error NoDataErr = IO::readNDVar(&NoDataVal, IO::IOTypeR8,
+                                         "NoDataTestField", FileID, VarID);
+         TestEval("Field without data not written", NoDataErr.isFail(), true,
+                  Err);
+         IO::closeFile(FileID);
+      }
+
       // Force read the latest restart and check the results
       // A delay is needed here to make sure the restart file is completely
       // written before we read.
@@ -327,6 +371,7 @@ int main(int argc, char **argv) {
    OceanState::clear();
    AuxiliaryState::clear();
    Forcing::clear();
+   Frazil::clear();
    VertAdv::clear();
    HorzMesh::clear();
    VertCoord::clear();
