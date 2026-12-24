@@ -160,6 +160,24 @@ findLayerForPress(const ArrayType &PressInterface, ///< [in] interface pressures
    return K;
 }
 
+/// Whether findLayerForPress, given layer K as its hint, would return K for
+/// every pressure from PressLo to PressHi. K must lie within [KMin, KMax].
+/// A layer at either end of the column also takes the pressures beyond it,
+/// as findLayerForPress does.
+template <class ArrayType>
+KOKKOS_INLINE_FUNCTION bool layerHoldsPressures(
+    const ArrayType &PressInterface, ///< [in] interface pressures
+    const I4 ICell,                  ///< [in] cell to check
+    const I4 KMin,                   ///< [in] shallowest valid layer
+    const I4 KMax,                   ///< [in] deepest valid layer
+    const I4 K,                      ///< [in] layer to check
+    const Real PressLo,              ///< [in] smallest pressure
+    const Real PressHi               ///< [in] largest pressure
+) {
+   return (K == KMin || PressLo >= PressInterface(ICell, K)) &&
+          (K == KMax || PressHi <= PressInterface(ICell, K + 1));
+}
+
 } // namespace OMEGA
 
 //===----------------------------------------------------------------------===//

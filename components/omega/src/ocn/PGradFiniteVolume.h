@@ -163,6 +163,43 @@ KOKKOS_INLINE_FUNCTION Real matchedPressSpecVolDiff(
           Eos.SpecVolDSa * (AbsSalinity1 - AbsSalinity0);
 }
 
+/// The two integrals of the matched-pressure integrand over an edge layer in
+/// closed form, for the case where each column's linear reconstruction of its
+/// own layer covers the whole edge layer.
+///
+/// There the integrand is linear in pressure: it is matchedPressSpecVolDiff
+/// at the edge layer's mid pressure plus a constant slope times the offset
+/// from it. Its integral over the layer is the layer thickness times the mid
+/// value, and its first moment about the layer's top interface adds a term
+/// from the slope. These are what any Gauss-Legendre rule of two or more
+/// points returns for a linear integrand, up to round-off; a one-point rule
+/// does not integrate the moment exactly, so callers use this only with two
+/// or more points.
+KOKKOS_INLINE_FUNCTION void linearLayerIntegrals(
+    const PGradEdgeEos &Eos, ///< [in] edge-shared expansion
+    const Real ConservTemp0, ///< [in] first column's temperature at EdgeMid
+    const Real AbsSalinity0, ///< [in] first column's salinity at EdgeMid
+    const Real ConservTemp1, ///< [in] second column's temperature at EdgeMid
+    const Real AbsSalinity1, ///< [in] second column's salinity at EdgeMid
+    const Real SlopeCt0,     ///< [in] first column's d(ConservTemp)/dp
+    const Real SlopeSa0,     ///< [in] first column's d(AbsSalinity)/dp
+    const Real SlopeCt1,     ///< [in] second column's d(ConservTemp)/dp
+    const Real SlopeSa1,     ///< [in] second column's d(AbsSalinity)/dp
+    const Real EdgeHalf,     ///< [in] half the edge layer's pressure thickness
+    Real &Incr,              ///< [out] integral over the edge layer
+    Real &Moment             ///< [out] first moment about its top interface
+) {
+   const Real MidValue = matchedPressSpecVolDiff(
+       Eos, ConservTemp0, AbsSalinity0, ConservTemp1, AbsSalinity1);
+   const Real Slope = Eos.SpecVolDCt * (SlopeCt1 - SlopeCt0) +
+                      Eos.SpecVolDSa * (SlopeSa1 - SlopeSa0);
+   const Real Thick = 2.0_Real * EdgeHalf;
+
+   Incr   = Thick * MidValue;
+   Moment = EdgeHalf * Incr +
+            (2.0_Real / 3.0_Real) * EdgeHalf * EdgeHalf * EdgeHalf * Slope;
+}
+
 /// Gauss-Legendre nodes and weights on [-1, 1] for NPoints points, NPoints
 /// running from 1 to MaxPGradQuadPoints.
 ///

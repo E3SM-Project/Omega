@@ -1135,6 +1135,46 @@ void testEosConstantDerivs() {
    return;
 }
 
+/// Test that Eos tracks whether the specific volume derivatives belong to the
+/// current state: computeSpecVol leaves them from an earlier state, and
+/// computeSpecVolAndDerivs brings them up to date. The FiniteVolume pressure
+/// gradient relies on this to refuse stale derivatives.
+void testSpecVolDerivsCurrent() {
+   const auto Mesh     = HorzMesh::getDefault();
+   const auto VCoord   = VertCoord::getDefault();
+   VCoord->NVertLayers = NVertLayers;
+   I4 NCellsSize       = Mesh->NCellsSize;
+   Eos *TestEos        = Eos::getInstance();
+   TestEos->EosChoice  = EosType::Teos10Eos;
+
+   Array2DReal SArray = Array2DReal("SArray", NCellsSize, NVertLayers);
+   Array2DReal TArray = Array2DReal("TArray", NCellsSize, NVertLayers);
+   Array2DReal PArray = Array2DReal("PArray", NCellsSize, NVertLayers);
+   deepCopy(SArray, Sa);
+   deepCopy(TArray, Ct);
+   deepCopy(PArray, P);
+
+   TestEos->computeSpecVolAndDerivs(TArray, SArray, PArray);
+   if (!TestEos->specVolDerivsCurrent()) {
+      ABORT_ERROR("EosTest: SpecVol derivs current FAIL: not current after "
+                  "computeSpecVolAndDerivs");
+   }
+
+   TestEos->computeSpecVol(TArray, SArray, PArray);
+   if (TestEos->specVolDerivsCurrent()) {
+      ABORT_ERROR("EosTest: SpecVol derivs current FAIL: still current after "
+                  "computeSpecVol");
+   }
+
+   TestEos->computeSpecVolAndDerivs(TArray, SArray, PArray);
+   if (!TestEos->specVolDerivsCurrent()) {
+      ABORT_ERROR("EosTest: SpecVol derivs current FAIL: not current again "
+                  "after computeSpecVolAndDerivs");
+   }
+
+   return;
+}
+
 /// Test all Eos::calcCtFreezing pathways (Teos10, Linear, Constant)
 void testCalcCtFreezing() {
    const Real RTol = 1e-10;
@@ -2253,8 +2293,9 @@ void checkValueGswcFrazilExact() {
 // --> next checks the value of the TOES-10 squared Brunt Vaisala Freq.
 // calculation
 // --> next checks the Absolute to Practical Salinity conversion against GSW-C
-// --> last checks the specific volume derivatives for each of the three EOS
+// --> next checks the specific volume derivatives for each of the three EOS
 // options over the whole mesh
+// --> last checks that Eos tracks whether those derivatives are current
 void eosTest(const std::string &MeshFile = "OmegaMesh.nc") {
    initEosTest(MeshFile);
    const auto &Mesh = HorzMesh::getDefault();
@@ -2289,6 +2330,7 @@ void eosTest(const std::string &MeshFile = "OmegaMesh.nc") {
    testEosTeos10Derivs();
    testEosLinearDerivs();
    testEosConstantDerivs();
+   testSpecVolDerivsCurrent();
 
    finalizeEosTest();
 
