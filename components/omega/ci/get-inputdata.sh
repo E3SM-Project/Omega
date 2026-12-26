@@ -13,10 +13,10 @@
 #     PEM_D_Ln5.T62_oQU240.GOMEGA-NYF
 #
 # The test is created with create_test, so it has the PE layout and settings it
-# runs with. case.build --dry-run performs any test-specific setup, including
-# creating a second case, without building. The sorted list of all files the
-# test needs is written to ~/e3sm_scratch/input_data_list. All three mounts must
-# be writable by the e3sm user (uid 1000).
+# runs with. The test must compare two cases, as PEM does, and case.build
+# --dry-run creates the second case without building. The sorted list of all
+# files the test needs is written to ~/e3sm_scratch/input_data_list. All three
+# mounts must be writable by the e3sm user (uid 1000).
 set -euo pipefail
 
 src_dir=${OMEGA_SRC:-/projects/e3sm/work/Omega}
@@ -51,31 +51,20 @@ cd "$src_dir/cime/scripts"
 cd "$test_root"/*."$test_id"/
 test_dir=$PWD
 
-# case.build --dry-run performs test-specific setup, including creating case2
-# for tests that compare two cases. CIME reports the expected dry-run
-# termination as an error after setup is complete, so accept that specific
-# result but surface any earlier failure.
+# A test that compares two cases creates the second, in case2/, at the start of
+# its build. case.build --dry-run does that, then always fails, since CIME
+# won't dry-run a build whose shared libraries aren't built. So judge it by
+# case2/, which CIME removes again if setting it up fails.
 echo "== case.build --dry-run in $test_dir"
-build_status=0
-build_output=$(./case.build --dry-run 2>&1) || build_status=$?
-printf '%s\n' "$build_output"
-if ((build_status != 0)); then
-    case "$build_output" in
-    *"Dry-run is only for model builds, please build sharedlibs first"* | \
-        *"User requested dry-run only, terminating build"*)
-        ;;
-    *)
-        error "case.build --dry-run failed before completing test setup"
-        ;;
-    esac
+./case.build --dry-run || true
+case2_dir="$test_dir/case2/$(./xmlquery --value CASE)"
+if [[ ! -d "$case2_dir" ]]; then
+    error "case.build --dry-run did not create $case2_dir"
 fi
 
 # preview_namelists writes the list of files that check_input_data reads
-case_name=$(./xmlquery --value CASE)
-case2_dir="$test_dir/case2/$case_name"
 lists=()
 for case_dir in "$test_dir" "$case2_dir"; do
-    [[ -d "$case_dir" ]] || continue
     echo "== check_input_data --download in $case_dir"
     cd "$case_dir"
     ./preview_namelists

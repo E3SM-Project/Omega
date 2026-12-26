@@ -131,6 +131,7 @@ jobs:
       # is a single year, so the case needs < 1 GB of inputdata.
       matrix:
         env: [gnu13-openmpi4, intel2024-openmpi4]
+        # Add any _P modifier to cache-inputdata's PEM test too
         test: [ERS_D_Ln5, PEM_D_Ln5, PET_D_Ln5]
         grid_compset: *grid_compsets
     env:
