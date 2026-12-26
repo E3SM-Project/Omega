@@ -39,9 +39,14 @@ permissions:
   contents: read
 
 jobs:
-  # Inputdata depends only on the grid and compset, so download it once and share it
-  # with the test jobs through the Actions cache. Starts from the latest cache and
-  # fetches only what is missing, so changes to the input files are picked up.
+  # Download the inputdata for each grid and compset once using PEM (whose base case
+  # covers ERS/PET and whose case2 covers the halved task count) and share it with the
+  # test jobs through the Actions cache. Starts from the latest cache of the same grid
+  # and compset and fetches only what is missing, so changes to the input files are
+  # picked up. If any _P modifiers are added to a test in cime-test
+  # (https://esmci.github.io/cime/versions/master/html/system_testing.html#modifiers),
+  # include them on the PEM test name here; other modifiers (length, debug, etc.) do not
+  # affect inputdata.
   cache-inputdata:
     if: ${{ !github.event.pull_request.draft &&
             github.repository == 'E3SM-Project/Omega' }}
@@ -51,11 +56,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grid_compset: [T62_oQU240.GOMEGA-NYF]
-    outputs:
-      key: ${{ steps.key.outputs.key }}
+        grid_compset: &grid_compsets [T62_oQU240.GOMEGA-NYF]
     env:
       IMAGE: ghcr.io/e3sm-project/e3sm-image:gnu13-openmpi4
+      KEY_PREFIX: omega-inputdata-${{ matrix.grid_compset }}
     steps:
       - name: Checkout Code Repository
         uses: actions/checkout@v7
@@ -73,8 +77,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: inputdata
-          key: omega-inputdata-${{ matrix.grid_compset }}
-          restore-keys: omega-inputdata-${{ matrix.grid_compset }}-
+          key: ${{ env.KEY_PREFIX }}
+          restore-keys: ${{ env.KEY_PREFIX }}-
 
       - name: Pull the image
         run: docker pull "$IMAGE"
@@ -89,7 +93,7 @@ jobs:
             -v "$PWD/inputdata:/projects/e3sm/data/inputdata" \
             -v "$PWD/scratch:/home/e3sm/e3sm_scratch" \
             "$IMAGE" bash -l /projects/e3sm/work/Omega/components/omega/ci/get-inputdata.sh \
-            "${{ matrix.grid_compset }}" \
+            "PEM.${{ matrix.grid_compset }}" \
             || rc=$?
           sudo chown -R "$(id -u):$(id -g)" . inputdata scratch
           exit "$rc"
@@ -99,7 +103,7 @@ jobs:
         env:
           LIST_HASH: ${{ hashFiles('scratch/input_data_list') }}
         run: |
-          echo "key=omega-inputdata-${{ matrix.grid_compset }}-$LIST_HASH" >> "$GITHUB_OUTPUT"
+          echo "key=$KEY_PREFIX-$LIST_HASH" >> "$GITHUB_OUTPUT"
 
       - name: Save inputdata to the cache
         if: steps.restore.outputs.cache-matched-key != steps.key.outputs.key
@@ -122,8 +126,9 @@ jobs:
       # is a single year, so the case needs < 1 GB of inputdata.
       matrix:
         env: [gnu13-openmpi4, intel2024-openmpi4]
+        # Add any _P modifier to cache-inputdata's PEM test too
         test: [ERS_D_Ln5, PEM_D_Ln5, PET_D_Ln5]
-        grid_compset: [T62_oQU240.GOMEGA-NYF]
+        grid_compset: *grid_compsets
     env:
       IMAGE: ghcr.io/e3sm-project/e3sm-image:${{ matrix.env }}
     steps:
@@ -157,12 +162,14 @@ jobs:
             components/mpas-seaice/src/icepack \
             components/omega/external
 
-      # Saved by cache-inputdata; anything missing is downloaded by the test
+      # Saved by cache-inputdata, the latest cache for this grid and compset.
+      # Anything missing is downloaded by the test, which then fails at the end (see
+      # below).
       - name: Restore cached inputdata
         uses: actions/cache/restore@v6
         with:
           path: inputdata
-          key: ${{ needs.cache-inputdata.outputs.key }}
+          key: omega-inputdata-${{ matrix.grid_compset }}
           restore-keys: omega-inputdata-${{ matrix.grid_compset }}-
 
       # The published images are public; no login needed
@@ -172,8 +179,10 @@ jobs:
       # As the image's default user (uid 1000). The runner's own uid is 1001, so hand it
       # what the test writes to, and take it back after for the logs.
       - name: Run CIME test
+        id: run-test
         run: |
           mkdir -p inputdata scratch
+          (cd inputdata && find . -type f | sort) > "$RUNNER_TEMP/inputdata-before.txt"
           sudo chown -R 1000:1000 . inputdata scratch
           rc=0
           docker run --rm --shm-size=1g \
@@ -185,6 +194,23 @@ jobs:
             || rc=$?
           sudo chown -R "$(id -u):$(id -g)" . inputdata scratch
           exit "$rc"
+
+      # The test jobs never save to the cache, so a file the test had to download (from
+      # LCRC) means cache-inputdata missed it, and the test would fail whenever the server
+      # is down. Fail here even if the test passed, so that is fixed in get-inputdata.sh.
+      - name: Check that no inputdata was downloaded
+        if: ${{ !cancelled() && steps.run-test.outcome != 'skipped' }}
+        run: |
+          (cd inputdata && find . -type f | sort) > "$RUNNER_TEMP/inputdata-after.txt"
+          new=$(comm -13 "$RUNNER_TEMP/inputdata-before.txt" "$RUNNER_TEMP/inputdata-after.txt")
+          if [ -n "$new" ]; then
+            while read -r f; do
+              echo "::error::inputdata not in the cache, downloaded by the test: ${f#./}"
+            done <<< "$new"
+            echo "get-inputdata.sh does not download everything this test needs"
+            exit 1
+          fi
+          echo "all inputdata came from the cache"
 
       # Into the job log rather than an artifact, so nothing is stored beyond the run's
       # logs. CIME gzips most of them, hence zcat -f.
